@@ -151,6 +151,62 @@ try:
 except Exception as ex:
     print('TLOUKIT_BLEND_RIGS_ERROR %s: %s' % (type(ex).__name__,ex))
 
+# 2026-10-29 (owner report: "кости лица и волос выглядят как каша, а тело нормально").
+# The rig is correct — every joint satisfies world @ inverseBind = identity to
+# 7e-8 (checked with tools/check_skin_bind.py) — but it is dense where the game
+# needs it: 1074 joints, 422 of them inside the head volume, plus a second
+# 224-bone `*_hair_cloth` rig for the hair. In the viewport that reads as a ball
+# of octahedra. Bones are now sorted into collections (body/face/hair/cloth/
+# weapons/accessories) and drawn as sticks, so the face rig is one click away
+# instead of hiding the body rig.
+_FACE_TOKENS=('eye','brow','lip','cheek','nose','chin','lash','jaw','tongue',
+              'teeth','tooth','mouth','gum','palate','temple','forehead','head','neck')
+_WEAPON_TOKENS=('rifle','bow_string','bow_','arrow','quiver','holster','weapon','gun','magazine')
+_CLOTH_TOKENS=('cloth','twist','jacket','shirt','sleeve','hoodie','pants','skirt','coat')
+_ACC_TOKENS=('backpack','carrier','pouch','belt','strap','bandage','bracelet','watch','mask')
+
+def _bone_group(name):
+    low=name.lower()
+    if 'hair' in low:return 'hair'
+    if any(t in low for t in _WEAPON_TOKENS):return 'weapons'
+    # facial helpers are named l_/r_/m_ + part + index (l_outereye_19, m_neck_5);
+    # the structural `head`/`neck` bones have no side prefix and stay in body.
+    if low[:2] in ('l_','r_','m_') and any(t in low for t in _FACE_TOKENS):return 'face'
+    if any(t in low for t in _CLOTH_TOKENS):return 'cloth'
+    if any(t in low for t in _ACC_TOKENS):return 'accessories'
+    return 'body'
+
+def organise_bones():
+    made={}
+    for arm in [o for o in bpy.data.objects if o.type=='ARMATURE']:
+        ad=arm.data
+        colls={}
+        for g in ('body','face','hair','cloth','weapons','accessories'):
+            try:colls[g]=ad.collections.new(g)
+            except Exception:colls[g]=None
+        counts={}
+        for bone in ad.bones:
+            g=_bone_group(bone.name)
+            counts[g]=counts.get(g,0)+1
+            if colls.get(g) is not None:
+                try:colls[g].assign(bone)
+                except Exception:pass
+        try:ad.display_type='STICK'
+        except Exception:pass
+        try:arm.show_in_front=True
+        except Exception:pass
+        arm['tloukit_bone_groups']=counts
+        made[arm.name]=counts
+    return made
+
+try:
+    _bones=organise_bones()
+    bpy.context.scene['tloukit_bone_groups']=json.dumps(_bones)
+    for _n,_c in _bones.items():
+        print('TLOUKIT_BLEND_BONES rig=%s %s' % (_n,_c))
+except Exception as ex:
+    print('TLOUKIT_BLEND_BONES_ERROR %s: %s' % (type(ex).__name__,ex))
+
 # 2026-10-28 (owner question about RE-style asset browsers): the RE Asset
 # Library addon does not ship geometry either — it builds a Blender asset
 # library whose assets point at game files and are imported on drag. The same

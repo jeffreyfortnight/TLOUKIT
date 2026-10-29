@@ -211,6 +211,25 @@ def _looks_db_alias_details(self, name):
 
     ``None`` means that the name has no alias descriptor. Malformed references
     raise instead of silently turning a skin into its base appearance.
+
+    2026-10-29 (structure proven on all 26 playable skins): the descriptor has
+    **two arrays of different record kinds**, not two halves of one list.
+
+    ``+0x10`` — renderable parts. Records carry the material lists at
+    ``+0x58/+0x60``; the lists may be empty (``ellie-backpack``), which means
+    "part of the skin, no material swap".
+    ``+0x20`` — cloth-simulation attachments. Different record layout: the
+    ``+0x30/+0x34`` pair holds two fixed hashes instead of the constant
+    ``0x136ff8``, ``+0x48/+0x50/+0x54`` point elsewhere, and ``+0x58`` is the
+    shared empty-list structure, not a material list. Every entry of this array
+    in the shipped table ends in ``-cloth`` (jacket/bib/braid/hoodie cloth).
+
+    Keeping them apart matters: `ellie-seattle` — the game's own regular look —
+    lists both `hoodie-up` and `hoodie-nocloth` in ``+0x10``, so the two hood
+    states are data, not a mistake. And the cloth PAKs of the Ellie skins
+    (`ellie-seattle-hoodie-yellow-cloth`, `ellie-plaid-jacket-cloth`,
+    `ellie-seattle-hoodie-string-yellow-cloth`) are referenced by the table but
+    are **not shipped in any indexed archive**, so they cannot be exported at all.
     """
     if not name:
         return None
@@ -229,8 +248,8 @@ def _looks_db_alias_details(self, name):
             continue
         if fnv1a64(base) != struct.unpack_from("<Q", self.data, ptr + 8)[0]:
             continue
-        parts = []
-        for field in (0x10, 0x20):
+        parts, cloth_parts = [], []
+        for field, bucket in ((0x10, parts), (0x20, cloth_parts)):
             array = self._u32(ptr + field)
             count = self._u32(ptr + field + 8)
             if array is None or count is None or count > 64:
@@ -246,13 +265,14 @@ def _looks_db_alias_details(self, name):
                 mesh = self._part_name(part)
                 if not mesh:
                     raise ValueError("alias part has no mesh name")
-                parts.append({
+                bucket.append({
                     "name": mesh,
                     "default_materials": _looks_db_part_materials(self, part, 0x58),
                     "skin_materials": _looks_db_part_materials(self, part, 0x60),
                     "offset": part,
                 })
-        return {"name": name, "base": base, "offset": ptr, "parts": parts}
+        return {"name": name, "base": base, "offset": ptr,
+                "parts": parts, "cloth_parts": cloth_parts}
     return None
 
 

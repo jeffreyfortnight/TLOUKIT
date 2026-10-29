@@ -270,14 +270,37 @@ class CrossoverAliasRealDataTests(unittest.TestCase):
         # "no two-list layout" instead of a broken binding.
         info = self.db.alias_details("ellie-seattle-yellow")
         self.assertIsNotNone(info)
-        self.assertTrue(info["parts"])
-        for part in info["parts"]:
+        for part in info["parts"] + info["cloth_parts"]:
             if part["offset"] == 0xCA928:
                 self.assertIsNone(part["default_materials"])
                 self.assertIsNone(part["skin_materials"])
                 break
         else:
             self.skipTest("hoodie part offset moved in this game build")
+
+    def test_renderable_and_cloth_arrays_are_different_kinds(self):
+        # +0x10 = renderable parts, +0x20 = cloth-simulation attachments.
+        # The shipped table separates them cleanly: every +0x20 name ends in
+        # "-cloth", no +0x10 name does.
+        checked = 0
+        for name in (n for n in self.playable if n not in self.looks):
+            info = self.db.alias_details(name)
+            for part in info["cloth_parts"]:
+                self.assertTrue(part["name"].endswith("-cloth"), (name, part["name"]))
+            for part in info["parts"]:
+                self.assertFalse(part["name"].endswith("-cloth"), (name, part["name"]))
+            checked += 1
+        self.assertEqual(checked, 26)
+
+    def test_the_game_itself_lists_both_hood_states(self):
+        # Not our invention: the regular `ellie-seattle` look carries hoodie-up
+        # and hoodie-nocloth at the same time, so a static export showing both is
+        # faithful to the table.
+        look = next((l for l in self.db.looks() if l["name"] == "ellie-seattle"), None)
+        self.assertIsNotNone(look)
+        hoods = {p for p in look["parts"] if "hoodie" in p}
+        self.assertIn("ellie-seattle-hoodie-up", hoods)
+        self.assertIn("ellie-seattle-hoodie-nocloth", hoods)
 
     def test_playable_aliases_carry_50_ordered_replacements(self):
         total = 0

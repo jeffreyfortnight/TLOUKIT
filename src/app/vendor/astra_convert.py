@@ -50,10 +50,39 @@ class Pak:
         arr=np.frombuffer(self.d,dtype=dtype,count=count,offset=off).copy()
         return arr.reshape(shape) if shape else arr
     def skeleton(self):
+        """Best JOINT_HIERARCHY of this PAK.
+
+        2026-10-29: some skeleton PAKs ship **two** hierarchies. The guitar
+        free-play rigs (`world-guitar-freeplay.psarc :: joel-guitar-player-skel`,
+        `gustavo-guitar-player-skel`) carry the 1074-joint character rig plus a
+        13-joint stub whose SRT and inverse binds disagree by 1.0. The old
+        `assert len(items)==1` rejected the whole PAK, the preset fell back to
+        `joel-skel.pak` (893 bones), the bone-count check refused every mesh and
+        the preset exported 0 of 5 PAKs. Each hierarchy is now parsed on its own;
+        invalid ones are dropped and the largest valid one wins. `hierarchies`
+        records how many the PAK had so the caller can report it.
+        """
         items=[x for x in self.items if x['type']=='JOINT_HIERARCHY']
         if not items: return None
-        assert len(items)==1
-        o=items[0]['offset']+48; n=self.unpack('I',o+20)[0]
+        if len(items)==1:
+            return self._skeleton_at(items[0])
+        best=None; rejected=[]
+        for it in items:
+            try:
+                sk=self._skeleton_at(it)
+            except Exception as ex:
+                rejected.append(f'{type(ex).__name__}: {ex}')
+                continue
+            if best is None or len(sk['names'])>len(best['names']):
+                best=sk
+        if best is None:
+            raise AssertionError(('no usable JOINT_HIERARCHY', rejected))
+        best['hierarchies']=len(items)
+        best['rejected_hierarchies']=rejected
+        return best
+
+    def _skeleton_at(self, item):
+        o=item['offset']+48; n=self.unpack('I',o+20)[0]
         x=self.ptr(o+32); names=self.ptr(o+56)
         hdr=self.unpack('4H10I',x+16); assert hdr[0]==n
         hp=x+hdr[-1]; hp+=self.unpack('I',hp+20)[0]

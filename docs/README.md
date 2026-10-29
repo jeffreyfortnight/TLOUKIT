@@ -38,7 +38,8 @@ git log --oneline -5   # последние точки, проверенные �
 |---|---|
 | `docs/TLOUKIT_SPEC.md` | спецификация форматов и поведения |
 | `docs/INPUT_INVENTORY.md` | инвентарь входных данных игры (машинный справочник) |
-| `docs/LOOK_DATABASE.md` | **таблица образов персонажей**: формат `characters.bin`, 1190 образов, скины |
+| `docs/LOOK_DATABASE.md` | **таблица образов персонажей**: формат `characters.bin`, 1190 образов, скины, alias-дескриптор |
+| `docs/SKELETON_2026-10-29.md` | скелет: почему лицо «каша», доказательства по bind-матрицам, коллекции костей |
 | `docs/RESEARCH_MATERIAL_PARAMS.md` | параметры материала: что доказано, что опровергнуто |
 | `docs/MATERIALS_RESEARCH_2026-10-27.md` | слоты, разрешения текстур, глаза, roughness, слои |
 | `docs/RESEARCH_2026-10-27_COMMUNITY_MODS.md` | как устроены моды сообщества (PSARC, pak68, ndmodloader) |
@@ -52,6 +53,7 @@ git log --oneline -5   # последние точки, проверенные �
 |---|---|
 | `verify_export_scenarios.py` | прогон настоящего экспорта без Qt: моды и Game-пресеты (`--no-scene` — без Blender) |
 | `inspect_export_job.py` | что за материал и текстура попали в каждый GLB; `--check`/`--forbid` — гейт для скина |
+| `check_skin_bind.py` | контракт `world × inverseBind = I` для каждой кости в GLB; ошибки >1e-4 = сломанный риг |
 | `audit_presets.py` | прогон по выборке пресетов (включая NPC) со сверкой счётчиков |
 | `dump_material_params.py` | выгрузка параметров материала, `--survey`, `--rows` |
 | `analyse_roughness_range.py` | сравнение `g_roughnessRangeNN` с гистограммой карты |

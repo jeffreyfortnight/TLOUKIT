@@ -621,21 +621,20 @@ def load_from_game(root, index):
         # and, separately, its skeleton; the skeleton is often NOT one of the
         # meshes (ellie-16-hospital has head/hair/backpack and uses ellie16-skel).
         # Without it the converter refuses every part, so it must be in the preset.
-        # 2026-10-29 (verified on all 26 crossover aliases): a skin alias also
-        # *adds* parts the base look does not contain. `ellie-iconic14-fantavision`
-        # adds `ellie14-iconic-body` — the torso wearing the Fantavision shirt;
-        # without it the preset exported a head, no-sleeve arms and a holster but
-        # no body at all. Only parts with an explicit ordered material swap are
-        # taken: that is the alias saying "this part is mine and its material is
-        # replaced". Parts without a swap are ambiguous — they can repeat base
-        # geometry (abby's `abby-braid-cloth` next to the base `abby-braid-nocloth`
-        # is the same braid at 119/1165/225… vertices) — so they are left out
-        # rather than guessed. On the shipped table every added part is new:
-        # no alias part collides with a base part name.
+        # 2026-10-29 (structure proven on all 26 crossover aliases): a skin alias
+        # adds renderable parts the base look does not contain. `+0x10` holds
+        # them; `+0x20` is a separate array of cloth-simulation attachments and is
+        # deliberately not added (see look_database.alias_details).
+        # `ellie-iconic14-fantavision` adds `ellie14-iconic-body` — the torso
+        # wearing the Fantavision shirt; without it the preset exported a head,
+        # no-sleeve arms and a holster but no body at all.
+        # Every `+0x10` part is taken, including those with empty material lists
+        # (`ellie-backpack`): "no swap" does not mean "not part of the skin".
+        # Parts already present in the base look are skipped by exact name — on
+        # the shipped table that is only `abby-braid-nocloth`, listed by the ten
+        # Abby Santa Barbara skins whose base already carries it.
         added_parts = []
         for part in (alias or {}).get("parts", []):
-            if not (part.get("default_materials") and part.get("skin_materials")):
-                continue
             name = part["name"]
             toc = f"actor97/{name}.pak"
             if any(p.path.casefold() == toc.casefold() for p in paks):
