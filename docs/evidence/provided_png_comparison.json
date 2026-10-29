@@ -1,0 +1,1402 @@
+[
+  {
+    "file": "007bc54bf84cd0ae_2048x512_47_dict-upgrade.png",
+    "key": "0x007BC54BF84CD0AE",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "01edad8bd35ed503_256x256_62_dict-upgrade.png",
+    "key": "0x01EDAD8BD35ED503",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "0308e2d44c3f747f_1024x1024_50_dict-upgrade.png",
+    "key": "0x0308E2D44C3F747F",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "04dcdeeba037691d_64x64_47_pak.png",
+    "key": "0x04DCDEEBA037691D",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "055bf41e663ec7fa_64x64_47_pak.png",
+    "key": "0x055BF41E663EC7FA",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "0671a87f1546ad08_64x64_47_pak.png",
+    "key": "0x0671A87F1546AD08",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "0674d0a6144f51f4_1024x1024_50_dict-upgrade.png",
+    "key": "0x0674D0A6144F51F4",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "06f6fa16effdc0a9_1024x1024_47_dict-upgrade.png",
+    "key": "0x06F6FA16EFFDC0A9",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "076ecd1eb61e700c_64x64_47_pak.png",
+    "key": "0x076ECD1EB61E700C",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "0ee06b573a7aa3e5_1024x1024_50_dict-upgrade.png",
+    "key": "0x0EE06B573A7AA3E5",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "12b4c08560bca665_1024x1024_50_dict-upgrade.png",
+    "key": "0x12B4C08560BCA665",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "1307987e11b79785_64x64_47_pak.png",
+    "key": "0x1307987E11B79785",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "1327dec998ed94d5_1024x1024_47_dict-upgrade.png",
+    "key": "0x1327DEC998ED94D5",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "132e65c367c4d819_512x512_47_dict-upgrade.png",
+    "key": "0x132E65C367C4D819",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "1691f2d21e9293d5_64x64_50_pak.png",
+    "key": "0x1691F2D21E9293D5",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 17.2255859375,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "23506cfc489d7be9_256x256_50_dict-upgrade.png",
+    "key": "0x23506CFC489D7BE9",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "23d13c94aac2ae5f_1024x1024_47_dict-upgrade.png",
+    "key": "0x23D13C94AAC2AE5F",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "25b572bffa3a17c0_256x256_47_dict-upgrade.png",
+    "key": "0x25B572BFFA3A17C0",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2892fb9f22fb5ca6_256x256_47_dict-upgrade.png",
+    "key": "0x2892FB9F22FB5CA6",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2bb725ca096862ae_256x256_62_dict-upgrade.png",
+    "key": "0x2BB725CA096862AE",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2c079ff801bb5832_512x512_50_dict-upgrade.png",
+    "key": "0x2C079FF801BB5832",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2cc0e7516d929e8f_64x64_47_pak.png",
+    "key": "0x2CC0E7516D929E8F",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2cce96176f1fe001_256x256_50_dict-upgrade.png",
+    "key": "0x2CCE96176F1FE001",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "2ecf756411ba8c87_1024x1024_50_dict-upgrade.png",
+    "key": "0x2ECF756411BA8C87",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "309045200688d15c_1024x1024_47_dict-upgrade.png",
+    "key": "0x309045200688D15C",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "30e6a6b4665d3202_256x256_47_dict-upgrade.png",
+    "key": "0x30E6A6B4665D3202",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "310102a9d36ce36a_64x64_62_pak.png",
+    "key": "0x310102A9D36CE36A",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "33f11c5f9551be6e_128x128_50_dict-upgrade.png",
+    "key": "0x33F11C5F9551BE6E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "360ec41c8e63c62d_1024x1024_50_dict-upgrade.png",
+    "key": "0x360EC41C8E63C62D",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "36bd95e39f01107e_256x256_47_dict-upgrade.png",
+    "key": "0x36BD95E39F01107E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "390f1c3d9fb93860_512x512_47_dict-upgrade.png",
+    "key": "0x390F1C3D9FB93860",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "3a46bb0190e8c716_1024x1024_50_dict-upgrade.png",
+    "key": "0x3A46BB0190E8C716",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "3a5a08ad0bb79267_1024x1024_53_dict-upgrade.png",
+    "key": "0x3A5A08AD0BB79267",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 3.257106145222982,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "3a5e4d4097d3678a_1024x1024_47_dict-upgrade.png",
+    "key": "0x3A5E4D4097D3678A",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "3dbdc11276d5d6e0_1024x1024_50_dict-upgrade.png",
+    "key": "0x3DBDC11276D5D6E0",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "3fdc218e2523d0ce_1024x1024_50_dict-upgrade.png",
+    "key": "0x3FDC218E2523D0CE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "40275085e9a72796_64x64_47_pak.png",
+    "key": "0x40275085E9A72796",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4083d59db49bfa55_1024x1024_50_dict-upgrade.png",
+    "key": "0x4083D59DB49BFA55",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "41823f7dc045881b_1024x1024_47_dict-upgrade.png",
+    "key": "0x41823F7DC045881B",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "439d5fa301358229_64x64_62_pak.png",
+    "key": "0x439D5FA301358229",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4424a2ac70a69fef_1024x1024_50_dict-upgrade.png",
+    "key": "0x4424A2AC70A69FEF",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "45abfd0e641bc5b0_512x512_47_dict-upgrade.png",
+    "key": "0x45ABFD0E641BC5B0",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "469a4fd267635958_64x64_47_pak.png",
+    "key": "0x469A4FD267635958",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "472afa974d96ea6e_512x512_50_dict-upgrade.png",
+    "key": "0x472AFA974D96EA6E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "485c7caa840b29b1_512x512_47_dict-upgrade.png",
+    "key": "0x485C7CAA840B29B1",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4b591dd4f66aa243_1024x1024_47_dict-upgrade.png",
+    "key": "0x4B591DD4F66AA243",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4c528c6328a82bfc_64x64_50_pak.png",
+    "key": "0x4C528C6328A82BFC",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 14.24267578125,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "4c5fd792a535235a_1024x1024_50_dict-upgrade.png",
+    "key": "0x4C5FD792A535235A",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4d0c0778f41c0345_512x512_47_dict-upgrade.png",
+    "key": "0x4D0C0778F41C0345",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4e2e8c267dec68b4_1024x1024_50_dict-upgrade.png",
+    "key": "0x4E2E8C267DEC68B4",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4eb9835f1b8a8c40_1024x1024_50_dict-upgrade.png",
+    "key": "0x4EB9835F1B8A8C40",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "4fc14a270dc73ede_512x512_50_dict-upgrade.png",
+    "key": "0x4FC14A270DC73EDE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "5043bff725d190be_1024x1024_47_dict-upgrade.png",
+    "key": "0x5043BFF725D190BE",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "515599dadf19274c_64x64_53_pak.png",
+    "key": "0x515599DADF19274C",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.9977213541666666,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "51d69719be9c6a9e_512x512_50_dict-upgrade.png",
+    "key": "0x51D69719BE9C6A9E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "535fa7ad88c3acd5_1024x1024_50_dict-upgrade.png",
+    "key": "0x535FA7AD88C3ACD5",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "54b662c30dc374a6_1024x1024_50_dict-upgrade.png",
+    "key": "0x54B662C30DC374A6",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "55a4b44e52823984_1024x1024_47_dict-upgrade.png",
+    "key": "0x55A4B44E52823984",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "55daebeef8a856bd_1024x1024_47_dict-upgrade.png",
+    "key": "0x55DAEBEEF8A856BD",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "5627330e14c87a2b_256x256_50_dict-upgrade.png",
+    "key": "0x5627330E14C87A2B",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "56804ef89c43ca4a_512x512_50_dict-upgrade.png",
+    "key": "0x56804EF89C43CA4A",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "57f3a35d8694023b_1024x1024_53_dict-upgrade.png",
+    "key": "0x57F3A35D8694023B",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 4.793939590454102,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "5be1c206c7743f72_512x512_53_dict-upgrade.png",
+    "key": "0x5BE1C206C7743F72",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 8.16857655843099,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "5c580f43c36ac725_512x512_47_dict-upgrade.png",
+    "key": "0x5C580F43C36AC725",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "5f144a984ef5e82e_256x256_47_dict-upgrade.png",
+    "key": "0x5F144A984EF5E82E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "62d134894a217cf7_1024x1024_47_dict-upgrade.png",
+    "key": "0x62D134894A217CF7",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "63690f4cdb494244_256x256_62_dict-upgrade.png",
+    "key": "0x63690F4CDB494244",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "643e25206c733069_1024x1024_50_dict-upgrade.png",
+    "key": "0x643E25206C733069",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "65003d8243918870_256x256_62_dict-upgrade.png",
+    "key": "0x65003D8243918870",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "6c0cc7eca7c18e18_512x512_53_dict-upgrade.png",
+    "key": "0x6C0CC7ECA7C18E18",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 25.35365041097005,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "710abccc6e64ffde_256x256_48_dict-upgrade.png",
+    "key": "0x710ABCCC6E64FFDE",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "71a7a572856472ce_1024x1024_50_dict-upgrade.png",
+    "key": "0x71A7A572856472CE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "723eceb31be876ef_1024x1024_47_dict-upgrade.png",
+    "key": "0x723ECEB31BE876EF",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "724a016211880de5_1024x1024_53_dict-upgrade.png",
+    "key": "0x724A016211880DE5",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 5.229066212972005,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "74690fe1f1bd9716_1024x1024_50_dict-upgrade.png",
+    "key": "0x74690FE1F1BD9716",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "75dd9c2da947fd1f_1024x1024_50_dict-upgrade.png",
+    "key": "0x75DD9C2DA947FD1F",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "7722e38b97fe5d55_256x256_62_dict-upgrade.png",
+    "key": "0x7722E38B97FE5D55",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "7a9ad00a721d11be_1024x1024_50_dict-upgrade.png",
+    "key": "0x7A9AD00A721D11BE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "7d36e93baabe99a2_512x512_53_dict-upgrade.png",
+    "key": "0x7D36E93BAABE99A2",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 10.591710408528646,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "7e53feeb62ff1821_64x64_47_pak.png",
+    "key": "0x7E53FEEB62FF1821",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "7f787bfb657a4b61_64x64_47_pak.png",
+    "key": "0x7F787BFB657A4B61",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "7fb2cd1285ba81f7_128x128_50_dict-upgrade.png",
+    "key": "0x7FB2CD1285BA81F7",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "803245c1eec5cc40_1024x1024_53_dict-upgrade.png",
+    "key": "0x803245C1EEC5CC40",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 11.072397232055664,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "846e78b80b71b232_1024x1024_47_dict-upgrade.png",
+    "key": "0x846E78B80B71B232",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "85ba97601a9fffde_1024x1024_50_dict-upgrade.png",
+    "key": "0x85BA97601A9FFFDE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "86b0c6dcc8ce84cc_512x512_53_dict-upgrade.png",
+    "key": "0x86B0C6DCC8CE84CC",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 5.976036071777344,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "888e4478c4d706f0_4x4_53_pak.png",
+    "key": "0x888E4478C4D706F0",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.3333333333333333,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "88d718701a9e67a3_1024x1024_50_dict-upgrade.png",
+    "key": "0x88D718701A9E67A3",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "89d43965f89559e0_1024x1024_47_dict-upgrade.png",
+    "key": "0x89D43965F89559E0",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8a26717eeaf19857_1024x1024_50_dict-upgrade.png",
+    "key": "0x8A26717EEAF19857",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8a3683b30b1ae568_128x128_53_dict-upgrade.png",
+    "key": "0x8A3683B30B1AE568",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 17.818522135416668,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "8a710a731adddb87_512x512_50_dict-upgrade.png",
+    "key": "0x8A710A731ADDDB87",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8cca31ae8ab550a0_256x256_62_dict-upgrade.png",
+    "key": "0x8CCA31AE8AB550A0",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8d4b3eed95d3cad4_1024x1024_50_dict-upgrade.png",
+    "key": "0x8D4B3EED95D3CAD4",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8dbef6edc3d5c3a7_64x64_53_pak.png",
+    "key": "0x8DBEF6EDC3D5C3A7",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.4441731770833333,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "8df26c1aaca801af_1024x1024_50_dict-upgrade.png",
+    "key": "0x8DF26C1AACA801AF",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "8df6aa730a425823_1024x1024_47_dict-upgrade.png",
+    "key": "0x8DF6AA730A425823",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "902fa2fb4c270c33_2048x512_47_dict-upgrade.png",
+    "key": "0x902FA2FB4C270C33",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "91320bc5952a0fe3_64x64_53_pak.png",
+    "key": "0x91320BC5952A0FE3",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.4129231770833333,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "913807629adb38ed_1024x1024_50_dict-upgrade.png",
+    "key": "0x913807629ADB38ED",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "92f6966dda0806b4_256x256_53_dict-upgrade.png",
+    "key": "0x92F6966DDA0806B4",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 82.11782836914062,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "94bb38d651ad281d_512x512_62_dict-upgrade.png",
+    "key": "0x94BB38D651AD281D",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "954817ba23164753_64x64_47_pak.png",
+    "key": "0x954817BA23164753",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "96109347aa619fa9_64x64_48_pak.png",
+    "key": "0x96109347AA619FA9",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "96a14a3077739880_256x256_47_dict-upgrade.png",
+    "key": "0x96A14A3077739880",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "980813848f0b8e3b_1024x1024_47_dict-upgrade.png",
+    "key": "0x980813848F0B8E3B",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9b15480e94162843_64x64_47_pak.png",
+    "key": "0x9B15480E94162843",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9b838ed2c043fdf1_1024x1024_47_dict-upgrade.png",
+    "key": "0x9B838ED2C043FDF1",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9d20afeb5945461d_1024x1024_50_dict-upgrade.png",
+    "key": "0x9D20AFEB5945461D",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9d9bb1a6ecb921e4_1024x1024_50_dict-upgrade.png",
+    "key": "0x9D9BB1A6ECB921E4",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9e6a642eb545e1b3_1024x1024_47_dict-upgrade.png",
+    "key": "0x9E6A642EB545E1B3",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "9f7c8b6b5d9b9c2b_256x256_62_dict-upgrade.png",
+    "key": "0x9F7C8B6B5D9B9C2B",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "a37306629580faba_1024x1024_53_dict-upgrade.png",
+    "key": "0xA37306629580FABA",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 6.5079606374104815,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "a4cf172f37fa3677_1024x1024_47_dict-upgrade.png",
+    "key": "0xA4CF172F37FA3677",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "a85861dad6783d5e_64x64_47_pak.png",
+    "key": "0xA85861DAD6783D5E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "aa9a2d6c419cc486_512x512_53_dict-upgrade.png",
+    "key": "0xAA9A2D6C419CC486",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 3.0845540364583335,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "ab0559644f657d7d_64x64_53_pak.png",
+    "key": "0xAB0559644F657D7D",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 1.0035807291666667,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "ab0bc120df35d9ef_1024x1024_47_dict-upgrade.png",
+    "key": "0xAB0BC120DF35D9EF",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "b12044717c3093fc_512x512_50_dict-upgrade.png",
+    "key": "0x472AFA974D96EA6E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "b263fe9750b45724_256x256_62_dict-upgrade.png",
+    "key": "0xB263FE9750B45724",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "b568aed3e8c0b81d_1024x1024_47_dict-upgrade.png",
+    "key": "0xB568AED3E8C0B81D",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "b65ef4f35aece408_1024x1024_50_dict-upgrade.png",
+    "key": "0xB65EF4F35AECE408",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "b8b0796547a223d6_256x256_62_dict-upgrade.png",
+    "key": "0xB8B0796547A223D6",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "bb72f2ab89c944f7_1024x1024_50_dict-upgrade.png",
+    "key": "0xBB72F2AB89C944F7",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "bd0a070aed683df8_1024x1024_50_dict-upgrade.png",
+    "key": "0xBD0A070AED683DF8",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "be0d8c3ea6cf36d1_1024x1024_50_dict-upgrade.png",
+    "key": "0xBE0D8C3EA6CF36D1",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "c1a938fb0c38b8d6_1024x1024_50_dict-upgrade.png",
+    "key": "0xC1A938FB0C38B8D6",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "c25219b33fcc77d4_64x64_47_pak.png",
+    "key": "0xC25219B33FCC77D4",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "c393ee88dcc42383_512x512_53_dict-upgrade.png",
+    "key": "0xC393EE88DCC42383",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 6.4547119140625,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "c3b697fb7d0b798e_2048x2048_47_dict-upgrade.png",
+    "key": "0xC3B697FB7D0B798E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "c54e09d6fa561072_1024x1024_47_dict-upgrade.png",
+    "key": "0xC54E09D6FA561072",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "c9c98b0d8633541c_1024x1024_50_dict-upgrade.png",
+    "key": "0xC9C98B0D8633541C",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "cbe78f6982480b9f_1024x1024_47_dict-upgrade.png",
+    "key": "0xCBE78F6982480B9F",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "ce3c3445733b925e_1024x1024_50_dict-upgrade.png",
+    "key": "0xCE3C3445733B925E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "cf75522e966c7a3b_1024x1024_50_dict-upgrade.png",
+    "key": "0xCF75522E966C7A3B",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d06f548db5f29f18_512x512_50_dict-upgrade.png",
+    "key": "0xD06F548DB5F29F18",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d289d0972c2747a9_64x64_53_pak.png",
+    "key": "0xD289D0972C2747A9",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 16.40380859375,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "d460e58a64efb49a_1024x1024_50_dict-upgrade.png",
+    "key": "0xD460E58A64EFB49A",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d537a4fc182747fc_256x256_62_dict-upgrade.png",
+    "key": "0xD537A4FC182747FC",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d5af2c5c56f6fe8d_1024x1024_47_dict-upgrade.png",
+    "key": "0xD5AF2C5C56F6FE8D",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d5caca0b361b45a9_512x512_47_dict-upgrade.png",
+    "key": "0xD5CACA0B361B45A9",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d641fdf87c5ac210_512x512_62_dict-upgrade.png",
+    "key": "0xD641FDF87C5AC210",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d70cca5238182b7e_64x64_47_pak.png",
+    "key": "0xD70CCA5238182B7E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d7effe165fc667e5_512x512_47_dict-upgrade.png",
+    "key": "0xD7EFFE165FC667E5",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "d99480399b6a471a_64x64_47_pak.png",
+    "key": "0xD99480399B6A471A",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "da1bd7d39dd59a12_1024x1024_53_dict-upgrade.png",
+    "key": "0xDA1BD7D39DD59A12",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 13.829490025838217,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "dcc3b37277ac4ac6_512x512_62_dict-upgrade.png",
+    "key": "0xDCC3B37277AC4AC6",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "dcf50c6c2022a3c3_1024x1024_50_dict-upgrade.png",
+    "key": "0xDCF50C6C2022A3C3",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "dd24262c68dc4301_512x512_47_dict-upgrade.png",
+    "key": "0xDD24262C68DC4301",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "de062208325adbf4_1024x1024_50_dict-upgrade.png",
+    "key": "0xDE062208325ADBF4",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "de2b713eb911d575_512x512_50_dict-upgrade.png",
+    "key": "0xDE2B713EB911D575",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "df07c56ced2c6220_1024x1024_50_dict-upgrade.png",
+    "key": "0xDF07C56CED2C6220",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "e204ec5748aac0c9_1024x1024_50_dict-upgrade.png",
+    "key": "0xE204EC5748AAC0C9",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "e2d4d2908cee1ad1_256x256_47_dict-upgrade.png",
+    "key": "0xE2D4D2908CEE1AD1",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "e6845f9765ddda2b_1024x1024_50_dict-upgrade.png",
+    "key": "0xE6845F9765DDDA2B",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "e7310605409430ab_512x512_53_dict-upgrade.png",
+    "key": "0x7D36E93BAABE99A2",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 10.591710408528646,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "e874adbdba729bca_512x512_47_dict-upgrade.png",
+    "key": "0xE874ADBDBA729BCA",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "e90c83f2ce8f349f_64x64_50_pak.png",
+    "key": "0xE90C83F2CE8F349F",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 7.57177734375,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "e97251313835059a_1024x1024_53_dict-upgrade.png",
+    "key": "0xE97251313835059A",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 18.256664911905926,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "eaf49f80d66b5541_64x64_62_pak.png",
+    "key": "0xEAF49F80D66B5541",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "ebff574973e185d9_1024x1024_47_dict-upgrade.png",
+    "key": "0xEBFF574973E185D9",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "ef1e709fcc05aed7_64x64_47_pak.png",
+    "key": "0xEF1E709FCC05AED7",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "f080d43290bf981e_1024x1024_50_dict-upgrade.png",
+    "key": "0xF080D43290BF981E",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "f3dd3d846238489c_64x64_53_pak.png",
+    "key": "0xF3DD3D846238489C",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.5250651041666666,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "f4ec5c8313558dae_64x64_53_pak.png",
+    "key": "0xF4EC5C8313558DAE",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.9073893229166666,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "f58ee730e9e00a81_512x512_50_dict-upgrade.png",
+    "key": "0xF58EE730E9E00A81",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "f5b6c8423456b3a7_1024x1024_47_dict-upgrade.png",
+    "key": "0xF5B6C8423456B3A7",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "fa2f5fef707141ae_1024x1024_53_dict-upgrade.png",
+    "key": "0xFA2F5FEF707141AE",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 10.57931137084961,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "fb5195fc7a18acb1_512x512_62_dict-upgrade.png",
+    "key": "0xFB5195FC7A18ACB1",
+    "format": "BC7",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "fb9c4e423ad507ee_64x64_50_pak.png",
+    "key": "0xFB9C4E423AD507EE",
+    "format": "BC4",
+    "same_dimensions": true,
+    "pixel_mae_255": 2.2109375,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "fbacd1729dd06d3e_64x64_47_pak.png",
+    "key": "0xFBACD1729DD06D3E",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "fbf555d072ff3339_1024x1024_47_dict-upgrade.png",
+    "key": "0xFBF555D072FF3339",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "fc46d18560d253f8_256x256_47_dict-upgrade.png",
+    "key": "0xFC46D18560D253F8",
+    "format": "BC1",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.0,
+    "status": "IDENTICAL"
+  },
+  {
+    "file": "fdadbb3942978a4e_128x128_53_dict-upgrade.png",
+    "key": "0xFDADBB3942978A4E",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 16.898844401041668,
+    "status": "DIFFERS"
+  },
+  {
+    "file": "ffec3241e071acc9_64x64_53_pak.png",
+    "key": "0xFFEC3241E071ACC9",
+    "format": "BC5",
+    "same_dimensions": true,
+    "pixel_mae_255": 0.3333333333333333,
+    "status": "DIFFERS"
+  }
+]

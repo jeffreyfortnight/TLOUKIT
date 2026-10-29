@@ -1,0 +1,279 @@
+"""Run only inside Blender, on a fresh scene. No modification of input GLBs."""
+import bpy,json,sys,hashlib
+from pathlib import Path
+# glb_position_validation.py ships beside this script both in a source checkout
+# (app/resources) and in the frozen runtime (resources/); Blender does not put
+# the script directory on sys.path reliably, so bootstrap it explicitly.
+_here = Path(__file__).resolve().parent
+sys.path.insert(0, str(_here))
+# 2026-10-28 (user report: ".blend never appears"): this used to add
+# parent.parent unconditionally. In the frozen build that is `_internal/`, which
+# holds our own compiled extension modules (_ctypes.pyd, python3xx.dll, ...).
+# Blender's glTF importer then failed with
+#   ImportError: Module use of python312.dll conflicts with this version of Python
+# and exited 0, so the app reported "scene was not published" with no visible
+# reason. material_map.py is shipped beside this script instead (see
+# TLOUKIT.spec); the extra path is only added for a source checkout.
+_app = _here.parent
+if (_app / 'material_map.py').is_file() and str(_app) not in sys.path:
+    sys.path.append(str(_app))
+from glb_position_validation import validate_imported_objects
+_args=sys.argv[sys.argv.index('--')+1:]
+manifest,dest=Path(_args[0]),Path(_args[1])
+fmt=(_args[2] if len(_args)>2 else 'blend').lower()
+data=json.loads(manifest.read_text(encoding='utf-8'))
+
+def glb_mesh_names(path):
+    """Mesh names actually stored in the GLB (importer junk is not listed here)."""
+    try:
+        raw=Path(path).read_bytes()
+        jlen=int.from_bytes(raw[12:16],'little')
+        g=json.loads(raw[20:20+jlen])
+        return {m.get('name','') for m in g.get('meshes',[])}
+    except Exception:
+        return set()
+
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete(use_global=False)
+geometry_reports=[]
+file_collections=[]
+for rec in data['files']:
+    before=set(bpy.data.objects)
+    path=manifest.parent/rec['file']
+    operator_props=bpy.ops.import_scene.gltf.get_rna_type().properties
+    settings={'filepath':str(path),'merge_vertices':False}
+    # Match ASTRA's reference import. The default bind-pose guess can leave valid
+    # skinned parts displaced in Blender even though their GLB POSITION arrays are correct.
+    for key,value in (('guess_original_bind_pose',True),('bone_heuristic','BLENDER'),('import_shading','NORMALS')):
+        if key in operator_props:settings[key]=value
+    result=bpy.ops.import_scene.gltf(**settings)
+    if 'FINISHED' not in result:raise RuntimeError(f'glTF import did not finish for {path}: {result}')
+    new=set(bpy.data.objects)-before
+    expected=glb_mesh_names(path)
+    for obj in list(new):
+        # Remove only the known Blender 5.x 42-vertex untagged import residue.
+        if (obj.type=='MESH' and obj.get('source_pak') is None
+                and obj.get('source_submesh') is None and obj.name.lower().startswith('icosphere')
+                and len(obj.data.vertices)==42 and not len(obj.vertex_groups)):
+            bpy.data.objects.remove(obj,do_unlink=True)
+    new={o for o in bpy.data.objects if o in new}
+    position_report=validate_imported_objects(path,new)
+    geometry_reports.append({'file':rec['file'],**position_report})
+    if not position_report.get('geometry_position_ok'):
+        report_path=dest.with_name(dest.stem+'_geometry_validation.json')
+        report_path.parent.mkdir(parents=True,exist_ok=True)
+        report_path.write_text(json.dumps({'status':'FAILED','files':geometry_reports},indent=2,ensure_ascii=False),encoding='utf-8')
+        print('TLOUKIT_BLEND_GEOMETRY_FAILED',json.dumps(geometry_reports[-1],ensure_ascii=False))
+        raise RuntimeError(f"neutral-pose geometry validation failed for {rec['file']}: {position_report.get('reason','see scene_geometry_validation.json')}")
+    coll=bpy.data.collections.new(path.parent.name+' / '+path.stem)
+    bpy.context.scene.collection.children.link(coll)
+    file_collections.append(coll)
+    for obj in new:
+        for old in list(obj.users_collection):old.objects.unlink(obj)
+        coll.objects.link(obj)
+    coll.hide_viewport=path.parent.name not in ('LOD0','skeletons')
+    coll.hide_render=coll.hide_viewport
+
+# 2026-10-28 (owner report: "у каждого меша свой скелет — это проблема"): every
+# part GLB carries its own copy of the same rig (ellie-body.glb, ellie-head.glb,
+# ... each hold 1074 joints), so a scene of 8 parts had 8 identical armatures.
+# The parts are skinned to the same rest pose, so one armature can drive them
+# all: point every Armature modifier and every parent link at a single rig and
+# delete the duplicates. Vertex groups are matched by bone NAME, which is
+# exactly what a shared rig needs — nothing is renamed or re-posed.
+def merge_identical_armatures():
+    # Escape hatch for diagnosis: TLOUKIT_NO_RIG_MERGE=1 keeps every imported rig.
+    import os as _os
+    if _os.environ.get('TLOUKIT_NO_RIG_MERGE') == '1':
+        return {'before':len([o for o in bpy.data.objects if o.type=='ARMATURE']),
+                'merged':0,'groups':0,'skipped':'disabled by TLOUKIT_NO_RIG_MERGE'}
+    arms=[o for o in bpy.data.objects if o.type=='ARMATURE']
+    if len(arms)<2:return {'before':len(arms),'merged':0,'groups':0}
+    groups={}
+    for a in arms:
+        sig=frozenset(b.name for b in a.data.bones)
+        groups.setdefault(sig,[]).append(a)
+    merged=0; kept_groups=0; refused=[]
+    for sig,members in groups.items():
+        if len(members)<2:continue
+        # 2026-10-28 (user report, screenshot 73): merging by bone NAME SET alone
+        # is not enough. Two rigs can carry the same 1074 bones with different
+        # rest matrices; re-pointing a skinned mesh at such a rig deforms it into
+        # spikes (the classic bind-pose mismatch). Only merge rigs whose rest
+        # pose is identical, otherwise keep them and say why.
+        ref=members[0]
+        same=[m for m in members
+              if m is ref or _rest_pose_delta(ref,m)<=1e-4]
+        if len(same)<2:
+            refused.append([m.name for m in members])
+            continue
+        kept_groups+=1
+        def rank(o):
+            dedicated=any(c.name.split(' / ')[0].strip()=='skeletons' for c in o.users_collection)
+            return (0 if dedicated else 1,len(o.name),o.name)
+        keep=sorted(same,key=rank)[0]
+        for a in same:
+            if a is keep:continue
+            for mesh in [o for o in bpy.data.objects if o.type=='MESH']:
+                for m in mesh.modifiers:
+                    if m.type=='ARMATURE' and m.object is a:m.object=keep
+            for child in list(a.children):
+                world=child.matrix_world.copy()
+                child.parent=keep
+                child.matrix_world=world
+            bpy.data.objects.remove(a,do_unlink=True)
+            merged+=1
+        keep.name=f'{keep.name} (shared rig)'
+        keep['tloukit_shared_rig']=True
+    return {'before':len(arms),'merged':merged,'groups':kept_groups,
+            'refused':refused}
+
+
+def _rest_pose_delta(a, b):
+    """Largest difference between two armatures' bone rest matrices."""
+    if len(a.data.bones)!=len(b.data.bones):return 1.0
+    worst=0.0
+    for bone in a.data.bones:
+        other=b.data.bones.get(bone.name)
+        if other is None:return 1.0
+        for i in range(4):
+            for j in range(4):
+                d=abs(bone.matrix_local[i][j]-other.matrix_local[i][j])
+                if d>worst:worst=d
+    return worst
+
+try:
+    _rig=merge_identical_armatures()
+    bpy.context.scene['tloukit_armatures_before']=_rig['before']
+    bpy.context.scene['tloukit_armatures_merged']=_rig['merged']
+    print('TLOUKIT_BLEND_RIGS armatures_before=%d merged=%d groups=%d'
+          % (_rig['before'],_rig['merged'],_rig['groups']))
+except Exception as ex:
+    print('TLOUKIT_BLEND_RIGS_ERROR %s: %s' % (type(ex).__name__,ex))
+
+# 2026-10-28 (owner question about RE-style asset browsers): the RE Asset
+# Library addon does not ship geometry either — it builds a Blender asset
+# library whose assets point at game files and are imported on drag. The same
+# idea works here with no extra addon: the whole character is one collection,
+# marked as an asset, so it can be dragged from Blender's Asset Browser into any
+# scene with its meshes, shared rig and materials.
+try:
+    _asset_name=manifest.parent.parent.name if manifest.parent.parent.name not in ('assets','') else dest.stem
+    root_coll=bpy.data.collections.new('TLOUKIT '+_asset_name)
+    bpy.context.scene.collection.children.link(root_coll)
+    scene_coll=bpy.context.scene.collection
+    for c in file_collections:
+        try:
+            scene_coll.children.unlink(c)
+        except Exception:
+            pass
+        root_coll.children.link(c)
+    root_coll.asset_mark()
+    root_coll.asset_data.description=(
+        'TLOUKIT character from The Last of Us Part II. Parts, one shared rig per '
+        'skeleton and rebuilt materials. Add this folder as an Asset Library in '
+        'Blender Preferences > File Paths to drag it into any scene.')
+    root_coll.asset_data.tags.new('TLOUKIT')
+    root_coll['tloukit_asset']=True
+    root_coll['tloukit_parts']=len(data['files'])
+    print('TLOUKIT_BLEND_ASSET name=%s collections=%d' % (root_coll.name,len(file_collections)))
+except Exception as ex:
+    print('TLOUKIT_BLEND_ASSET_ERROR %s: %s' % (type(ex).__name__,ex))
+
+# 2026-10-27: rebuild every material as a node graph from the scene manifest.
+# The glTF material cannot hold the game's eye (sclera on UV0 + iris on a
+# computed UV with parallax), so Blender gets its own graph built from the
+# exported PNGs. Missing manifests simply leave the imported material alone.
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from blender_materials import build_materials
+    totals={'rebuilt':0,'eyes':0,'errors':[]}
+    for rec in data['files']:
+        scene_manifest=(manifest.parent/rec['file']).with_suffix('.materials.json')
+        if not scene_manifest.is_file():
+            continue
+        res=build_materials(manifest.parent, scene_manifest, log=print)
+        totals['rebuilt']+=res['rebuilt']; totals['eyes']+=res['eyes']
+        totals['errors'].extend(res['errors'])
+    bpy.context.scene['tloukit_materials_rebuilt']=totals['rebuilt']
+    bpy.context.scene['tloukit_materials_eyes']=totals['eyes']
+    print('TLOUKIT_BLEND_MATERIAL_TOTAL rebuilt=%d eyes=%d errors=%d'
+          % (totals['rebuilt'],totals['eyes'],len(totals['errors'])))
+except Exception as ex:
+    print('TLOUKIT_BLEND_MATERIAL_TOTAL rebuilt=0 eyes=0 errors=1')
+    print('TLOUKIT_BLEND_MATERIAL_ERROR scene-level: %s: %s' % (type(ex).__name__,ex))
+texture_dir=dest.parent/'BlenderTextures';texture_dir.mkdir(exist_ok=True)
+saved_images=0
+skipped_images=[]
+external_images=0
+for n,img in enumerate(bpy.data.images):
+    # Images the material builder loaded straight from the export folder are
+    # already on disk; they need no unpacking and must not count as skipped.
+    if img.type=='IMAGE' and img.packed_file is None and img.source=='FILE' and img.filepath:
+        try:
+            if Path(bpy.path.abspath(img.filepath)).is_file():
+                external_images+=1
+                continue
+        except Exception:
+            pass
+    # Blender 5.x glTF import keeps images PACKED with has_data False until pixels
+    # are touched. Prefer packed bytes directly; fall back to a pixel reload.
+    payload=None
+    try:
+        if img.type=='IMAGE' and img.packed_file:
+            try:
+                payload=bytes(img.packed_file.data)
+            except Exception:
+                payload=None
+        if payload is None and img.type=='IMAGE':
+            try:
+                img.reload()
+            except Exception:
+                pass
+            if img.has_data:
+                payload=b'__USE_SAVE__'
+    except Exception as ex:
+        skipped_images.append(f'{img.name}: {type(ex).__name__}: {ex}')
+        continue
+    if payload is None:
+        skipped_images.append(f'{img.name}: no pixel data (not packed, reload gave nothing)')
+        continue
+    fname=f'{n:04d}-'+hashlib.sha256(img.name.encode()).hexdigest()[:12]+'.png'
+    try:
+        if payload==b'__USE_SAVE__':
+            img.filepath_raw=str(texture_dir/fname);img.file_format='PNG';img.save()
+        else:
+            (texture_dir/fname).write_bytes(payload)
+        if img.packed_file:
+            img.unpack(method='REMOVE')
+        img.filepath='//BlenderTextures/'+fname
+        try:
+            img.reload()
+        except Exception:
+            pass
+        saved_images+=1
+    except Exception as ex:
+        skipped_images.append(f'{img.name}: save failed: {type(ex).__name__}: {ex}')
+bpy.context.scene['tloukit_material_limitations']='Unknown masks/alpha and unchosen normal convention remain unresolved. See material_manifest.json.'
+if fmt=='fbx':
+    # FBX keeps the rebuilt materials' Principled inputs (base colour, normal,
+    # roughness, alpha) and copies the PNGs beside the file; layered node
+    # graphs and the eye mix do not survive the format and are documented as
+    # a .blend-only feature.
+    bpy.ops.export_scene.fbx(filepath=str(dest), path_mode='COPY', embed_textures=True,
+                             use_selection=False, apply_scale_options='FBX_SCALE_ALL')
+    (dest.parent/'scene_fbx_textures').mkdir(exist_ok=True)
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest))
+geometry_path=dest.with_name(dest.stem+'_geometry_validation.json')
+geometry_payload={'status':'PASS','tolerance':5e-5,'input_files':len(data['files']),
+                  'geometry_files_checked':sum(1 for x in geometry_reports if x.get('mesh_node_count',0)>0),
+                  'files':geometry_reports,
+                  'note':'Neutral-pose geometry/position validation; game animation and cloth simulation are not recreated.'}
+geometry_path.write_text(json.dumps(geometry_payload,indent=2,ensure_ascii=False),encoding='utf-8')
+print('TLOUKIT_BLEND_GEOMETRY checks='+str(geometry_payload['geometry_files_checked'])+' status=PASS report='+str(geometry_path))
+print('TLOUKIT_BLEND_SAVED',dest)
+total_images=sum(1 for _img in bpy.data.images if _img.type=='IMAGE')
+print(f'TLOUKIT_BLEND_IMAGES saved={saved_images} skipped={len(skipped_images)} total={total_images} external={external_images}')
+for line in skipped_images[:20]:
+    print('TLOUKIT_BLEND_IMAGE_SKIPPED',line)

@@ -1,0 +1,5340 @@
+{
+  "source_file": "ellie-arms.pak",
+  "material_shader_filter": "physical-character.fx",
+  "materials_found": 4,
+  "texture_descriptors_found": 62,
+  "interpretation_note": "This audit reports stored names/values and decoded texture statistics. It does not infer shader formulas.",
+  "materials": [
+    {
+      "material_addr": 155816,
+      "material_full_name": "objects/characters/ellie/arms:default,481c6111-3f05-4bf9-a35c-f65c089e69db,physical-character.fx",
+      "shader": "physical-character.fx",
+      "parameter_count": 53,
+      "texture_count": 34,
+      "name_count": 8,
+      "fetch_count": 15,
+      "parameters": [
+        {
+          "name": "g_baseColorTint01",
+          "count": 3,
+          "value_addr": 199520,
+          "values_float32": [
+            0.921999990940094,
+            0.8820000290870667,
+            0.8820000290870667
+          ],
+          "raw_u32_hex": [
+            "0x3F6C0831",
+            "0x3F61CAC1",
+            "0x3F61CAC1"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_contrastMultiBlend1G03",
+          "count": 1,
+          "value_addr": 200216,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailNormalStrength02",
+          "count": 1,
+          "value_addr": 200212,
+          "values_float32": [
+            1.2000000476837158
+          ],
+          "raw_u32_hex": [
+            "0x3F99999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskContrast05",
+          "count": 1,
+          "value_addr": 200208,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskScale05",
+          "count": 1,
+          "value_addr": 200204,
+          "values_float32": [
+            5.0
+          ],
+          "raw_u32_hex": [
+            "0x40A00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnTint05",
+          "count": 3,
+          "value_addr": 199508,
+          "values_float32": [
+            1.0,
+            0.8429999947547913,
+            0.9449999928474426
+          ],
+          "raw_u32_hex": [
+            "0x3F800000",
+            "0x3F57CED9",
+            "0x3F71EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtMaskContrast02",
+          "count": 1,
+          "value_addr": 200196,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtScale02",
+          "count": 1,
+          "value_addr": 200192,
+          "values_float32": [
+            5.239999771118164
+          ],
+          "raw_u32_hex": [
+            "0x40A7AE14"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtStrength02",
+          "count": 1,
+          "value_addr": 200188,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtTint02",
+          "count": 3,
+          "value_addr": 199292,
+          "values_float32": [
+            0.49000000953674316,
+            0.4350000023841858,
+            0.4000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3EFAE148",
+            "0x3EDEB852",
+            "0x3ECCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_finalBaseColorMultiplier",
+          "count": 1,
+          "value_addr": 200176,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodBrightness05",
+          "count": 1,
+          "value_addr": 200172,
+          "values_float32": [
+            0.7599999904632568
+          ],
+          "raw_u32_hex": [
+            "0x3F428F5C"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodContrast05",
+          "count": 1,
+          "value_addr": 200168,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodDry05",
+          "count": 1,
+          "value_addr": 200164,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodUvSize05",
+          "count": 1,
+          "value_addr": 200160,
+          "values_float32": [
+            4.0
+          ],
+          "raw_u32_hex": [
+            "0x40800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailSize02",
+          "count": 1,
+          "value_addr": 200156,
+          "values_float32": [
+            31.889999389648438
+          ],
+          "raw_u32_hex": [
+            "0x41FF1EB8"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailStrength02",
+          "count": 1,
+          "value_addr": 200152,
+          "values_float32": [
+            0.4699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3EF0A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDetailStrength02",
+          "count": 1,
+          "value_addr": 200148,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDry02",
+          "count": 1,
+          "value_addr": 200144,
+          "values_float32": [
+            0.14000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3E0F5C29"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudMaskLevel02",
+          "count": 1,
+          "value_addr": 200140,
+          "values_float32": [
+            0.20000000298023224
+          ],
+          "raw_u32_hex": [
+            "0x3E4CCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudNormalStrength02",
+          "count": 1,
+          "value_addr": 200136,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudScale02",
+          "count": 1,
+          "value_addr": 200132,
+          "values_float32": [
+            6.090000152587891
+          ],
+          "raw_u32_hex": [
+            "0x40C2E148"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudStrength02",
+          "count": 1,
+          "value_addr": 200128,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudTint02",
+          "count": 3,
+          "value_addr": 199496,
+          "values_float32": [
+            0.7379720211029053,
+            0.5232920050621033,
+            0.29711800813674927
+          ],
+          "raw_u32_hex": [
+            "0x3F3CEBBC",
+            "0x3F05F677",
+            "0x3E981FDA"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1A03",
+          "count": 1,
+          "value_addr": 200120,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1B03",
+          "count": 1,
+          "value_addr": 200116,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1G03",
+          "count": 1,
+          "value_addr": 200184,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1R03",
+          "count": 1,
+          "value_addr": 200112,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_normalStrength01",
+          "count": 1,
+          "value_addr": 200108,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_rednessColdAmount01",
+          "count": 1,
+          "value_addr": 200104,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_roughness03",
+          "count": 1,
+          "value_addr": 200100,
+          "values_float32": [
+            0.05999999865889549
+          ],
+          "raw_u32_hex": [
+            "0x3D75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinCavityBrightness02",
+          "count": 1,
+          "value_addr": 200096,
+          "values_float32": [
+            1.6399999856948853
+          ],
+          "raw_u32_hex": [
+            "0x3FD1EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinNailPolish02",
+          "count": 1,
+          "value_addr": 200092,
+          "values_float32": [
+            0.029999999329447746
+          ],
+          "raw_u32_hex": [
+            "0x3CF5C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessBias02",
+          "count": 1,
+          "value_addr": 200088,
+          "values_float32": [
+            0.23999999463558197
+          ],
+          "raw_u32_hex": [
+            "0x3E75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessContrast02",
+          "count": 1,
+          "value_addr": 200084,
+          "values_float32": [
+            1.2999999523162842
+          ],
+          "raw_u32_hex": [
+            "0x3FA66666"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSSradius02",
+          "count": 1,
+          "value_addr": 200080,
+          "values_float32": [
+            8.0
+          ],
+          "raw_u32_hex": [
+            "0x41000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSStransmittance02",
+          "count": 1,
+          "value_addr": 200076,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_specular03",
+          "count": 1,
+          "value_addr": 200072,
+          "values_float32": [
+            0.699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3F333333"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex01",
+          "count": 1,
+          "value_addr": 200068,
+          "values_float32": [
+            -1.0997800141662936e+21
+          ],
+          "raw_u32_hex": [
+            "0xE26E7A0E"
+          ],
+          "float32_suspicious": true
+        },
+        {
+          "name": "g_surfaceIndex02",
+          "count": 1,
+          "value_addr": 200064,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex03",
+          "count": 1,
+          "value_addr": 200060,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex04",
+          "count": 1,
+          "value_addr": 200056,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex05",
+          "count": 1,
+          "value_addr": 200052,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessPorosityCharacter04",
+          "count": 1,
+          "value_addr": 200048,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveEdge04",
+          "count": 1,
+          "value_addr": 200044,
+          "values_float32": [
+            0.10000000149011612
+          ],
+          "raw_u32_hex": [
+            "0x3DCCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveThreshold04",
+          "count": 1,
+          "value_addr": 200040,
+          "values_float32": [
+            0.6499999761581421
+          ],
+          "raw_u32_hex": [
+            "0x3F266666"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessStrengthCharacter04",
+          "count": 1,
+          "value_addr": 200036,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseRelaxRoughness01",
+          "count": 1,
+          "value_addr": 200032,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseRelaxTint01",
+          "count": 3,
+          "value_addr": 199484,
+          "values_float32": [
+            0.982483983039856,
+            0.8829780220985413,
+            0.8829780220985413
+          ],
+          "raw_u32_hex": [
+            "0x3F7B8412",
+            "0x3F620AD9",
+            "0x3F620AD9"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseScale",
+          "count": 1,
+          "value_addr": 200024,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightDesaturation01",
+          "count": 1,
+          "value_addr": 200020,
+          "values_float32": [
+            0.8399999737739563
+          ],
+          "raw_u32_hex": [
+            "0x3F570A3D"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightRoughness01",
+          "count": 1,
+          "value_addr": 200016,
+          "values_float32": [
+            0.07000000029802322
+          ],
+          "raw_u32_hex": [
+            "0x3D8F5C29"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightTint01",
+          "count": 3,
+          "value_addr": 199472,
+          "values_float32": [
+            1.0,
+            0.9162020087242126,
+            0.8047890067100525
+          ],
+          "raw_u32_hex": [
+            "0x3F800000",
+            "0x3F6A8C37",
+            "0x3F4E06A7"
+          ],
+          "float32_suspicious": false
+        }
+      ],
+      "textures": [
+        {
+          "slot_index": 0,
+          "fetch": "g_tNdFetchBaseColor01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-seattle-color.tga",
+          "texture_key": "0x75931BAFE5ECF667",
+          "vram_match": {
+            "key": "0x75931BAFE5ECF667",
+            "descriptor": 180848,
+            "offset": 3066896,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-seattle-color.tga/89209C6B219A2160.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C270; key@+56; payload@3066896+9216"
+          }
+        },
+        {
+          "slot_index": 1,
+          "fetch": "g_tNdFetchNormal01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-normal.tga",
+          "texture_key": "0xEA51383F38FCF56B",
+          "vram_match": {
+            "key": "0xEA51383F38FCF56B",
+            "descriptor": 184872,
+            "offset": 3076112,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-normal.tga/2245F65CD94B6079.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D228; key@+56; payload@3076112+9216"
+          }
+        },
+        {
+          "slot_index": 2,
+          "fetch": "g_tNdFetchAo01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga",
+          "texture_key": "0xF6E1F6B44568621F",
+          "vram_match": {
+            "key": "0xF6E1F6B44568621F",
+            "descriptor": 182640,
+            "offset": 3085328,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga/8CFBFE7D1139C2E6.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C970; key@+56; payload@3085328+9216"
+          }
+        },
+        {
+          "slot_index": 3,
+          "fetch": "g_tNdFetchDetailNormal02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga",
+          "texture_key": "0xB21870ACDD8AE917",
+          "vram_match": {
+            "key": "0xB21870ACDD8AE917",
+            "descriptor": 177768,
+            "offset": 3094544,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga/10FAD0557C802816.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B668; key@+56; payload@3094544+9216"
+          }
+        },
+        {
+          "slot_index": 4,
+          "fetch": "g_tNdFetchSkinRoughness02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-roughness.tga",
+          "texture_key": "0x518CD96E33307302",
+          "vram_match": {
+            "key": "0x518CD96E33307302",
+            "descriptor": 183384,
+            "offset": 3103760,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-roughness.tga/CA6D1BF8A6763305.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CC58; key@+56; payload@3103760+9216"
+          },
+          "mip0_stats": {
+            "decoder": "native unsigned BC4, padded-row handling copied from observed texture layout",
+            "width": 64,
+            "height": 64,
+            "min": 0.3411764705882353,
+            "p05": 0.4235294117647059,
+            "median": 0.47843137254901963,
+            "mean": 0.49036649816176475,
+            "p95": 0.5803921568627451,
+            "max": 0.8313725490196079,
+            "unique_8bit_values": 76
+          }
+        },
+        {
+          "slot_index": 5,
+          "fetch": "g_tNdFetchSkinSpecularMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga",
+          "texture_key": "0x621B590FB92520E3",
+          "vram_match": {
+            "key": "0x621B590FB92520E3",
+            "descriptor": 181872,
+            "offset": 3112976,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga/214EED45509F8854.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C670; key@+56; payload@3112976+9216"
+          }
+        },
+        {
+          "slot_index": 6,
+          "fetch": "g_tNdFetchArtistMudMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga",
+          "texture_key": "0x582FC23736F69079",
+          "vram_match": {
+            "key": "0x582FC23736F69079",
+            "descriptor": 184128,
+            "offset": 3122192,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga/C4ED509482F2A058.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CF40; key@+56; payload@3122192+9216"
+          }
+        },
+        {
+          "slot_index": 7,
+          "fetch": "g_tNdFetchDirtMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga",
+          "texture_key": "0x7444884FB81C49EE",
+          "vram_match": {
+            "key": "0x7444884FB81C49EE",
+            "descriptor": 178288,
+            "offset": 3131408,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga/47291AFE0ED5E494.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B870; key@+56; payload@3131408+9216"
+          }
+        },
+        {
+          "slot_index": 8,
+          "fetch": "g_tNdFetchBaseColor03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga",
+          "texture_key": "0x92403E462FC0C6A9",
+          "vram_match": {
+            "key": "0x92403E462FC0C6A9",
+            "descriptor": 178800,
+            "offset": 3140624,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga/4DE9B8A89ACDDBDB.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BA70; key@+56; payload@3140624+9216"
+          }
+        },
+        {
+          "slot_index": 9,
+          "fetch": "g_tNdFetchNormal03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga",
+          "texture_key": "0xD82942C1CBB248EE",
+          "vram_match": {
+            "key": "0xD82942C1CBB248EE",
+            "descriptor": 178544,
+            "offset": 3149840,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga/715795456C736C09.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B970; key@+56; payload@3149840+9216"
+          }
+        },
+        {
+          "slot_index": 10,
+          "fetch": "g_tNdFetchWetnessMask04Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga",
+          "texture_key": "0x93A2D83919D1361B",
+          "vram_match": {
+            "key": "0x93A2D83919D1361B",
+            "descriptor": 183632,
+            "offset": 3159056,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga/8B35E543771F565A.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CD50; key@+56; payload@3159056+9216"
+          }
+        },
+        {
+          "slot_index": 11,
+          "fetch": "g_tNdFetchMultiBlend03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga",
+          "texture_key": "0x4B928266AD0E64CB",
+          "vram_match": {
+            "key": "0x4B928266AD0E64CB",
+            "descriptor": 177240,
+            "offset": 3168272,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 77,
+            "format": "BC3",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga/514EEEBF1E1AA0A3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B458; key@+56; payload@3168272+9216"
+          }
+        },
+        {
+          "slot_index": 12,
+          "fetch": "g_tNdFetchSkinSinusoidalNormalMap",
+          "art_path": "art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga",
+          "texture_key": "0xC393EE88DCC42383",
+          "vram_match": {
+            "key": "0xC393EE88DCC42383",
+            "descriptor": 179312,
+            "offset": 3177488,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga/D1D6A897AADA6381.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BC70; key@+56; payload@3177488+9216"
+          }
+        },
+        {
+          "slot_index": 13,
+          "fetch": "g_tNdFetchSSSThicknessArmsMap",
+          "art_path": "art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga",
+          "texture_key": "0x45ABFD0E641BC5B0",
+          "vram_match": {
+            "key": "0x45ABFD0E641BC5B0",
+            "descriptor": 176976,
+            "offset": 3186704,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga/5707527736EEB9C5.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B350; key@+56; payload@3186704+9216"
+          }
+        },
+        {
+          "slot_index": 14,
+          "fetch": "g_tNdFetchTransmitanceArmsMap",
+          "art_path": "art/shared/characters/skin/transmittance/arm-transmittance-mask.tga",
+          "texture_key": "0xDE2B713EB911D575",
+          "vram_match": {
+            "key": "0xDE2B713EB911D575",
+            "descriptor": 179568,
+            "offset": 3195920,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/transmittance/arm-transmittance-mask.tga/112BF96E16768130.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BD70; key@+56; payload@3195920+9216"
+          }
+        },
+        {
+          "slot_index": 15,
+          "fetch": "g_tNdFetchSkinColdRednessArmsMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga",
+          "texture_key": "0xFC7B19515DE6877C",
+          "vram_match": {
+            "key": "0xFC7B19515DE6877C",
+            "descriptor": 176440,
+            "offset": 3205136,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga/AF40C8E4C2E5CEC8.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B138; key@+56; payload@3205136+9216"
+          }
+        },
+        {
+          "slot_index": 16,
+          "fetch": "g_tNdFetchSkinBurnNormalMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-normal.tga",
+          "texture_key": "0x55DAEBEEF8A856BD",
+          "vram_match": {
+            "key": "0x55DAEBEEF8A856BD",
+            "descriptor": 187312,
+            "offset": 3214352,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-normal.tga/B815313B59363C35.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DBB0; key@+56; payload@3214352+9216"
+          }
+        },
+        {
+          "slot_index": 17,
+          "fetch": "g_tNdFetchSkinBurnRoughnessMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-roughness.tga",
+          "texture_key": "0x89D43965F89559E0",
+          "vram_match": {
+            "key": "0x89D43965F89559E0",
+            "descriptor": 186592,
+            "offset": 3223568,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-roughness.tga/1DAB88C72730B246.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D8E0; key@+56; payload@3223568+9216"
+          }
+        },
+        {
+          "slot_index": 18,
+          "fetch": "g_tNdFetchSkinBurnColorMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-color.tga",
+          "texture_key": "0xCBE78F6982480B9F",
+          "vram_match": {
+            "key": "0xCBE78F6982480B9F",
+            "descriptor": 187552,
+            "offset": 3232784,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-color.tga/833A587245F4F129.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DCA0; key@+56; payload@3232784+9216"
+          }
+        },
+        {
+          "slot_index": 19,
+          "fetch": "g_tNdFetchNailIBLThicknessMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga",
+          "texture_key": "0xDCC3B37277AC4AC6",
+          "vram_match": {
+            "key": "0xDCC3B37277AC4AC6",
+            "descriptor": 178032,
+            "offset": 3242000,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga/35111540584BB632.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B770; key@+56; payload@3242000+9216"
+          }
+        },
+        {
+          "slot_index": 20,
+          "fetch": "g_tNdFetchArmMicroDetailUpperMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga",
+          "texture_key": "0xD641FDF87C5AC210",
+          "vram_match": {
+            "key": "0xD641FDF87C5AC210",
+            "descriptor": 175896,
+            "offset": 3251216,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga/761366B9B1B571EC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AF18; key@+56; payload@3251216+9216"
+          }
+        },
+        {
+          "slot_index": 21,
+          "fetch": "g_tNdFetchArmMicroDetailLowerMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga",
+          "texture_key": "0x94BB38D651AD281D",
+          "vram_match": {
+            "key": "0x94BB38D651AD281D",
+            "descriptor": 176168,
+            "offset": 3260432,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga/BEB517795DD906CD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B028; key@+56; payload@3260432+9216"
+          }
+        },
+        {
+          "slot_index": 22,
+          "fetch": "g_tNdFetchArmMicroDetailShoulderMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga",
+          "texture_key": "0x076ECD1EB61E700C",
+          "vram_match": {
+            "key": "0x076ECD1EB61E700C",
+            "descriptor": 175624,
+            "offset": 3269648,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga/AA0AB24B17BBF3A7.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AE08; key@+56; payload@3269648+9216"
+          }
+        },
+        {
+          "slot_index": 23,
+          "fetch": "g_tNdFetchArmMicroDetailBicepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga",
+          "texture_key": "0x954817BA23164753",
+          "vram_match": {
+            "key": "0x954817BA23164753",
+            "descriptor": 174536,
+            "offset": 3278864,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga/003D1F2B70C44D57.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A9C8; key@+56; payload@3278864+9216"
+          }
+        },
+        {
+          "slot_index": 24,
+          "fetch": "g_tNdFetchArmMicroDetailTripcepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga",
+          "texture_key": "0x40275085E9A72796",
+          "vram_match": {
+            "key": "0x40275085E9A72796",
+            "descriptor": 174808,
+            "offset": 3288080,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga/0A8B9E30E13F43FC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AAD8; key@+56; payload@3288080+9216"
+          }
+        },
+        {
+          "slot_index": 25,
+          "fetch": "g_tNdFetchArmMicroDetailUpperArmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga",
+          "texture_key": "0x7E53FEEB62FF1821",
+          "vram_match": {
+            "key": "0x7E53FEEB62FF1821",
+            "descriptor": 175352,
+            "offset": 3297296,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga/EB0A46E9B04512E4.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ACF8; key@+56; payload@3297296+9216"
+          }
+        },
+        {
+          "slot_index": 26,
+          "fetch": "g_tNdFetchArmMicroDetailUpperPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga",
+          "texture_key": "0x2CC0E7516D929E8F",
+          "vram_match": {
+            "key": "0x2CC0E7516D929E8F",
+            "descriptor": 173992,
+            "offset": 3306512,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga/7B5C059AC24E5920.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A7A8; key@+56; payload@3306512+9216"
+          }
+        },
+        {
+          "slot_index": 27,
+          "fetch": "g_tNdFetchArmMicroDetailLowerPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga",
+          "texture_key": "0xD70CCA5238182B7E",
+          "vram_match": {
+            "key": "0xD70CCA5238182B7E",
+            "descriptor": 175080,
+            "offset": 3315728,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga/030918E6D2EC84DD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ABE8; key@+56; payload@3315728+9216"
+          }
+        },
+        {
+          "slot_index": 28,
+          "fetch": "g_tNdFetchArmMicroDetailFingerJointMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga",
+          "texture_key": "0xC25219B33FCC77D4",
+          "vram_match": {
+            "key": "0xC25219B33FCC77D4",
+            "descriptor": 174264,
+            "offset": 3324944,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga/6E69706F2E06ACFD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A8B8; key@+56; payload@3324944+9216"
+          }
+        },
+        {
+          "slot_index": 29,
+          "fetch": "g_tNdFetchNewBloodColorMap",
+          "art_path": "art/shared/characters/blood/blood-color.tga",
+          "texture_key": "0x2892FB9F22FB5CA6",
+          "vram_match": {
+            "key": "0x2892FB9F22FB5CA6",
+            "descriptor": 188256,
+            "offset": 3334160,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-color.tga/5112487A46D45AF9.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DF60; key@+56; payload@3334160+9216"
+          }
+        },
+        {
+          "slot_index": 30,
+          "fetch": "g_tNdFetchBloodNormalMap",
+          "art_path": "art/shared/characters/blood/blood-normal.tga",
+          "texture_key": "0x8CCA31AE8AB550A0",
+          "vram_match": {
+            "key": "0x8CCA31AE8AB550A0",
+            "descriptor": 188024,
+            "offset": 3343376,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-normal.tga/4F807AF370784B10.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DE78; key@+56; payload@3343376+9216"
+          }
+        },
+        {
+          "slot_index": 31,
+          "fetch": "g_tNdFetchMudColorMap",
+          "art_path": "art/shared/characters/skin/mud-color.tga",
+          "texture_key": "0x65003D8243918870",
+          "vram_match": {
+            "key": "0x65003D8243918870",
+            "descriptor": 188952,
+            "offset": 3352592,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-color.tga/9A6BD94AEC6E9C8D.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E218; key@+56; payload@3352592+9216"
+          }
+        },
+        {
+          "slot_index": 32,
+          "fetch": "g_tNdFetchMudNormalMap",
+          "art_path": "art/shared/characters/skin/mud-normal.tga",
+          "texture_key": "0x25B572BFFA3A17C0",
+          "vram_match": {
+            "key": "0x25B572BFFA3A17C0",
+            "descriptor": 188720,
+            "offset": 3361808,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-normal.tga/4A506D0F2D68DF4E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E130; key@+56; payload@3361808+9216"
+          }
+        },
+        {
+          "slot_index": 33,
+          "fetch": "g_tNdFetchDirtNormalMap",
+          "art_path": "art/shared/characters/skin/sand/sand-thick-normal.tga",
+          "texture_key": "0xD289D0972C2747A9",
+          "vram_match": {
+            "key": "0xD289D0972C2747A9",
+            "descriptor": 186112,
+            "offset": 3371024,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/sand/sand-thick-normal.tga/DEDC623F95EEA0D3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D700; key@+56; payload@3371024+9216"
+          }
+        }
+      ],
+      "semantic_probe": {
+        "roughness_parameter_names": [
+          "g_roughness03",
+          "g_skinRoughnessBias02",
+          "g_skinRoughnessContrast02",
+          "g_wrinkleDiffuseRelaxRoughness01",
+          "g_wrinkleDiffuseTightRoughness01"
+        ],
+        "specular_parameter_names": [
+          "g_specular03"
+        ],
+        "roughness_range_parameters": [],
+        "roughness_texture_fetches": [
+          "g_tNdFetchSkinRoughness02Map",
+          "g_tNdFetchSkinBurnRoughnessMap"
+        ]
+      }
+    },
+    {
+      "material_addr": 156424,
+      "material_full_name": "objects/characters/ellie/arms:promo,dd96adfe-93bb-4505-8cf5-9e085ea8dbc0,physical-character.fx",
+      "shader": "physical-character.fx",
+      "parameter_count": 53,
+      "texture_count": 34,
+      "name_count": 8,
+      "fetch_count": 15,
+      "parameters": [
+        {
+          "name": "g_baseColorTint01",
+          "count": 3,
+          "value_addr": 199316,
+          "values_float32": [
+            0.921999990940094,
+            0.8820000290870667,
+            0.8820000290870667
+          ],
+          "raw_u32_hex": [
+            "0x3F6C0831",
+            "0x3F61CAC1",
+            "0x3F61CAC1"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_contrastMultiBlend1G03",
+          "count": 1,
+          "value_addr": 200008,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailNormalStrength02",
+          "count": 1,
+          "value_addr": 200004,
+          "values_float32": [
+            1.2000000476837158
+          ],
+          "raw_u32_hex": [
+            "0x3F99999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskContrast05",
+          "count": 1,
+          "value_addr": 200000,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskScale05",
+          "count": 1,
+          "value_addr": 199996,
+          "values_float32": [
+            5.0
+          ],
+          "raw_u32_hex": [
+            "0x40A00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnTint05",
+          "count": 3,
+          "value_addr": 199304,
+          "values_float32": [
+            1.0,
+            0.8429999947547913,
+            0.9449999928474426
+          ],
+          "raw_u32_hex": [
+            "0x3F800000",
+            "0x3F57CED9",
+            "0x3F71EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtMaskContrast02",
+          "count": 1,
+          "value_addr": 199988,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtScale02",
+          "count": 1,
+          "value_addr": 199984,
+          "values_float32": [
+            5.239999771118164
+          ],
+          "raw_u32_hex": [
+            "0x40A7AE14"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtStrength02",
+          "count": 1,
+          "value_addr": 199980,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtTint02",
+          "count": 3,
+          "value_addr": 199460,
+          "values_float32": [
+            0.49000000953674316,
+            0.4350000023841858,
+            0.4000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3EFAE148",
+            "0x3EDEB852",
+            "0x3ECCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_finalBaseColorMultiplier",
+          "count": 1,
+          "value_addr": 199976,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodBrightness05",
+          "count": 1,
+          "value_addr": 199972,
+          "values_float32": [
+            0.7599999904632568
+          ],
+          "raw_u32_hex": [
+            "0x3F428F5C"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodContrast05",
+          "count": 1,
+          "value_addr": 199968,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodDry05",
+          "count": 1,
+          "value_addr": 199964,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodUvSize05",
+          "count": 1,
+          "value_addr": 199960,
+          "values_float32": [
+            4.0
+          ],
+          "raw_u32_hex": [
+            "0x40800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailSize02",
+          "count": 1,
+          "value_addr": 199956,
+          "values_float32": [
+            31.889999389648438
+          ],
+          "raw_u32_hex": [
+            "0x41FF1EB8"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailStrength02",
+          "count": 1,
+          "value_addr": 199952,
+          "values_float32": [
+            0.4699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3EF0A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDetailStrength02",
+          "count": 1,
+          "value_addr": 199948,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDry02",
+          "count": 1,
+          "value_addr": 199944,
+          "values_float32": [
+            0.14000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3E0F5C29"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudMaskLevel02",
+          "count": 1,
+          "value_addr": 199940,
+          "values_float32": [
+            0.20000000298023224
+          ],
+          "raw_u32_hex": [
+            "0x3E4CCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudNormalStrength02",
+          "count": 1,
+          "value_addr": 199936,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudScale02",
+          "count": 1,
+          "value_addr": 199932,
+          "values_float32": [
+            6.090000152587891
+          ],
+          "raw_u32_hex": [
+            "0x40C2E148"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudStrength02",
+          "count": 1,
+          "value_addr": 199928,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudTint02",
+          "count": 3,
+          "value_addr": 199280,
+          "values_float32": [
+            0.7379720211029053,
+            0.5232920050621033,
+            0.29711800813674927
+          ],
+          "raw_u32_hex": [
+            "0x3F3CEBBC",
+            "0x3F05F677",
+            "0x3E981FDA"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1A03",
+          "count": 1,
+          "value_addr": 199924,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1B03",
+          "count": 1,
+          "value_addr": 199920,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1G03",
+          "count": 1,
+          "value_addr": 199916,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1R03",
+          "count": 1,
+          "value_addr": 199912,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_normalStrength01",
+          "count": 1,
+          "value_addr": 199908,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_rednessColdAmount01",
+          "count": 1,
+          "value_addr": 199904,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_roughness03",
+          "count": 1,
+          "value_addr": 199900,
+          "values_float32": [
+            0.05999999865889549
+          ],
+          "raw_u32_hex": [
+            "0x3D75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinCavityBrightness02",
+          "count": 1,
+          "value_addr": 199896,
+          "values_float32": [
+            1.6399999856948853
+          ],
+          "raw_u32_hex": [
+            "0x3FD1EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinNailPolish02",
+          "count": 1,
+          "value_addr": 199892,
+          "values_float32": [
+            0.029999999329447746
+          ],
+          "raw_u32_hex": [
+            "0x3CF5C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessBias02",
+          "count": 1,
+          "value_addr": 199888,
+          "values_float32": [
+            0.23999999463558197
+          ],
+          "raw_u32_hex": [
+            "0x3E75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessContrast02",
+          "count": 1,
+          "value_addr": 199884,
+          "values_float32": [
+            1.2999999523162842
+          ],
+          "raw_u32_hex": [
+            "0x3FA66666"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSSradius02",
+          "count": 1,
+          "value_addr": 199880,
+          "values_float32": [
+            8.0
+          ],
+          "raw_u32_hex": [
+            "0x41000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSStransmittance02",
+          "count": 1,
+          "value_addr": 199876,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_specular03",
+          "count": 1,
+          "value_addr": 199872,
+          "values_float32": [
+            0.699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3F333333"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex01",
+          "count": 1,
+          "value_addr": 199868,
+          "values_float32": [
+            -1.0997800141662936e+21
+          ],
+          "raw_u32_hex": [
+            "0xE26E7A0E"
+          ],
+          "float32_suspicious": true
+        },
+        {
+          "name": "g_surfaceIndex02",
+          "count": 1,
+          "value_addr": 199864,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex03",
+          "count": 1,
+          "value_addr": 200360,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex04",
+          "count": 1,
+          "value_addr": 199860,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex05",
+          "count": 1,
+          "value_addr": 199856,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessPorosityCharacter04",
+          "count": 1,
+          "value_addr": 199852,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveEdge04",
+          "count": 1,
+          "value_addr": 199848,
+          "values_float32": [
+            0.10000000149011612
+          ],
+          "raw_u32_hex": [
+            "0x3DCCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveThreshold04",
+          "count": 1,
+          "value_addr": 199844,
+          "values_float32": [
+            0.6499999761581421
+          ],
+          "raw_u32_hex": [
+            "0x3F266666"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessStrengthCharacter04",
+          "count": 1,
+          "value_addr": 199840,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseRelaxRoughness01",
+          "count": 1,
+          "value_addr": 199836,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseRelaxTint01",
+          "count": 3,
+          "value_addr": 199352,
+          "values_float32": [
+            0.982483983039856,
+            0.8829780220985413,
+            0.8829780220985413
+          ],
+          "raw_u32_hex": [
+            "0x3F7B8412",
+            "0x3F620AD9",
+            "0x3F620AD9"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseScale",
+          "count": 1,
+          "value_addr": 199832,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightDesaturation01",
+          "count": 1,
+          "value_addr": 199828,
+          "values_float32": [
+            0.8399999737739563
+          ],
+          "raw_u32_hex": [
+            "0x3F570A3D"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightRoughness01",
+          "count": 1,
+          "value_addr": 199824,
+          "values_float32": [
+            0.07000000029802322
+          ],
+          "raw_u32_hex": [
+            "0x3D8F5C29"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wrinkleDiffuseTightTint01",
+          "count": 3,
+          "value_addr": 199436,
+          "values_float32": [
+            1.0,
+            0.9162020087242126,
+            0.8047890067100525
+          ],
+          "raw_u32_hex": [
+            "0x3F800000",
+            "0x3F6A8C37",
+            "0x3F4E06A7"
+          ],
+          "float32_suspicious": false
+        }
+      ],
+      "textures": [
+        {
+          "slot_index": 0,
+          "fetch": "g_tNdFetchBaseColor01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-seattle-color.tga",
+          "texture_key": "0x83AB36567D434253",
+          "vram_match": {
+            "key": "0x83AB36567D434253",
+            "descriptor": 180336,
+            "offset": 3417104,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-seattle-color.tga/DD3283187780EFEC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C070; key@+56; payload@3417104+9216"
+          }
+        },
+        {
+          "slot_index": 1,
+          "fetch": "g_tNdFetchNormal01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-normal.tga",
+          "texture_key": "0x479227E57A873732",
+          "vram_match": {
+            "key": "0x479227E57A873732",
+            "descriptor": 185120,
+            "offset": 3426320,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-normal.tga/F05C68E864A0994D.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D320; key@+56; payload@3426320+9216"
+          }
+        },
+        {
+          "slot_index": 2,
+          "fetch": "g_tNdFetchAo01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga",
+          "texture_key": "0xF6E1F6B44568621F",
+          "vram_match": {
+            "key": "0xF6E1F6B44568621F",
+            "descriptor": 182640,
+            "offset": 3085328,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga/8CFBFE7D1139C2E6.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C970; key@+56; payload@3085328+9216"
+          }
+        },
+        {
+          "slot_index": 3,
+          "fetch": "g_tNdFetchDetailNormal02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga",
+          "texture_key": "0xB21870ACDD8AE917",
+          "vram_match": {
+            "key": "0xB21870ACDD8AE917",
+            "descriptor": 177768,
+            "offset": 3094544,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga/10FAD0557C802816.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B668; key@+56; payload@3094544+9216"
+          }
+        },
+        {
+          "slot_index": 4,
+          "fetch": "g_tNdFetchSkinRoughness02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-roughness.tga",
+          "texture_key": "0x518CD96E33307302",
+          "vram_match": {
+            "key": "0x518CD96E33307302",
+            "descriptor": 183384,
+            "offset": 3103760,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-roughness.tga/CA6D1BF8A6763305.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CC58; key@+56; payload@3103760+9216"
+          },
+          "mip0_stats": {
+            "decoder": "native unsigned BC4, padded-row handling copied from observed texture layout",
+            "width": 64,
+            "height": 64,
+            "min": 0.3411764705882353,
+            "p05": 0.4235294117647059,
+            "median": 0.47843137254901963,
+            "mean": 0.49036649816176475,
+            "p95": 0.5803921568627451,
+            "max": 0.8313725490196079,
+            "unique_8bit_values": 76
+          }
+        },
+        {
+          "slot_index": 5,
+          "fetch": "g_tNdFetchSkinSpecularMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga",
+          "texture_key": "0x621B590FB92520E3",
+          "vram_match": {
+            "key": "0x621B590FB92520E3",
+            "descriptor": 181872,
+            "offset": 3112976,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga/214EED45509F8854.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C670; key@+56; payload@3112976+9216"
+          }
+        },
+        {
+          "slot_index": 6,
+          "fetch": "g_tNdFetchArtistMudMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga",
+          "texture_key": "0x582FC23736F69079",
+          "vram_match": {
+            "key": "0x582FC23736F69079",
+            "descriptor": 184128,
+            "offset": 3122192,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga/C4ED509482F2A058.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CF40; key@+56; payload@3122192+9216"
+          }
+        },
+        {
+          "slot_index": 7,
+          "fetch": "g_tNdFetchDirtMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga",
+          "texture_key": "0x7444884FB81C49EE",
+          "vram_match": {
+            "key": "0x7444884FB81C49EE",
+            "descriptor": 178288,
+            "offset": 3131408,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga/47291AFE0ED5E494.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B870; key@+56; payload@3131408+9216"
+          }
+        },
+        {
+          "slot_index": 8,
+          "fetch": "g_tNdFetchBaseColor03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga",
+          "texture_key": "0x92403E462FC0C6A9",
+          "vram_match": {
+            "key": "0x92403E462FC0C6A9",
+            "descriptor": 178800,
+            "offset": 3140624,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga/4DE9B8A89ACDDBDB.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BA70; key@+56; payload@3140624+9216"
+          }
+        },
+        {
+          "slot_index": 9,
+          "fetch": "g_tNdFetchNormal03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga",
+          "texture_key": "0xD82942C1CBB248EE",
+          "vram_match": {
+            "key": "0xD82942C1CBB248EE",
+            "descriptor": 178544,
+            "offset": 3149840,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga/715795456C736C09.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B970; key@+56; payload@3149840+9216"
+          }
+        },
+        {
+          "slot_index": 10,
+          "fetch": "g_tNdFetchWetnessMask04Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga",
+          "texture_key": "0x93A2D83919D1361B",
+          "vram_match": {
+            "key": "0x93A2D83919D1361B",
+            "descriptor": 183632,
+            "offset": 3159056,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga/8B35E543771F565A.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CD50; key@+56; payload@3159056+9216"
+          }
+        },
+        {
+          "slot_index": 11,
+          "fetch": "g_tNdFetchMultiBlend03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga",
+          "texture_key": "0x4B928266AD0E64CB",
+          "vram_match": {
+            "key": "0x4B928266AD0E64CB",
+            "descriptor": 177240,
+            "offset": 3168272,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 77,
+            "format": "BC3",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga/514EEEBF1E1AA0A3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B458; key@+56; payload@3168272+9216"
+          }
+        },
+        {
+          "slot_index": 12,
+          "fetch": "g_tNdFetchSkinSinusoidalNormalMap",
+          "art_path": "art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga",
+          "texture_key": "0xC393EE88DCC42383",
+          "vram_match": {
+            "key": "0xC393EE88DCC42383",
+            "descriptor": 179312,
+            "offset": 3177488,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga/D1D6A897AADA6381.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BC70; key@+56; payload@3177488+9216"
+          }
+        },
+        {
+          "slot_index": 13,
+          "fetch": "g_tNdFetchSSSThicknessArmsMap",
+          "art_path": "art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga",
+          "texture_key": "0x45ABFD0E641BC5B0",
+          "vram_match": {
+            "key": "0x45ABFD0E641BC5B0",
+            "descriptor": 176976,
+            "offset": 3186704,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga/5707527736EEB9C5.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B350; key@+56; payload@3186704+9216"
+          }
+        },
+        {
+          "slot_index": 14,
+          "fetch": "g_tNdFetchTransmitanceArmsMap",
+          "art_path": "art/shared/characters/skin/transmittance/arm-transmittance-mask.tga",
+          "texture_key": "0xDE2B713EB911D575",
+          "vram_match": {
+            "key": "0xDE2B713EB911D575",
+            "descriptor": 179568,
+            "offset": 3195920,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/transmittance/arm-transmittance-mask.tga/112BF96E16768130.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BD70; key@+56; payload@3195920+9216"
+          }
+        },
+        {
+          "slot_index": 15,
+          "fetch": "g_tNdFetchSkinColdRednessArmsMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga",
+          "texture_key": "0xFC7B19515DE6877C",
+          "vram_match": {
+            "key": "0xFC7B19515DE6877C",
+            "descriptor": 176440,
+            "offset": 3205136,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga/AF40C8E4C2E5CEC8.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B138; key@+56; payload@3205136+9216"
+          }
+        },
+        {
+          "slot_index": 16,
+          "fetch": "g_tNdFetchSkinBurnNormalMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-normal.tga",
+          "texture_key": "0x55DAEBEEF8A856BD",
+          "vram_match": {
+            "key": "0x55DAEBEEF8A856BD",
+            "descriptor": 187312,
+            "offset": 3214352,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-normal.tga/B815313B59363C35.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DBB0; key@+56; payload@3214352+9216"
+          }
+        },
+        {
+          "slot_index": 17,
+          "fetch": "g_tNdFetchSkinBurnRoughnessMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-roughness.tga",
+          "texture_key": "0x89D43965F89559E0",
+          "vram_match": {
+            "key": "0x89D43965F89559E0",
+            "descriptor": 186592,
+            "offset": 3223568,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-roughness.tga/1DAB88C72730B246.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D8E0; key@+56; payload@3223568+9216"
+          }
+        },
+        {
+          "slot_index": 18,
+          "fetch": "g_tNdFetchSkinBurnColorMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-color.tga",
+          "texture_key": "0xCBE78F6982480B9F",
+          "vram_match": {
+            "key": "0xCBE78F6982480B9F",
+            "descriptor": 187552,
+            "offset": 3232784,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-color.tga/833A587245F4F129.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DCA0; key@+56; payload@3232784+9216"
+          }
+        },
+        {
+          "slot_index": 19,
+          "fetch": "g_tNdFetchNailIBLThicknessMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga",
+          "texture_key": "0xDCC3B37277AC4AC6",
+          "vram_match": {
+            "key": "0xDCC3B37277AC4AC6",
+            "descriptor": 178032,
+            "offset": 3242000,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga/35111540584BB632.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B770; key@+56; payload@3242000+9216"
+          }
+        },
+        {
+          "slot_index": 20,
+          "fetch": "g_tNdFetchArmMicroDetailUpperMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga",
+          "texture_key": "0xD641FDF87C5AC210",
+          "vram_match": {
+            "key": "0xD641FDF87C5AC210",
+            "descriptor": 175896,
+            "offset": 3251216,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga/761366B9B1B571EC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AF18; key@+56; payload@3251216+9216"
+          }
+        },
+        {
+          "slot_index": 21,
+          "fetch": "g_tNdFetchArmMicroDetailLowerMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga",
+          "texture_key": "0x94BB38D651AD281D",
+          "vram_match": {
+            "key": "0x94BB38D651AD281D",
+            "descriptor": 176168,
+            "offset": 3260432,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga/BEB517795DD906CD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B028; key@+56; payload@3260432+9216"
+          }
+        },
+        {
+          "slot_index": 22,
+          "fetch": "g_tNdFetchArmMicroDetailShoulderMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga",
+          "texture_key": "0x076ECD1EB61E700C",
+          "vram_match": {
+            "key": "0x076ECD1EB61E700C",
+            "descriptor": 175624,
+            "offset": 3269648,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga/AA0AB24B17BBF3A7.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AE08; key@+56; payload@3269648+9216"
+          }
+        },
+        {
+          "slot_index": 23,
+          "fetch": "g_tNdFetchArmMicroDetailBicepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga",
+          "texture_key": "0x954817BA23164753",
+          "vram_match": {
+            "key": "0x954817BA23164753",
+            "descriptor": 174536,
+            "offset": 3278864,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga/003D1F2B70C44D57.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A9C8; key@+56; payload@3278864+9216"
+          }
+        },
+        {
+          "slot_index": 24,
+          "fetch": "g_tNdFetchArmMicroDetailTripcepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga",
+          "texture_key": "0x40275085E9A72796",
+          "vram_match": {
+            "key": "0x40275085E9A72796",
+            "descriptor": 174808,
+            "offset": 3288080,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga/0A8B9E30E13F43FC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AAD8; key@+56; payload@3288080+9216"
+          }
+        },
+        {
+          "slot_index": 25,
+          "fetch": "g_tNdFetchArmMicroDetailUpperArmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga",
+          "texture_key": "0x7E53FEEB62FF1821",
+          "vram_match": {
+            "key": "0x7E53FEEB62FF1821",
+            "descriptor": 175352,
+            "offset": 3297296,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga/EB0A46E9B04512E4.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ACF8; key@+56; payload@3297296+9216"
+          }
+        },
+        {
+          "slot_index": 26,
+          "fetch": "g_tNdFetchArmMicroDetailUpperPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga",
+          "texture_key": "0x2CC0E7516D929E8F",
+          "vram_match": {
+            "key": "0x2CC0E7516D929E8F",
+            "descriptor": 173992,
+            "offset": 3306512,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga/7B5C059AC24E5920.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A7A8; key@+56; payload@3306512+9216"
+          }
+        },
+        {
+          "slot_index": 27,
+          "fetch": "g_tNdFetchArmMicroDetailLowerPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga",
+          "texture_key": "0xD70CCA5238182B7E",
+          "vram_match": {
+            "key": "0xD70CCA5238182B7E",
+            "descriptor": 175080,
+            "offset": 3315728,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga/030918E6D2EC84DD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ABE8; key@+56; payload@3315728+9216"
+          }
+        },
+        {
+          "slot_index": 28,
+          "fetch": "g_tNdFetchArmMicroDetailFingerJointMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga",
+          "texture_key": "0xC25219B33FCC77D4",
+          "vram_match": {
+            "key": "0xC25219B33FCC77D4",
+            "descriptor": 174264,
+            "offset": 3324944,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga/6E69706F2E06ACFD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A8B8; key@+56; payload@3324944+9216"
+          }
+        },
+        {
+          "slot_index": 29,
+          "fetch": "g_tNdFetchNewBloodColorMap",
+          "art_path": "art/shared/characters/blood/blood-color.tga",
+          "texture_key": "0x2892FB9F22FB5CA6",
+          "vram_match": {
+            "key": "0x2892FB9F22FB5CA6",
+            "descriptor": 188256,
+            "offset": 3334160,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-color.tga/5112487A46D45AF9.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DF60; key@+56; payload@3334160+9216"
+          }
+        },
+        {
+          "slot_index": 30,
+          "fetch": "g_tNdFetchBloodNormalMap",
+          "art_path": "art/shared/characters/blood/blood-normal.tga",
+          "texture_key": "0x8CCA31AE8AB550A0",
+          "vram_match": {
+            "key": "0x8CCA31AE8AB550A0",
+            "descriptor": 188024,
+            "offset": 3343376,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-normal.tga/4F807AF370784B10.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DE78; key@+56; payload@3343376+9216"
+          }
+        },
+        {
+          "slot_index": 31,
+          "fetch": "g_tNdFetchMudColorMap",
+          "art_path": "art/shared/characters/skin/mud-color.tga",
+          "texture_key": "0x65003D8243918870",
+          "vram_match": {
+            "key": "0x65003D8243918870",
+            "descriptor": 188952,
+            "offset": 3352592,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-color.tga/9A6BD94AEC6E9C8D.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E218; key@+56; payload@3352592+9216"
+          }
+        },
+        {
+          "slot_index": 32,
+          "fetch": "g_tNdFetchMudNormalMap",
+          "art_path": "art/shared/characters/skin/mud-normal.tga",
+          "texture_key": "0x25B572BFFA3A17C0",
+          "vram_match": {
+            "key": "0x25B572BFFA3A17C0",
+            "descriptor": 188720,
+            "offset": 3361808,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-normal.tga/4A506D0F2D68DF4E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E130; key@+56; payload@3361808+9216"
+          }
+        },
+        {
+          "slot_index": 33,
+          "fetch": "g_tNdFetchDirtNormalMap",
+          "art_path": "art/shared/characters/skin/sand/sand-thick-normal.tga",
+          "texture_key": "0xD289D0972C2747A9",
+          "vram_match": {
+            "key": "0xD289D0972C2747A9",
+            "descriptor": 186112,
+            "offset": 3371024,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/sand/sand-thick-normal.tga/DEDC623F95EEA0D3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D700; key@+56; payload@3371024+9216"
+          }
+        }
+      ],
+      "semantic_probe": {
+        "roughness_parameter_names": [
+          "g_roughness03",
+          "g_skinRoughnessBias02",
+          "g_skinRoughnessContrast02",
+          "g_wrinkleDiffuseRelaxRoughness01",
+          "g_wrinkleDiffuseTightRoughness01"
+        ],
+        "specular_parameter_names": [
+          "g_specular03"
+        ],
+        "roughness_range_parameters": [],
+        "roughness_texture_fetches": [
+          "g_tNdFetchSkinRoughness02Map",
+          "g_tNdFetchSkinBurnRoughnessMap"
+        ]
+      }
+    },
+    {
+      "material_addr": 156728,
+      "material_full_name": "objects/characters/ellie/pants-cap:promo,a5a7f9b8-a562-4fea-9942-c73adef072df,physical-character.fx",
+      "shader": "physical-character.fx",
+      "parameter_count": 46,
+      "texture_count": 21,
+      "name_count": 8,
+      "fetch_count": 15,
+      "parameters": [
+        {
+          "name": "g_baseColorBrightness01",
+          "count": 1,
+          "value_addr": 199820,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_baseColorBrightness03",
+          "count": 1,
+          "value_addr": 199816,
+          "values_float32": [
+            0.38999998569488525
+          ],
+          "raw_u32_hex": [
+            "0x3EC7AE14"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailFabricBurnMaskScale05",
+          "count": 1,
+          "value_addr": 199812,
+          "values_float32": [
+            5.0
+          ],
+          "raw_u32_hex": [
+            "0x40A00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskContrast05",
+          "count": 1,
+          "value_addr": 199808,
+          "values_float32": [
+            0.75
+          ],
+          "raw_u32_hex": [
+            "0x3F400000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtMaskContrast02",
+          "count": 1,
+          "value_addr": 199804,
+          "values_float32": [
+            0.20999999344348907
+          ],
+          "raw_u32_hex": [
+            "0x3E570A3D"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtScale02",
+          "count": 1,
+          "value_addr": 199800,
+          "values_float32": [
+            6.0
+          ],
+          "raw_u32_hex": [
+            "0x40C00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtStrength02",
+          "count": 1,
+          "value_addr": 199796,
+          "values_float32": [
+            0.4000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3ECCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtTint02",
+          "count": 3,
+          "value_addr": 199328,
+          "values_float32": [
+            0.4860000014305115,
+            0.46700000762939453,
+            0.4309999942779541
+          ],
+          "raw_u32_hex": [
+            "0x3EF8D4FE",
+            "0x3EEF1AA0",
+            "0x3EDCAC08"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_fabricThreadScale02",
+          "count": 1,
+          "value_addr": 199792,
+          "values_float32": [
+            188.67999267578125
+          ],
+          "raw_u32_hex": [
+            "0x433CAE14"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_finalBaseColorMultiplier",
+          "count": 1,
+          "value_addr": 199788,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_fuzzAmount02",
+          "count": 1,
+          "value_addr": 199784,
+          "values_float32": [
+            0.5899999737739563
+          ],
+          "raw_u32_hex": [
+            "0x3F170A3D"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_fuzzColor01",
+          "count": 3,
+          "value_addr": 199412,
+          "values_float32": [
+            0.5839999914169312,
+            0.5839999914169312,
+            0.5839999914169312
+          ],
+          "raw_u32_hex": [
+            "0x3F158106",
+            "0x3F158106",
+            "0x3F158106"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_fuzzColorAlpha01",
+          "count": 1,
+          "value_addr": 199780,
+          "values_float32": [
+            0.4300000071525574
+          ],
+          "raw_u32_hex": [
+            "0x3EDC28F6"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_fuzzFabricBlend02",
+          "count": 1,
+          "value_addr": 199776,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodBrightness05",
+          "count": 1,
+          "value_addr": 199772,
+          "values_float32": [
+            0.7599999904632568
+          ],
+          "raw_u32_hex": [
+            "0x3F428F5C"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodContrast05",
+          "count": 1,
+          "value_addr": 199768,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodDry05",
+          "count": 1,
+          "value_addr": 199764,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodUvSize05",
+          "count": 1,
+          "value_addr": 199760,
+          "values_float32": [
+            4.0
+          ],
+          "raw_u32_hex": [
+            "0x40800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_holesColor02",
+          "count": 3,
+          "value_addr": 199424,
+          "values_float32": [
+            0.3019999861717224,
+            0.3019999861717224,
+            0.28600001335144043
+          ],
+          "raw_u32_hex": [
+            "0x3E9A9FBE",
+            "0x3E9A9FBE",
+            "0x3E926E98"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_holesColorUnderneath02",
+          "count": 3,
+          "value_addr": 199400,
+          "values_float32": [
+            0.6039999723434448,
+            0.49000000953674316,
+            0.45100000500679016
+          ],
+          "raw_u32_hex": [
+            "0x3F1A9FBE",
+            "0x3EFAE148",
+            "0x3EE6E979"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microStrength02",
+          "count": 1,
+          "value_addr": 199756,
+          "values_float32": [
+            1.5
+          ],
+          "raw_u32_hex": [
+            "0x3FC00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDetailStrength02",
+          "count": 1,
+          "value_addr": 199752,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudMaskLevel02",
+          "count": 1,
+          "value_addr": 199748,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudNormalStrength02",
+          "count": 1,
+          "value_addr": 199744,
+          "values_float32": [
+            0.30000001192092896
+          ],
+          "raw_u32_hex": [
+            "0x3E99999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudScale02",
+          "count": 1,
+          "value_addr": 200404,
+          "values_float32": [
+            10.0
+          ],
+          "raw_u32_hex": [
+            "0x41200000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudStrength02",
+          "count": 1,
+          "value_addr": 200400,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudTint02",
+          "count": 3,
+          "value_addr": 199448,
+          "values_float32": [
+            0.4477039873600006,
+            0.41027700901031494,
+            0.354328989982605
+          ],
+          "raw_u32_hex": [
+            "0x3EE53975",
+            "0x3ED20FD4",
+            "0x3EB56A9C"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1R03",
+          "count": 1,
+          "value_addr": 200392,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_roughness02",
+          "count": 1,
+          "value_addr": 200388,
+          "values_float32": [
+            0.7099999785423279
+          ],
+          "raw_u32_hex": [
+            "0x3F35C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_roughness03",
+          "count": 1,
+          "value_addr": 200384,
+          "values_float32": [
+            0.25999999046325684
+          ],
+          "raw_u32_hex": [
+            "0x3E851EB8"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_specular02",
+          "count": 1,
+          "value_addr": 200380,
+          "values_float32": [
+            0.1599999964237213
+          ],
+          "raw_u32_hex": [
+            "0x3E23D70A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_specular03",
+          "count": 1,
+          "value_addr": 200376,
+          "values_float32": [
+            0.4699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3EF0A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_stitchesColor02",
+          "count": 3,
+          "value_addr": 199376,
+          "values_float32": [
+            0.3959999978542328,
+            0.3529999852180481,
+            0.27799999713897705
+          ],
+          "raw_u32_hex": [
+            "0x3ECAC083",
+            "0x3EB4BC6A",
+            "0x3E8E5604"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_stitchesNormalStrength02",
+          "count": 1,
+          "value_addr": 200372,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex01",
+          "count": 1,
+          "value_addr": 200368,
+          "values_float32": [
+            14851225.0
+          ],
+          "raw_u32_hex": [
+            "0x4B629C99"
+          ],
+          "float32_suspicious": true
+        },
+        {
+          "name": "g_surfaceIndex02",
+          "count": 1,
+          "value_addr": 200364,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex03",
+          "count": 1,
+          "value_addr": 200356,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex04",
+          "count": 1,
+          "value_addr": 200352,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex05",
+          "count": 1,
+          "value_addr": 200348,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_uvScaleB",
+          "count": 1,
+          "value_addr": 200344,
+          "values_float32": [
+            5.269999980926514
+          ],
+          "raw_u32_hex": [
+            "0x40A8A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessFlowSpeed04",
+          "count": 1,
+          "value_addr": 200340,
+          "values_float32": [
+            0.009999999776482582
+          ],
+          "raw_u32_hex": [
+            "0x3C23D70A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessFlowStrength04",
+          "count": 1,
+          "value_addr": 200336,
+          "values_float32": [
+            0.4699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3EF0A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessPorosityCharacter04",
+          "count": 1,
+          "value_addr": 200332,
+          "values_float32": [
+            0.17000000178813934
+          ],
+          "raw_u32_hex": [
+            "0x3E2E147B"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveEdge04",
+          "count": 1,
+          "value_addr": 200328,
+          "values_float32": [
+            0.10000000149011612
+          ],
+          "raw_u32_hex": [
+            "0x3DCCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveThreshold04",
+          "count": 1,
+          "value_addr": 200324,
+          "values_float32": [
+            0.7300000190734863
+          ],
+          "raw_u32_hex": [
+            "0x3F3AE148"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessStrengthCharacter04",
+          "count": 1,
+          "value_addr": 200320,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        }
+      ],
+      "textures": [
+        {
+          "slot_index": 0,
+          "fetch": "g_tNdFetchBaseColor01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-color.tga",
+          "texture_key": "0x1CCF1ACDCEF6B08B",
+          "vram_match": {
+            "key": "0x1CCF1ACDCEF6B08B",
+            "descriptor": 182128,
+            "offset": 3435536,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-color.tga/C627F64B37F1E77F.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C770; key@+56; payload@3435536+9216"
+          }
+        },
+        {
+          "slot_index": 1,
+          "fetch": "g_tNdFetchNormal01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-normal.tga",
+          "texture_key": "0x78118131F622F75C",
+          "vram_match": {
+            "key": "0x78118131F622F75C",
+            "descriptor": 181616,
+            "offset": 3444752,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-normal.tga/67FF880F0212E7ED.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C570; key@+56; payload@3444752+9216"
+          }
+        },
+        {
+          "slot_index": 2,
+          "fetch": "g_tNdFetchFuzzColorBlend01Map",
+          "art_path": "art/shared/utilities/textures/dust-color.tga",
+          "texture_key": "0xB27614FE8815F66A",
+          "vram_match": {
+            "key": "0xB27614FE8815F66A",
+            "descriptor": 187792,
+            "offset": 3453968,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/utilities/textures/dust-color.tga/C5918AF13CCEFE87.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DD90; key@+56; payload@3453968+9216"
+          }
+        },
+        {
+          "slot_index": 3,
+          "fetch": "g_tNdFetchAo01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-ao.tga",
+          "texture_key": "0x4F43080B78319AED",
+          "vram_match": {
+            "key": "0x4F43080B78319AED",
+            "descriptor": 184624,
+            "offset": 3463184,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-ao.tga/523C734C2321C47B.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D130; key@+56; payload@3463184+9216"
+          }
+        },
+        {
+          "slot_index": 4,
+          "fetch": "g_tNdFetchArtistMudMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-mud-mask.tga",
+          "texture_key": "0xB329B1F087D1AF51",
+          "vram_match": {
+            "key": "0xB329B1F087D1AF51",
+            "descriptor": 180592,
+            "offset": 3472400,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-mud-mask.tga/09F7B68AE67A534E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C170; key@+56; payload@3472400+9216"
+          }
+        },
+        {
+          "slot_index": 5,
+          "fetch": "g_tNdFetchDirtMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-dirt-mask.tga",
+          "texture_key": "0xB92DBD2A4972C04A",
+          "vram_match": {
+            "key": "0xB92DBD2A4972C04A",
+            "descriptor": 179824,
+            "offset": 3481616,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-dirt-mask.tga/8DBB3F5E44F87813.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BE70; key@+56; payload@3481616+9216"
+          }
+        },
+        {
+          "slot_index": 6,
+          "fetch": "g_tNdFetchBaseColor03Map",
+          "art_path": "art/shared/characters/skin/blood-color.tga",
+          "texture_key": "0x544466AC39BA37A4",
+          "vram_match": {
+            "key": "0x544466AC39BA37A4",
+            "descriptor": 188488,
+            "offset": 3490832,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/blood-color.tga/F7B2AD14423D10AE.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E048; key@+56; payload@3490832+9216"
+          }
+        },
+        {
+          "slot_index": 7,
+          "fetch": "g_tNdFetchWetnessMask04Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-wet-mask.tga",
+          "texture_key": "0xC7363526D9479314",
+          "vram_match": {
+            "key": "0xC7363526D9479314",
+            "descriptor": 183136,
+            "offset": 3500048,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-wet-mask.tga/49678AE8C0ED5F2B.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CB60; key@+56; payload@3500048+9216"
+          }
+        },
+        {
+          "slot_index": 8,
+          "fetch": "g_tNdFetchWetnessMaskFlow04Map",
+          "art_path": "art/shared/characters/skin/sweat/floating-sweat-mask.tga",
+          "texture_key": "0x852AA52123E8AD02",
+          "vram_match": {
+            "key": "0x852AA52123E8AD02",
+            "descriptor": 185616,
+            "offset": 3509264,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/sweat/floating-sweat-mask.tga/85A44B1747525F1E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D510; key@+56; payload@3509264+9216"
+          }
+        },
+        {
+          "slot_index": 9,
+          "fetch": "g_tNdFetchMultiBlend03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-pants-cap-blood-mask.tga",
+          "texture_key": "0x06CA33A9D5419322",
+          "vram_match": {
+            "key": "0x06CA33A9D5419322",
+            "descriptor": 179056,
+            "offset": 3518480,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-pants-cap-blood-mask.tga/CFF6BC4AE33A74C2.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BB70; key@+56; payload@3518480+9216"
+          }
+        },
+        {
+          "slot_index": 10,
+          "fetch": "g_tNdFetchFabricBurnColorMap",
+          "art_path": "art/shared/characters/fabrics/burn/burn-color.tga",
+          "texture_key": "0x4D0C0778F41C0345",
+          "vram_match": {
+            "key": "0x4D0C0778F41C0345",
+            "descriptor": 187072,
+            "offset": 3527696,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/burn/burn-color.tga/99CC772050C02E26.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DAC0; key@+56; payload@3527696+9216"
+          }
+        },
+        {
+          "slot_index": 11,
+          "fetch": "g_tNdFetchFabricBurnNormalRoughMap",
+          "art_path": "art/shared/characters/fabrics/burn/burn-normalrough.tga",
+          "texture_key": "0x390F1C3D9FB93860",
+          "vram_match": {
+            "key": "0x390F1C3D9FB93860",
+            "descriptor": 185864,
+            "offset": 3536912,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/burn/burn-normalrough.tga/203C020803EBA7FF.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D608; key@+56; payload@3536912+9216"
+          }
+        },
+        {
+          "slot_index": 12,
+          "fetch": "g_tNdFetchNewBloodColorMap",
+          "art_path": "art/shared/characters/blood/blood-color.tga",
+          "texture_key": "0x2892FB9F22FB5CA6",
+          "vram_match": {
+            "key": "0x2892FB9F22FB5CA6",
+            "descriptor": 188256,
+            "offset": 3334160,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-color.tga/5112487A46D45AF9.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DF60; key@+56; payload@3334160+9216"
+          }
+        },
+        {
+          "slot_index": 13,
+          "fetch": "g_tNdFetchBloodNormalMap",
+          "art_path": "art/shared/characters/blood/blood-normal.tga",
+          "texture_key": "0x8CCA31AE8AB550A0",
+          "vram_match": {
+            "key": "0x8CCA31AE8AB550A0",
+            "descriptor": 188024,
+            "offset": 3343376,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-normal.tga/4F807AF370784B10.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DE78; key@+56; payload@3343376+9216"
+          }
+        },
+        {
+          "slot_index": 14,
+          "fetch": "g_tNdFetchGabardine31NormalMap",
+          "art_path": "art/shared/characters/fabrics/fabrics-gabardine-3-1-normal-ao.tga",
+          "texture_key": "0xDBC00C45B28F0BE9",
+          "vram_match": {
+            "key": "0xDBC00C45B28F0BE9",
+            "descriptor": 181104,
+            "offset": 3546128,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/fabrics-gabardine-3-1-normal-ao.tga/7765462D40931D92.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C370; key@+56; payload@3546128+9216"
+          }
+        },
+        {
+          "slot_index": 15,
+          "fetch": "g_tNdFetchVar1NormalMap",
+          "art_path": "art/shared/characters/fabrics/mask/fabrics-var-normal-1.tga",
+          "texture_key": "0x439D5FA301358229",
+          "vram_match": {
+            "key": "0x439D5FA301358229",
+            "descriptor": 185368,
+            "offset": 3555344,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/mask/fabrics-var-normal-1.tga/AD27F7B3664EBB27.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D418; key@+56; payload@3555344+9216"
+          }
+        },
+        {
+          "slot_index": 16,
+          "fetch": "g_tNdFetchStitchesColorMap",
+          "art_path": "art/shared/characters/fabrics/decal/stitches-holes-color.tga",
+          "texture_key": "0x007BC54BF84CD0AE",
+          "vram_match": {
+            "key": "0x007BC54BF84CD0AE",
+            "descriptor": 184376,
+            "offset": 3564560,
+            "size": 14336,
+            "width": 256,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 9,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/decal/stitches-holes-color.tga/79B6B12EEC043E0A.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D038; key@+56; payload@3564560+14336"
+          }
+        },
+        {
+          "slot_index": 17,
+          "fetch": "g_tNdFetchStitchesNormalMap",
+          "art_path": "art/shared/characters/fabrics/decal/stitches-holes-normal.tga",
+          "texture_key": "0x902FA2FB4C270C33",
+          "vram_match": {
+            "key": "0x902FA2FB4C270C33",
+            "descriptor": 183880,
+            "offset": 3578896,
+            "size": 14336,
+            "width": 256,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 9,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/fabrics/decal/stitches-holes-normal.tga/382490622FC44628.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CE48; key@+56; payload@3578896+14336"
+          }
+        },
+        {
+          "slot_index": 18,
+          "fetch": "g_tNdFetchMudColorMap",
+          "art_path": "art/shared/characters/skin/mud-color.tga",
+          "texture_key": "0x65003D8243918870",
+          "vram_match": {
+            "key": "0x65003D8243918870",
+            "descriptor": 188952,
+            "offset": 3352592,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-color.tga/9A6BD94AEC6E9C8D.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E218; key@+56; payload@3352592+9216"
+          }
+        },
+        {
+          "slot_index": 19,
+          "fetch": "g_tNdFetchMudNormalMap",
+          "art_path": "art/shared/characters/skin/mud-normal.tga",
+          "texture_key": "0x25B572BFFA3A17C0",
+          "vram_match": {
+            "key": "0x25B572BFFA3A17C0",
+            "descriptor": 188720,
+            "offset": 3361808,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-normal.tga/4A506D0F2D68DF4E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E130; key@+56; payload@3361808+9216"
+          }
+        },
+        {
+          "slot_index": 20,
+          "fetch": "g_tNdFetchDirtNormalMap",
+          "art_path": "art/shared/characters/skin/sand/sand-thick-normal.tga",
+          "texture_key": "0xD289D0972C2747A9",
+          "vram_match": {
+            "key": "0xD289D0972C2747A9",
+            "descriptor": 186112,
+            "offset": 3371024,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/sand/sand-thick-normal.tga/DEDC623F95EEA0D3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D700; key@+56; payload@3371024+9216"
+          }
+        }
+      ],
+      "semantic_probe": {
+        "roughness_parameter_names": [
+          "g_roughness02",
+          "g_roughness03"
+        ],
+        "specular_parameter_names": [
+          "g_specular02",
+          "g_specular03"
+        ],
+        "roughness_range_parameters": [],
+        "roughness_texture_fetches": []
+      }
+    },
+    {
+      "material_addr": 157032,
+      "material_full_name": "objects/characters/ellie/arms-scar-game:default,f1e58ae9-ff83-4134-85ab-16665c99f27a,physical-character.fx",
+      "shader": "physical-character.fx",
+      "parameter_count": 47,
+      "texture_count": 34,
+      "name_count": 8,
+      "fetch_count": 15,
+      "parameters": [
+        {
+          "name": "g_baseColorTint01",
+          "count": 3,
+          "value_addr": 199532,
+          "values_float32": [
+            0.921999990940094,
+            0.8820000290870667,
+            0.8820000290870667
+          ],
+          "raw_u32_hex": [
+            "0x3F6C0831",
+            "0x3F61CAC1",
+            "0x3F61CAC1"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_contrastMultiBlend1G03",
+          "count": 1,
+          "value_addr": 200316,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailNormalStrength02",
+          "count": 1,
+          "value_addr": 200312,
+          "values_float32": [
+            1.2000000476837158
+          ],
+          "raw_u32_hex": [
+            "0x3F99999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskContrast05",
+          "count": 1,
+          "value_addr": 200308,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnMaskScale05",
+          "count": 1,
+          "value_addr": 199992,
+          "values_float32": [
+            5.0
+          ],
+          "raw_u32_hex": [
+            "0x40A00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_detailSkinBurnTint05",
+          "count": 3,
+          "value_addr": 199364,
+          "values_float32": [
+            1.0,
+            0.8429999947547913,
+            0.9449999928474426
+          ],
+          "raw_u32_hex": [
+            "0x3F800000",
+            "0x3F57CED9",
+            "0x3F71EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtMaskContrast02",
+          "count": 1,
+          "value_addr": 200304,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtScale02",
+          "count": 1,
+          "value_addr": 200300,
+          "values_float32": [
+            5.239999771118164
+          ],
+          "raw_u32_hex": [
+            "0x40A7AE14"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtStrength02",
+          "count": 1,
+          "value_addr": 200296,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_dirtTint02",
+          "count": 3,
+          "value_addr": 199340,
+          "values_float32": [
+            0.49000000953674316,
+            0.4350000023841858,
+            0.4000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3EFAE148",
+            "0x3EDEB852",
+            "0x3ECCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_finalBaseColorMultiplier",
+          "count": 1,
+          "value_addr": 200292,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodBrightness05",
+          "count": 1,
+          "value_addr": 200288,
+          "values_float32": [
+            0.7599999904632568
+          ],
+          "raw_u32_hex": [
+            "0x3F428F5C"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodContrast05",
+          "count": 1,
+          "value_addr": 200284,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodDry05",
+          "count": 1,
+          "value_addr": 200280,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_goreHeroBloodUvSize05",
+          "count": 1,
+          "value_addr": 200276,
+          "values_float32": [
+            4.0
+          ],
+          "raw_u32_hex": [
+            "0x40800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailSize02",
+          "count": 1,
+          "value_addr": 200272,
+          "values_float32": [
+            31.889999389648438
+          ],
+          "raw_u32_hex": [
+            "0x41FF1EB8"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_microDetailStrength02",
+          "count": 1,
+          "value_addr": 200268,
+          "values_float32": [
+            0.4699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3EF0A3D7"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDetailStrength02",
+          "count": 1,
+          "value_addr": 200264,
+          "values_float32": [
+            1.0
+          ],
+          "raw_u32_hex": [
+            "0x3F800000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudDry02",
+          "count": 1,
+          "value_addr": 200260,
+          "values_float32": [
+            0.14000000059604645
+          ],
+          "raw_u32_hex": [
+            "0x3E0F5C29"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudMaskLevel02",
+          "count": 1,
+          "value_addr": 200256,
+          "values_float32": [
+            0.20000000298023224
+          ],
+          "raw_u32_hex": [
+            "0x3E4CCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudNormalStrength02",
+          "count": 1,
+          "value_addr": 200252,
+          "values_float32": [
+            1.25
+          ],
+          "raw_u32_hex": [
+            "0x3FA00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudScale02",
+          "count": 1,
+          "value_addr": 200248,
+          "values_float32": [
+            6.090000152587891
+          ],
+          "raw_u32_hex": [
+            "0x40C2E148"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudStrength02",
+          "count": 1,
+          "value_addr": 200244,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_mudTint02",
+          "count": 3,
+          "value_addr": 199388,
+          "values_float32": [
+            0.7379720211029053,
+            0.5232920050621033,
+            0.29711800813674927
+          ],
+          "raw_u32_hex": [
+            "0x3F3CEBBC",
+            "0x3F05F677",
+            "0x3E981FDA"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1A03",
+          "count": 1,
+          "value_addr": 200240,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1B03",
+          "count": 1,
+          "value_addr": 200236,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1G03",
+          "count": 1,
+          "value_addr": 200232,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_multiBlend1R03",
+          "count": 1,
+          "value_addr": 200228,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_normalStrength01",
+          "count": 1,
+          "value_addr": 200224,
+          "values_float32": [
+            1.5
+          ],
+          "raw_u32_hex": [
+            "0x3FC00000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_rednessColdAmount01",
+          "count": 1,
+          "value_addr": 200220,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_roughness03",
+          "count": 1,
+          "value_addr": 200200,
+          "values_float32": [
+            0.05999999865889549
+          ],
+          "raw_u32_hex": [
+            "0x3D75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinCavityBrightness02",
+          "count": 1,
+          "value_addr": 200180,
+          "values_float32": [
+            1.6399999856948853
+          ],
+          "raw_u32_hex": [
+            "0x3FD1EB85"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinNailPolish02",
+          "count": 1,
+          "value_addr": 200124,
+          "values_float32": [
+            0.029999999329447746
+          ],
+          "raw_u32_hex": [
+            "0x3CF5C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessBias02",
+          "count": 1,
+          "value_addr": 200028,
+          "values_float32": [
+            0.23999999463558197
+          ],
+          "raw_u32_hex": [
+            "0x3E75C28F"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinRoughnessContrast02",
+          "count": 1,
+          "value_addr": 200012,
+          "values_float32": [
+            1.2999999523162842
+          ],
+          "raw_u32_hex": [
+            "0x3FA66666"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSSradius02",
+          "count": 1,
+          "value_addr": 200472,
+          "values_float32": [
+            8.0
+          ],
+          "raw_u32_hex": [
+            "0x41000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_skinSSStransmittance02",
+          "count": 1,
+          "value_addr": 200468,
+          "values_float32": [
+            0.15000000596046448
+          ],
+          "raw_u32_hex": [
+            "0x3E19999A"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_specular03",
+          "count": 1,
+          "value_addr": 200464,
+          "values_float32": [
+            0.699999988079071
+          ],
+          "raw_u32_hex": [
+            "0x3F333333"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex01",
+          "count": 1,
+          "value_addr": 200460,
+          "values_float32": [
+            -1.0997800141662936e+21
+          ],
+          "raw_u32_hex": [
+            "0xE26E7A0E"
+          ],
+          "float32_suspicious": true
+        },
+        {
+          "name": "g_surfaceIndex02",
+          "count": 1,
+          "value_addr": 200456,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex03",
+          "count": 1,
+          "value_addr": 200452,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex04",
+          "count": 1,
+          "value_addr": 200448,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_surfaceIndex05",
+          "count": 1,
+          "value_addr": 200444,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessPorosityCharacter04",
+          "count": 1,
+          "value_addr": 200440,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveEdge04",
+          "count": 1,
+          "value_addr": 200436,
+          "values_float32": [
+            0.10000000149011612
+          ],
+          "raw_u32_hex": [
+            "0x3DCCCCCD"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessRefractiveThreshold04",
+          "count": 1,
+          "value_addr": 200432,
+          "values_float32": [
+            0.5
+          ],
+          "raw_u32_hex": [
+            "0x3F000000"
+          ],
+          "float32_suspicious": false
+        },
+        {
+          "name": "g_wetnessStrengthCharacter04",
+          "count": 1,
+          "value_addr": 200428,
+          "values_float32": [
+            0.0
+          ],
+          "raw_u32_hex": [
+            "0x00000000"
+          ],
+          "float32_suspicious": false
+        }
+      ],
+      "textures": [
+        {
+          "slot_index": 0,
+          "fetch": "g_tNdFetchBaseColor01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-scar-color.tga",
+          "texture_key": "0x4803F563ABE02FD4",
+          "vram_match": {
+            "key": "0x4803F563ABE02FD4",
+            "descriptor": 182384,
+            "offset": 3593232,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-scar-color.tga/F28739334EF0A2AB.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C870; key@+56; payload@3593232+9216"
+          }
+        },
+        {
+          "slot_index": 1,
+          "fetch": "g_tNdFetchNormal01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-scar-normal.tga",
+          "texture_key": "0x8813D5CC0C4C867C",
+          "vram_match": {
+            "key": "0x8813D5CC0C4C867C",
+            "descriptor": 181360,
+            "offset": 3602448,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-scar-normal.tga/D351EA0ADB9DB639.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C470; key@+56; payload@3602448+9216"
+          }
+        },
+        {
+          "slot_index": 2,
+          "fetch": "g_tNdFetchAo01Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga",
+          "texture_key": "0xF6E1F6B44568621F",
+          "vram_match": {
+            "key": "0xF6E1F6B44568621F",
+            "descriptor": 182640,
+            "offset": 3085328,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-shadow-ao.tga/8CFBFE7D1139C2E6.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C970; key@+56; payload@3085328+9216"
+          }
+        },
+        {
+          "slot_index": 3,
+          "fetch": "g_tNdFetchDetailNormal02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga",
+          "texture_key": "0xB21870ACDD8AE917",
+          "vram_match": {
+            "key": "0xB21870ACDD8AE917",
+            "descriptor": 177768,
+            "offset": 3094544,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-detail-game-normal.tga/10FAD0557C802816.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B668; key@+56; payload@3094544+9216"
+          }
+        },
+        {
+          "slot_index": 4,
+          "fetch": "g_tNdFetchSkinRoughness02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-scar-roughness.tga",
+          "texture_key": "0xD9821F0E728BBB82",
+          "vram_match": {
+            "key": "0xD9821F0E728BBB82",
+            "descriptor": 180080,
+            "offset": 3611664,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-scar-roughness.tga/93C7BE044DFDF5C5.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BF70; key@+56; payload@3611664+9216"
+          },
+          "mip0_stats": {
+            "decoder": "native unsigned BC4, padded-row handling copied from observed texture layout",
+            "width": 64,
+            "height": 64,
+            "min": 0.24313725490196078,
+            "p05": 0.3872549019607843,
+            "median": 0.4666666666666667,
+            "mean": 0.46352922028186283,
+            "p95": 0.5294117647058824,
+            "max": 0.596078431372549,
+            "unique_8bit_values": 83
+          }
+        },
+        {
+          "slot_index": 5,
+          "fetch": "g_tNdFetchSkinSpecularMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga",
+          "texture_key": "0x621B590FB92520E3",
+          "vram_match": {
+            "key": "0x621B590FB92520E3",
+            "descriptor": 181872,
+            "offset": 3112976,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-cavity-mask.tga/214EED45509F8854.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2C670; key@+56; payload@3112976+9216"
+          }
+        },
+        {
+          "slot_index": 6,
+          "fetch": "g_tNdFetchArtistMudMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga",
+          "texture_key": "0x582FC23736F69079",
+          "vram_match": {
+            "key": "0x582FC23736F69079",
+            "descriptor": 184128,
+            "offset": 3122192,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-mud-mask.tga/C4ED509482F2A058.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CF40; key@+56; payload@3122192+9216"
+          }
+        },
+        {
+          "slot_index": 7,
+          "fetch": "g_tNdFetchDirtMask02Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga",
+          "texture_key": "0x7444884FB81C49EE",
+          "vram_match": {
+            "key": "0x7444884FB81C49EE",
+            "descriptor": 178288,
+            "offset": 3131408,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-seattle-dirt-mask.tga/47291AFE0ED5E494.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B870; key@+56; payload@3131408+9216"
+          }
+        },
+        {
+          "slot_index": 8,
+          "fetch": "g_tNdFetchBaseColor03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga",
+          "texture_key": "0x92403E462FC0C6A9",
+          "vram_match": {
+            "key": "0x92403E462FC0C6A9",
+            "descriptor": 178800,
+            "offset": 3140624,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-color.tga/4DE9B8A89ACDDBDB.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BA70; key@+56; payload@3140624+9216"
+          }
+        },
+        {
+          "slot_index": 9,
+          "fetch": "g_tNdFetchNormal03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga",
+          "texture_key": "0xD82942C1CBB248EE",
+          "vram_match": {
+            "key": "0xD82942C1CBB248EE",
+            "descriptor": 178544,
+            "offset": 3149840,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-normal.tga/715795456C736C09.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B970; key@+56; payload@3149840+9216"
+          }
+        },
+        {
+          "slot_index": 10,
+          "fetch": "g_tNdFetchWetnessMask04Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga",
+          "texture_key": "0x93A2D83919D1361B",
+          "vram_match": {
+            "key": "0x93A2D83919D1361B",
+            "descriptor": 183632,
+            "offset": 3159056,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-wet-mask.tga/8B35E543771F565A.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2CD50; key@+56; payload@3159056+9216"
+          }
+        },
+        {
+          "slot_index": 11,
+          "fetch": "g_tNdFetchMultiBlend03Map",
+          "art_path": "art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga",
+          "texture_key": "0x4B928266AD0E64CB",
+          "vram_match": {
+            "key": "0x4B928266AD0E64CB",
+            "descriptor": 177240,
+            "offset": 3168272,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 77,
+            "format": "BC3",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/objects/characters/ellie/textures/ellie-arms-blood-game-mask-color.tga/514EEEBF1E1AA0A3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B458; key@+56; payload@3168272+9216"
+          }
+        },
+        {
+          "slot_index": 12,
+          "fetch": "g_tNdFetchSkinSinusoidalNormalMap",
+          "art_path": "art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga",
+          "texture_key": "0xC393EE88DCC42383",
+          "vram_match": {
+            "key": "0xC393EE88DCC42383",
+            "descriptor": 179312,
+            "offset": 3177488,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/micro-sinusoidal-normal.tga/D1D6A897AADA6381.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BC70; key@+56; payload@3177488+9216"
+          }
+        },
+        {
+          "slot_index": 13,
+          "fetch": "g_tNdFetchSSSThicknessArmsMap",
+          "art_path": "art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga",
+          "texture_key": "0x45ABFD0E641BC5B0",
+          "vram_match": {
+            "key": "0x45ABFD0E641BC5B0",
+            "descriptor": 176976,
+            "offset": 3186704,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/thickness-mask/arm-thickness-mask.tga/5707527736EEB9C5.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B350; key@+56; payload@3186704+9216"
+          }
+        },
+        {
+          "slot_index": 14,
+          "fetch": "g_tNdFetchTransmitanceArmsMap",
+          "art_path": "art/shared/characters/skin/transmittance/arm-transmittance-mask.tga",
+          "texture_key": "0xDE2B713EB911D575",
+          "vram_match": {
+            "key": "0xDE2B713EB911D575",
+            "descriptor": 179568,
+            "offset": 3195920,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 80,
+            "format": "BC4",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/transmittance/arm-transmittance-mask.tga/112BF96E16768130.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2BD70; key@+56; payload@3195920+9216"
+          }
+        },
+        {
+          "slot_index": 15,
+          "fetch": "g_tNdFetchSkinColdRednessArmsMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga",
+          "texture_key": "0xFC7B19515DE6877C",
+          "vram_match": {
+            "key": "0xFC7B19515DE6877C",
+            "descriptor": 176440,
+            "offset": 3205136,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/redness-cold/ellie-arms-redness-mask.tga/AF40C8E4C2E5CEC8.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B138; key@+56; payload@3205136+9216"
+          }
+        },
+        {
+          "slot_index": 16,
+          "fetch": "g_tNdFetchSkinBurnNormalMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-normal.tga",
+          "texture_key": "0x55DAEBEEF8A856BD",
+          "vram_match": {
+            "key": "0x55DAEBEEF8A856BD",
+            "descriptor": 187312,
+            "offset": 3214352,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-normal.tga/B815313B59363C35.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DBB0; key@+56; payload@3214352+9216"
+          }
+        },
+        {
+          "slot_index": 17,
+          "fetch": "g_tNdFetchSkinBurnRoughnessMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-roughness.tga",
+          "texture_key": "0x89D43965F89559E0",
+          "vram_match": {
+            "key": "0x89D43965F89559E0",
+            "descriptor": 186592,
+            "offset": 3223568,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-roughness.tga/1DAB88C72730B246.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D8E0; key@+56; payload@3223568+9216"
+          }
+        },
+        {
+          "slot_index": 18,
+          "fetch": "g_tNdFetchSkinBurnColorMap",
+          "art_path": "art/shared/characters/skin/burn/burnt-color.tga",
+          "texture_key": "0xCBE78F6982480B9F",
+          "vram_match": {
+            "key": "0xCBE78F6982480B9F",
+            "descriptor": 187552,
+            "offset": 3232784,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/burn/burnt-color.tga/833A587245F4F129.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DCA0; key@+56; payload@3232784+9216"
+          }
+        },
+        {
+          "slot_index": 19,
+          "fetch": "g_tNdFetchNailIBLThicknessMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga",
+          "texture_key": "0xDCC3B37277AC4AC6",
+          "vram_match": {
+            "key": "0xDCC3B37277AC4AC6",
+            "descriptor": 178032,
+            "offset": 3242000,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/arms-nails-mask.tga/35111540584BB632.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B770; key@+56; payload@3242000+9216"
+          }
+        },
+        {
+          "slot_index": 20,
+          "fetch": "g_tNdFetchArmMicroDetailUpperMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga",
+          "texture_key": "0xD641FDF87C5AC210",
+          "vram_match": {
+            "key": "0xD641FDF87C5AC210",
+            "descriptor": 175896,
+            "offset": 3251216,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-upperarms-mask.tga/761366B9B1B571EC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AF18; key@+56; payload@3251216+9216"
+          }
+        },
+        {
+          "slot_index": 21,
+          "fetch": "g_tNdFetchArmMicroDetailLowerMaskMap",
+          "art_path": "art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga",
+          "texture_key": "0x94BB38D651AD281D",
+          "vram_match": {
+            "key": "0x94BB38D651AD281D",
+            "descriptor": 176168,
+            "offset": 3260432,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/arms-masks/microdetail-lowerarms-mask.tga/BEB517795DD906CD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2B028; key@+56; payload@3260432+9216"
+          }
+        },
+        {
+          "slot_index": 22,
+          "fetch": "g_tNdFetchArmMicroDetailShoulderMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga",
+          "texture_key": "0x076ECD1EB61E700C",
+          "vram_match": {
+            "key": "0x076ECD1EB61E700C",
+            "descriptor": 175624,
+            "offset": 3269648,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-red-nao.tga/AA0AB24B17BBF3A7.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AE08; key@+56; payload@3269648+9216"
+          }
+        },
+        {
+          "slot_index": 23,
+          "fetch": "g_tNdFetchArmMicroDetailBicepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga",
+          "texture_key": "0x954817BA23164753",
+          "vram_match": {
+            "key": "0x954817BA23164753",
+            "descriptor": 174536,
+            "offset": 3278864,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-green-nao.tga/003D1F2B70C44D57.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A9C8; key@+56; payload@3278864+9216"
+          }
+        },
+        {
+          "slot_index": 24,
+          "fetch": "g_tNdFetchArmMicroDetailTripcepsMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga",
+          "texture_key": "0x40275085E9A72796",
+          "vram_match": {
+            "key": "0x40275085E9A72796",
+            "descriptor": 174808,
+            "offset": 3288080,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask1-blue-nao.tga/0A8B9E30E13F43FC.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2AAD8; key@+56; payload@3288080+9216"
+          }
+        },
+        {
+          "slot_index": 25,
+          "fetch": "g_tNdFetchArmMicroDetailUpperArmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga",
+          "texture_key": "0x7E53FEEB62FF1821",
+          "vram_match": {
+            "key": "0x7E53FEEB62FF1821",
+            "descriptor": 175352,
+            "offset": 3297296,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-red-nao.tga/EB0A46E9B04512E4.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ACF8; key@+56; payload@3297296+9216"
+          }
+        },
+        {
+          "slot_index": 26,
+          "fetch": "g_tNdFetchArmMicroDetailUpperPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga",
+          "texture_key": "0x2CC0E7516D929E8F",
+          "vram_match": {
+            "key": "0x2CC0E7516D929E8F",
+            "descriptor": 173992,
+            "offset": 3306512,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-green-nao.tga/7B5C059AC24E5920.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A7A8; key@+56; payload@3306512+9216"
+          }
+        },
+        {
+          "slot_index": 27,
+          "fetch": "g_tNdFetchArmMicroDetailLowerPalmMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga",
+          "texture_key": "0xD70CCA5238182B7E",
+          "vram_match": {
+            "key": "0xD70CCA5238182B7E",
+            "descriptor": 175080,
+            "offset": 3315728,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-blue-nao.tga/030918E6D2EC84DD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2ABE8; key@+56; payload@3315728+9216"
+          }
+        },
+        {
+          "slot_index": 28,
+          "fetch": "g_tNdFetchArmMicroDetailFingerJointMap",
+          "art_path": "art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga",
+          "texture_key": "0xC25219B33FCC77D4",
+          "vram_match": {
+            "key": "0xC25219B33FCC77D4",
+            "descriptor": 174264,
+            "offset": 3324944,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/skin-details/texturexyz-arms-normal-ao/mask2-alpha-nao.tga/6E69706F2E06ACFD.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2A8B8; key@+56; payload@3324944+9216"
+          }
+        },
+        {
+          "slot_index": 29,
+          "fetch": "g_tNdFetchNewBloodColorMap",
+          "art_path": "art/shared/characters/blood/blood-color.tga",
+          "texture_key": "0x2892FB9F22FB5CA6",
+          "vram_match": {
+            "key": "0x2892FB9F22FB5CA6",
+            "descriptor": 188256,
+            "offset": 3334160,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-color.tga/5112487A46D45AF9.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DF60; key@+56; payload@3334160+9216"
+          }
+        },
+        {
+          "slot_index": 30,
+          "fetch": "g_tNdFetchBloodNormalMap",
+          "art_path": "art/shared/characters/blood/blood-normal.tga",
+          "texture_key": "0x8CCA31AE8AB550A0",
+          "vram_match": {
+            "key": "0x8CCA31AE8AB550A0",
+            "descriptor": 188024,
+            "offset": 3343376,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/blood/blood-normal.tga/4F807AF370784B10.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2DE78; key@+56; payload@3343376+9216"
+          }
+        },
+        {
+          "slot_index": 31,
+          "fetch": "g_tNdFetchMudColorMap",
+          "art_path": "art/shared/characters/skin/mud-color.tga",
+          "texture_key": "0x65003D8243918870",
+          "vram_match": {
+            "key": "0x65003D8243918870",
+            "descriptor": 188952,
+            "offset": 3352592,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 98,
+            "format": "BC7",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-color.tga/9A6BD94AEC6E9C8D.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E218; key@+56; payload@3352592+9216"
+          }
+        },
+        {
+          "slot_index": 32,
+          "fetch": "g_tNdFetchMudNormalMap",
+          "art_path": "art/shared/characters/skin/mud-normal.tga",
+          "texture_key": "0x25B572BFFA3A17C0",
+          "vram_match": {
+            "key": "0x25B572BFFA3A17C0",
+            "descriptor": 188720,
+            "offset": 3361808,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 71,
+            "format": "BC1",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/mud-normal.tga/4A506D0F2D68DF4E.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2E130; key@+56; payload@3361808+9216"
+          }
+        },
+        {
+          "slot_index": 33,
+          "fetch": "g_tNdFetchDirtNormalMap",
+          "art_path": "art/shared/characters/skin/sand/sand-thick-normal.tga",
+          "texture_key": "0xD289D0972C2747A9",
+          "vram_match": {
+            "key": "0xD289D0972C2747A9",
+            "descriptor": 186112,
+            "offset": 3371024,
+            "size": 9216,
+            "width": 64,
+            "height": 64,
+            "fmt": 83,
+            "format": "BC5",
+            "mips": 7,
+            "path": "[BUILD_INTERMEDIATE]common/texture4/art/shared/characters/skin/sand/sand-thick-normal.tga/DEDC623F95EEA0D3.ndb",
+            "dict_id": 3,
+            "unknown_44": 0,
+            "confidence": "Confirmed",
+            "evidence": "VRAM_DESC@0x2D700; key@+56; payload@3371024+9216"
+          }
+        }
+      ],
+      "semantic_probe": {
+        "roughness_parameter_names": [
+          "g_roughness03",
+          "g_skinRoughnessBias02",
+          "g_skinRoughnessContrast02"
+        ],
+        "specular_parameter_names": [
+          "g_specular03"
+        ],
+        "roughness_range_parameters": [],
+        "roughness_texture_fetches": [
+          "g_tNdFetchSkinRoughness02Map",
+          "g_tNdFetchSkinBurnRoughnessMap"
+        ]
+      }
+    }
+  ]
+}

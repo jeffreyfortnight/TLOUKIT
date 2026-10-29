@@ -1,0 +1,331 @@
+{
+ "sp-common-dict-1.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-1.pak",
+  "base": 1697824,
+  "length": 2041278496
+ },
+ "sp-common-dict-3.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-3.pak",
+  "base": 1169344,
+  "length": 2041072064
+ },
+ "sp-common-dict-2.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-2.pak",
+  "base": 1193248,
+  "length": 2040740640
+ },
+ "sp-common-dict-5.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-5.pak",
+  "base": 1258160,
+  "length": 2040949424
+ },
+ "sp-common-dict-4.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-4.pak",
+  "base": 1452448,
+  "length": 2040533920
+ },
+ "sp-common-dict-7.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-7.pak",
+  "base": 1028640,
+  "length": 2034795040
+ },
+ "sp-common-dict-6.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-6.pak",
+  "base": 1136128,
+  "length": 2041003008
+ },
+ "sp-common-dict-8.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict-8.pak",
+  "base": 271568,
+  "length": 1374495952
+ },
+ "sp-common-dict.pak": {
+  "world": "sp-common",
+  "archive": "sp-common.psarc",
+  "inner": "texturedict3/sp-common-dict.pak",
+  "base": 2350656,
+  "length": 2042310208
+ },
+ "world-flooded-city-dict.pak": {
+  "world": "world-flooded-city",
+  "archive": "world-flooded-city.psarc",
+  "inner": "texturedict3/world-flooded-city-dict.pak",
+  "base": 820416,
+  "length": 1203567808
+ },
+ "world-cutting-room-dict.pak": {
+  "world": "world-cutting-room",
+  "archive": "world-cutting-room.psarc",
+  "inner": "texturedict3/world-cutting-room-dict.pak",
+  "base": 159216,
+  "length": 423859184
+ },
+ "world-medicine-dict.pak": {
+  "world": "world-medicine",
+  "archive": "world-medicine.psarc",
+  "inner": "texturedict3/world-medicine-dict.pak",
+  "base": 733072,
+  "length": 1153214864
+ },
+ "world-rogue-dict-1.pak": {
+  "world": "world-rogue",
+  "archive": "world-rogue.psarc",
+  "inner": "texturedict3/world-rogue-dict-1.pak",
+  "base": 30320,
+  "length": 134510192
+ },
+ "world-rogue-dict.pak": {
+  "world": "world-rogue",
+  "archive": "world-rogue.psarc",
+  "inner": "texturedict3/world-rogue-dict.pak",
+  "base": 1025744,
+  "length": 2040080080
+ },
+ "world-theater-dict.pak": {
+  "world": "world-theater",
+  "archive": "world-theater.psarc",
+  "inner": "texturedict3/world-theater-dict.pak",
+  "base": 416912,
+  "length": 729352848
+ },
+ "world-ellie-flashback-patrol-dict.pak": {
+  "world": "world-ellie-flashback-patrol",
+  "archive": "world-ellie-flashback-patrol.psarc",
+  "inner": "texturedict3/world-ellie-flashback-patrol-dict.pak",
+  "base": 254624,
+  "length": 434387616
+ },
+ "world-patrol-jackson-dict.pak": {
+  "world": "world-patrol-jackson",
+  "archive": "world-patrol-jackson.psarc",
+  "inner": "texturedict3/world-patrol-jackson-dict.pak",
+  "base": 528000,
+  "length": 785831040
+ },
+ "world-rescue-jesse-dict.pak": {
+  "world": "world-rescue-jesse",
+  "archive": "world-rescue-jesse.psarc",
+  "inner": "texturedict3/world-rescue-jesse-dict.pak",
+  "base": 602096,
+  "length": 1057886192
+ },
+ "world-abby-flashback-dad-dict.pak": {
+  "world": "world-abby-flashback-dad",
+  "archive": "world-abby-flashback-dad.psarc",
+  "inner": "texturedict3/world-abby-flashback-dad-dict.pak",
+  "base": 398048,
+  "length": 563632864
+ },
+ "world-amputation-dict.pak": {
+  "world": "world-amputation",
+  "archive": "world-amputation.psarc",
+  "inner": "texturedict3/world-amputation-dict.pak",
+  "base": 270848,
+  "length": 452721664
+ },
+ "world-jordan-escape-dict.pak": {
+  "world": "world-jordan-escape",
+  "archive": "world-jordan-escape.psarc",
+  "inner": "texturedict3/world-jordan-escape-dict.pak",
+  "base": 653520,
+  "length": 604707536
+ },
+ "world-find-aquarium-dict.pak": {
+  "world": "world-find-aquarium",
+  "archive": "world-find-aquarium.psarc",
+  "inner": "texturedict3/world-find-aquarium-dict.pak",
+  "base": 217920,
+  "length": 384891200
+ },
+ "world-save-lev-dict.pak": {
+  "world": "world-save-lev",
+  "archive": "world-save-lev.psarc",
+  "inner": "texturedict3/world-save-lev-dict.pak",
+  "base": 737824,
+  "length": 1241540128
+ },
+ "world-ellie-flashback-ultimatum-dict.pak": {
+  "world": "world-ellie-flashback-ultimatum",
+  "archive": "world-ellie-flashback-ultimatum.psarc",
+  "inner": "texturedict3/world-ellie-flashback-ultimatum-dict.pak",
+  "base": 230352,
+  "length": 531099088
+ },
+ "world-saving-kids-dict.pak": {
+  "world": "world-saving-kids",
+  "archive": "world-saving-kids.psarc",
+  "inner": "texturedict3/world-saving-kids-dict.pak",
+  "base": 711264,
+  "length": 1096038496
+ },
+ "world-abby-fights-militia-dict.pak": {
+  "world": "world-abby-fights-militia",
+  "archive": "world-abby-fights-militia.psarc",
+  "inner": "texturedict3/world-abby-fights-militia-dict.pak",
+  "base": 194416,
+  "length": 608566640
+ },
+ "world-patrol-dict.pak": {
+  "world": "world-patrol",
+  "archive": "world-patrol.psarc",
+  "inner": "texturedict3/world-patrol-dict.pak",
+  "base": 265088,
+  "length": 427402624
+ },
+ "world-abby-ellie-fight-dict.pak": {
+  "world": "world-abby-ellie-fight",
+  "archive": "world-abby-ellie-fight.psarc",
+  "inner": "texturedict3/world-abby-ellie-fight-dict.pak",
+  "base": 307696,
+  "length": 465093104
+ },
+ "world-seattle-arrival-dict.pak": {
+  "world": "world-seattle-arrival",
+  "archive": "world-seattle-arrival.psarc",
+  "inner": "texturedict3/world-seattle-arrival-dict.pak",
+  "base": 1094144,
+  "length": 1116866560
+ },
+ "world-guitar-freeplay-dict.pak": {
+  "world": "world-guitar-freeplay",
+  "archive": "world-guitar-freeplay.psarc",
+  "inner": "texturedict3/world-guitar-freeplay-dict.pak",
+  "base": 14912,
+  "length": 19795520
+ },
+ "world-farm-dict.pak": {
+  "world": "world-farm",
+  "archive": "world-farm.psarc",
+  "inner": "texturedict3/world-farm-dict.pak",
+  "base": 356304,
+  "length": 702243280
+ },
+ "world-tracking-dict.pak": {
+  "world": "world-tracking",
+  "archive": "world-tracking.psarc",
+  "inner": "texturedict3/world-tracking-dict.pak",
+  "base": 374960,
+  "length": 681128112
+ },
+ "world-forward-base-dict.pak": {
+  "world": "world-forward-base",
+  "archive": "world-forward-base.psarc",
+  "inner": "texturedict3/world-forward-base-dict.pak",
+  "base": 1438016,
+  "length": 2033426752
+ },
+ "world-forward-base-dict-1.pak": {
+  "world": "world-forward-base",
+  "archive": "world-forward-base.psarc",
+  "inner": "texturedict3/world-forward-base-dict-1.pak",
+  "base": 144624,
+  "length": 820917488
+ },
+ "world-game-start-dict.pak": {
+  "world": "world-game-start",
+  "archive": "world-game-start.psarc",
+  "inner": "texturedict3/world-game-start-dict.pak",
+  "base": 1504,
+  "length": 633824
+ },
+ "world-flashback-guitar-dict.pak": {
+  "world": "world-flashback-guitar",
+  "archive": "world-flashback-guitar.psarc",
+  "inner": "texturedict3/world-flashback-guitar-dict.pak",
+  "base": 1451328,
+  "length": 2040966976
+ },
+ "world-flashback-guitar-dict-1.pak": {
+  "world": "world-flashback-guitar",
+  "archive": "world-flashback-guitar.psarc",
+  "inner": "texturedict3/world-flashback-guitar-dict-1.pak",
+  "base": 140672,
+  "length": 606452096
+ },
+ "world-theater-ambush-dict.pak": {
+  "world": "world-theater-ambush",
+  "archive": "world-theater-ambush.psarc",
+  "inner": "texturedict3/world-theater-ambush-dict.pak",
+  "base": 76144,
+  "length": 188589936
+ },
+ "world-tracking-horde-dict.pak": {
+  "world": "world-tracking-horde",
+  "archive": "world-tracking-horde.psarc",
+  "inner": "texturedict3/world-tracking-horde-dict.pak",
+  "base": 68848,
+  "length": 175901936
+ },
+ "world-find-nora-dict.pak": {
+  "world": "world-find-nora",
+  "archive": "world-find-nora.psarc",
+  "inner": "texturedict3/world-find-nora-dict.pak",
+  "base": 845600,
+  "length": 1641571616
+ },
+ "world-watchtower-dict.pak": {
+  "world": "world-watchtower",
+  "archive": "world-watchtower.psarc",
+  "inner": "texturedict3/world-watchtower-dict.pak",
+  "base": 582816,
+  "length": 780510880
+ },
+ "world-patrol-departure-dict.pak": {
+  "world": "world-patrol-departure",
+  "archive": "world-patrol-departure.psarc",
+  "inner": "texturedict3/world-patrol-departure-dict.pak",
+  "base": 257248,
+  "length": 388384992
+ },
+ "world-patrol-chalet-dict.pak": {
+  "world": "world-patrol-chalet",
+  "archive": "world-patrol-chalet.psarc",
+  "inner": "texturedict3/world-patrol-chalet-dict.pak",
+  "base": 172016,
+  "length": 252302320
+ },
+ "common-dict-1.pak": {
+  "world": "common",
+  "archive": "common.psarc",
+  "inner": "texturedict3/common-dict-1.pak",
+  "base": 244736,
+  "length": 469185536
+ },
+ "common-dict.pak": {
+  "world": "common",
+  "archive": "common.psarc",
+  "inner": "texturedict3/common-dict.pak",
+  "base": 1477856,
+  "length": 2041061088
+ },
+ "world-ellie-flashback-museum-dict.pak": {
+  "world": "world-ellie-flashback-museum",
+  "archive": "world-ellie-flashback-museum.psarc",
+  "inner": "texturedict3/world-ellie-flashback-museum-dict.pak",
+  "base": 478640,
+  "length": 686497200
+ },
+ "world-santa-barbara-dict.pak": {
+  "world": "world-santa-barbara",
+  "archive": "world-santa-barbara.psarc",
+  "inner": "texturedict3/world-santa-barbara-dict.pak",
+  "base": 468464,
+  "length": 775725040
+ }
+}

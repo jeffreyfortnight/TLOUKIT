@@ -1,0 +1,19 @@
+{
+  "checks": {
+    "mode": true,
+    "asset": true,
+    "search": true,
+    "fmt": true,
+    "confidence": true,
+    "resolution": true,
+    "selected": true,
+    "binding": true,
+    "channel": true,
+    "lod": true
+  },
+  "all_pass": true,
+  "ui_150": true,
+  "ui_125": true,
+  "orbit_150": true,
+  "orbit_125": true
+}

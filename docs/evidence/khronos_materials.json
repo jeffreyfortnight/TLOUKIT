@@ -1,0 +1,6307 @@
+[
+  {
+    "file": "joel-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 7,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-strap-cloth.glb",
+    "report": {
+      "file": "joel-backpack-strap-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-strap-cloth.glb",
+    "report": {
+      "file": "joel-backpack-strap-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-strap-cloth.glb",
+    "report": {
+      "file": "joel-backpack-strap-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack-strap-cloth.glb",
+    "report": {
+      "file": "joel-backpack-strap-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 3,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack.glb",
+    "report": {
+      "file": "joel-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack.glb",
+    "report": {
+      "file": "joel-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack.glb",
+    "report": {
+      "file": "joel-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-backpack.glb",
+    "report": {
+      "file": "joel-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-body.glb",
+    "report": {
+      "file": "joel-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 53,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-body.glb",
+    "report": {
+      "file": "joel-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-body.glb",
+    "report": {
+      "file": "joel-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-body.glb",
+    "report": {
+      "file": "joel-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-hair-cloth.glb",
+    "report": {
+      "file": "joel-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 27,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-hair-cloth.glb",
+    "report": {
+      "file": "joel-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 24,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-hair-cloth.glb",
+    "report": {
+      "file": "joel-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 21,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-hair-cloth.glb",
+    "report": {
+      "file": "joel-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 21,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-head.glb",
+    "report": {
+      "file": "joel-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 69,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-head.glb",
+    "report": {
+      "file": "joel-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 67,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-head.glb",
+    "report": {
+      "file": "joel-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 62,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-head.glb",
+    "report": {
+      "file": "joel-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 56,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth-keyart.glb",
+    "report": {
+      "file": "joel-jacket-cloth-keyart.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 7,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth-keyart.glb",
+    "report": {
+      "file": "joel-jacket-cloth-keyart.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth-keyart.glb",
+    "report": {
+      "file": "joel-jacket-cloth-keyart.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth-keyart.glb",
+    "report": {
+      "file": "joel-jacket-cloth-keyart.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth.glb",
+    "report": {
+      "file": "joel-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 7,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth.glb",
+    "report": {
+      "file": "joel-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth.glb",
+    "report": {
+      "file": "joel-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-cloth.glb",
+    "report": {
+      "file": "joel-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-nocloth.glb",
+    "report": {
+      "file": "joel-jacket-nocloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-nocloth.glb",
+    "report": {
+      "file": "joel-jacket-nocloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-nocloth.glb",
+    "report": {
+      "file": "joel-jacket-nocloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-jacket-nocloth.glb",
+    "report": {
+      "file": "joel-jacket-nocloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-lie-jacket-cloth.glb",
+    "report": {
+      "file": "joel-lie-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 7,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-lie-jacket-cloth.glb",
+    "report": {
+      "file": "joel-lie-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-lie-jacket-cloth.glb",
+    "report": {
+      "file": "joel-lie-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-lie-jacket-cloth.glb",
+    "report": {
+      "file": "joel-lie-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-pants.glb",
+    "report": {
+      "file": "joel-pants.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-pants.glb",
+    "report": {
+      "file": "joel-pants.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-pants.glb",
+    "report": {
+      "file": "joel-pants.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-pants.glb",
+    "report": {
+      "file": "joel-pants.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-player-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 8,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-player-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-player-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-backpack-jacket-cloth.glb",
+    "report": {
+      "file": "joel-player-backpack-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 5,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-hair-cloth.glb",
+    "report": {
+      "file": "joel-player-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 27,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-hair-cloth.glb",
+    "report": {
+      "file": "joel-player-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 24,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-hair-cloth.glb",
+    "report": {
+      "file": "joel-player-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 21,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-hair-cloth.glb",
+    "report": {
+      "file": "joel-player-hair-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 21,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-uncharted-necklace-cloth.glb",
+    "report": {
+      "file": "joel-player-uncharted-necklace-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 2,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-uncharted-necklace-cloth.glb",
+    "report": {
+      "file": "joel-player-uncharted-necklace-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 2,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-uncharted-necklace-cloth.glb",
+    "report": {
+      "file": "joel-player-uncharted-necklace-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 2,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-player-uncharted-necklace-cloth.glb",
+    "report": {
+      "file": "joel-player-uncharted-necklace-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 2,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-cassette.glb",
+    "report": {
+      "file": "joel-t1-cassette.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 44,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-cassette.glb",
+    "report": {
+      "file": "joel-t1-cassette.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 44,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-cassette.glb",
+    "report": {
+      "file": "joel-t1-cassette.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 44,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-cassette.glb",
+    "report": {
+      "file": "joel-t1-cassette.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 44,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-guitar-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-guitar-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 19,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-guitar-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-guitar-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 15,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-guitar-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-guitar-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 10,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-guitar-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-guitar-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 10,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair-shrunk-for-hat.glb",
+    "report": {
+      "file": "joel-t1-hair-shrunk-for-hat.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 59,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair-shrunk-for-hat.glb",
+    "report": {
+      "file": "joel-t1-hair-shrunk-for-hat.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 56,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair-shrunk-for-hat.glb",
+    "report": {
+      "file": "joel-t1-hair-shrunk-for-hat.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 53,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair-shrunk-for-hat.glb",
+    "report": {
+      "file": "joel-t1-hair-shrunk-for-hat.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 53,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair.glb",
+    "report": {
+      "file": "joel-t1-hair.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 59,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair.glb",
+    "report": {
+      "file": "joel-t1-hair.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 56,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair.glb",
+    "report": {
+      "file": "joel-t1-hair.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 53,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hair.glb",
+    "report": {
+      "file": "joel-t1-hair.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 53,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-head.glb",
+    "report": {
+      "file": "joel-t1-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 76,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-head.glb",
+    "report": {
+      "file": "joel-t1-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 74,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-head.glb",
+    "report": {
+      "file": "joel-t1-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 69,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-head.glb",
+    "report": {
+      "file": "joel-t1-head.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 63,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-backpack-model-viewer.glb",
+    "report": {
+      "file": "joel-t1-hospital-backpack-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 52,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-backpack-model-viewer.glb",
+    "report": {
+      "file": "joel-t1-hospital-backpack-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-backpack-model-viewer.glb",
+    "report": {
+      "file": "joel-t1-hospital-backpack-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-backpack-model-viewer.glb",
+    "report": {
+      "file": "joel-t1-hospital-backpack-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-body.glb",
+    "report": {
+      "file": "joel-t1-hospital-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 68,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-body.glb",
+    "report": {
+      "file": "joel-t1-hospital-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-body.glb",
+    "report": {
+      "file": "joel-t1-hospital-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-hospital-body.glb",
+    "report": {
+      "file": "joel-t1-hospital-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-patrol-body.glb",
+    "report": {
+      "file": "joel-t1-patrol-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 68,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-patrol-body.glb",
+    "report": {
+      "file": "joel-t1-patrol-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-patrol-body.glb",
+    "report": {
+      "file": "joel-t1-patrol-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-patrol-body.glb",
+    "report": {
+      "file": "joel-t1-patrol-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 61,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-backpack.glb",
+    "report": {
+      "file": "joel-t1-swim-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-backpack.glb",
+    "report": {
+      "file": "joel-t1-swim-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 51,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-backpack.glb",
+    "report": {
+      "file": "joel-t1-swim-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-backpack.glb",
+    "report": {
+      "file": "joel-t1-swim-backpack.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-body.glb",
+    "report": {
+      "file": "joel-t1-swim-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 67,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-body.glb",
+    "report": {
+      "file": "joel-t1-swim-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 62,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-body.glb",
+    "report": {
+      "file": "joel-t1-swim-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 62,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-swim-body.glb",
+    "report": {
+      "file": "joel-t1-swim-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 62,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-ultimatum-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-ultimatum-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 7,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-ultimatum-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-ultimatum-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-ultimatum-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-ultimatum-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-t1-ultimatum-jacket-cloth.glb",
+    "report": {
+      "file": "joel-t1-ultimatum-jacket-cloth.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 4,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-body.glb",
+    "report": {
+      "file": "joel-tracking-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-body.glb",
+    "report": {
+      "file": "joel-tracking-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-body.glb",
+    "report": {
+      "file": "joel-tracking-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-body.glb",
+    "report": {
+      "file": "joel-tracking-body.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 48,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-jacket.glb",
+    "report": {
+      "file": "joel-tracking-jacket.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-jacket.glb",
+    "report": {
+      "file": "joel-tracking-jacket.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-jacket.glb",
+    "report": {
+      "file": "joel-tracking-jacket.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-jacket.glb",
+    "report": {
+      "file": "joel-tracking-jacket.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 46,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-pants-model-viewer.glb",
+    "report": {
+      "file": "joel-tracking-pants-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-pants-model-viewer.glb",
+    "report": {
+      "file": "joel-tracking-pants-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-pants-model-viewer.glb",
+    "report": {
+      "file": "joel-tracking-pants-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-tracking-pants-model-viewer.glb",
+    "report": {
+      "file": "joel-tracking-pants-model-viewer.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 49,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-wrist-watch-interactive.glb",
+    "report": {
+      "file": "joel-wrist-watch-interactive.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 6,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-wrist-watch-interactive.glb",
+    "report": {
+      "file": "joel-wrist-watch-interactive.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 6,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  },
+  {
+    "file": "joel-wrist-watch-interactive.glb",
+    "report": {
+      "file": "joel-wrist-watch-interactive.glb",
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 6,
+      "messages": [
+        {
+          "code": "NODE_MATRIX_DEFAULT",
+          "severity": 2,
+          "message": "Do not specify default transform matrix."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "severity": 2,
+          "message": "This object may be unused."
+        }
+      ]
+    },
+    "stderr": ""
+  }
+]

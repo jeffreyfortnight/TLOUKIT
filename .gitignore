@@ -1,0 +1,46 @@
+# Only source, docs and tests are tracked. Everything the app can regenerate,
+# every shipped binary and every game asset stays out of the repository.
+#
+# Why: the 3.7 GB texture catalogue, the 21 GB game archives and the built EXE
+# change on every run and would make every diff unreadable.
+
+# built program and its runtime
+_internal/
+*.exe
+
+# backups and scratch
+backups/
+Temp/
+*.zip
+
+# game data / caches / indexes
+TLOUKIT_Data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# game and mod assets (binary, huge)
+ASTRA*/
+comunity*/
+Latest source code/
+.workbuddy-ai/
+data/
+*.pak
+*.psarc
+*.glb
+*.blend
+*.dds
+*.tga
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+src/.venv/
+src/dist*/
+src/build*/
+
+# local editor/OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
