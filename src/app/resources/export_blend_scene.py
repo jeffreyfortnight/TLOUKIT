@@ -207,6 +207,59 @@ try:
 except Exception as ex:
     print('TLOUKIT_BLEND_BONES_ERROR %s: %s' % (type(ex).__name__,ex))
 
+# 2026-10-29: cloth hair ships its own 224-bone rig whose bones are the body rig
+# with a `_hair_cloth` suffix (`l_head_13_hair_cloth`). Different names, so the
+# merge above cannot join it and, without a link, the hair stays in place when
+# the body is posed. Each hair bone now copies the world transform of its body
+# counterpart; the hair keeps its own rig (and its own cloth bones) but follows
+# the character. Constraints are named so they can be muted in one action.
+_HAIR_SUFFIX='_hair_cloth'
+
+def link_hair_cloth_rigs():
+    arms=[o for o in bpy.data.objects if o.type=='ARMATURE']
+    if len(arms)<2:
+        return {'rigs':0,'linked':0,'missing':0}
+    def is_hair(a):
+        names=[b.name for b in a.data.bones]
+        return bool(names) and sum(n.endswith(_HAIR_SUFFIX) for n in names)>len(names)*0.5
+    body=[a for a in arms if not is_hair(a)]
+    hair=[a for a in arms if is_hair(a)]
+    if not body or not hair:
+        return {'rigs':0,'linked':0,'missing':0}
+    body=sorted(body,key=lambda a:-len(a.data.bones))[0]
+    linked=missing=0
+    for rig in hair:
+        here=0
+        for pb in rig.pose.bones:
+            if not pb.name.endswith(_HAIR_SUFFIX):
+                missing+=1
+                continue
+            target=pb.name[:-len(_HAIR_SUFFIX)]
+            if target not in body.pose.bones:
+                missing+=1
+                continue
+            con=pb.constraints.new('COPY_TRANSFORMS')
+            con.name='TLOUKIT follow body'
+            con.target=body
+            con.subtarget=target
+            con.target_space='WORLD'
+            con.owner_space='WORLD'
+            here+=1
+        linked+=here
+        rig['tloukit_hair_cloth_linked']=here
+        rig['tloukit_hair_cloth_source']=body.name
+    return {'rigs':len(hair),'linked':linked,'missing':missing,
+            'body':body.name}
+
+try:
+    _hair=link_hair_cloth_rigs()
+    bpy.context.scene['tloukit_hair_cloth']=json.dumps(_hair)
+    if _hair.get('linked'):
+        print('TLOUKIT_BLEND_HAIR_CLOTH rigs=%d linked=%d missing=%d body=%s'
+              % (_hair['rigs'],_hair['linked'],_hair['missing'],_hair.get('body','-')))
+except Exception as ex:
+    print('TLOUKIT_BLEND_HAIR_CLOTH_ERROR %s: %s' % (type(ex).__name__,ex))
+
 # 2026-10-28 (owner question about RE-style asset browsers): the RE Asset
 # Library addon does not ship geometry either — it builds a Blender asset
 # library whose assets point at game files and are imported on drag. The same
