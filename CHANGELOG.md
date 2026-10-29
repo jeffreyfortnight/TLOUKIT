@@ -30,6 +30,8 @@
   пользователя.
 - `tools/verify_export_scenarios.py`: флаг `--no-scene` (проверка материалов без
   Blender) и биндинг нового helper'а в headless-харнессе.
+- `tools/inspect_export_job.py` (новый): показывает, какой материал игры и какая
+  текстура попали в каждый GLB; `--check`/`--forbid` — гейт для скина.
 
 **Проверено запуском** (`verify_export_scenarios.py game … --materials --no-scene`,
 реальный каталог текстур 3.7 ГБ, вывод в Temp):
@@ -49,11 +51,11 @@
   жёлтого материала нет вовсе (проверено `named_materials`), в диалоге — явное
   предупреждение, а не молчаливая подмена.
 
-**Регрессии:** `pytest tests/ -q` → **225 passed, 1 skipped, 3 environmental**
-(было 208 passed до этой сессии; +17 новых тестов в
+**Регрессии:** `pytest tests/ -q` → **226 passed, 1 skipped, 3 environmental**
+(было 208 passed до этой сессии; +18 новых тестов в
 `tests/test_skin_material_overrides.py`). Три ошибки — те же, что и раньше:
-отсутствуют Ellie-фикстуры в среде. Лог: `Temp/current-session/pytest-final.log`,
-машиночитаемо — `pytest-final.xml`.
+отсутствуют Ellie-фикстуры в среде. Лог: `Temp/current-session/pytest-final2.log`,
+машиночитаемо — `pytest-final2.xml`.
 
 **Грабли, найденные по дороге** (записаны в `docs/LOOK_DATABASE.md` §3.3):
 - без `TLOUKIT_DATA_DIR` headless-инструменты ищут каталог текстур в
@@ -63,7 +65,10 @@
   диалога;
 - headless-харнессы (`tools/*.py`) копируют список методов с `Main`; новый
   helper пришлось сделать функцией модуля, иначе `AttributeError` на
-  `SimpleNamespace`-заглушке.
+  `SimpleNamespace`-заглушке;
+- копия part GLB в папке набора персонажа не получала исходный PAK: материал
+  подменялся только в `archives/`, а в `characters/<Look>/…` рядом лежал базовый.
+  Нашлось новым `inspect_export_job.py` (`--forbid ellie-shirt-01:default`).
 
 ## 2026-10-28 — генеральное ревью: убрано лишнее, обновлены документы
 

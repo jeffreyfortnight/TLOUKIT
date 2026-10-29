@@ -185,6 +185,13 @@ class UiPlumbingContractTests(unittest.TestCase):
         self.assertIn("material_overrides=resolved", src)
         self.assertIn("part_sources=part_sources", src)
 
+    def test_character_set_copy_keeps_its_source_pak(self):
+        # The character folder holds a copy of the same part GLB; without the
+        # source PAK only the archives/ copy got the skin material and the
+        # complete set shipped the base look beside it.
+        src = (ROOT / "app" / "ui_main.py").read_text(encoding="utf-8")
+        self.assertIn('part_sources[d2] = g["source_pak"]', src)
+
     def test_augment_glb_accepts_the_argument(self):
         import inspect
         params = inspect.signature(ME.augment_glb).parameters

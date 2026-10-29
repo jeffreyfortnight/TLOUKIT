@@ -50,7 +50,8 @@ git log --oneline -5   # последние точки, проверенные �
 
 | Файл | Зачем |
 |---|---|
-| `verify_export_scenarios.py` | прогон настоящего экспорта без Qt: моды и Game-пресеты |
+| `verify_export_scenarios.py` | прогон настоящего экспорта без Qt: моды и Game-пресеты (`--no-scene` — без Blender) |
+| `inspect_export_job.py` | что за материал и текстура попали в каждый GLB; `--check`/`--forbid` — гейт для скина |
 | `audit_presets.py` | прогон по выборке пресетов (включая NPC) со сверкой счётчиков |
 | `dump_material_params.py` | выгрузка параметров материала, `--survey`, `--rows` |
 | `analyse_roughness_range.py` | сравнение `g_roughnessRangeNN` с гистограммой карты |

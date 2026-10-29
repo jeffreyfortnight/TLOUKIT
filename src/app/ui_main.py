@@ -3572,6 +3572,11 @@ class Main(QMainWindow):
                     t2 = d2.with_name(d2.name + ".tloukit-tmp")
                     t2.write_bytes((glb_out / g["file"]).read_bytes())
                     t2.replace(d2)
+                    # 2026-10-29: the character folder holds a *copy* of the same
+                    # part GLB. Without its source PAK the skin material override
+                    # was applied to the archives/ copy only, so the complete set
+                    # shipped the base look next to the correct one.
+                    part_sources[d2] = g["source_pak"]
                     comp_glbs.append(g)
                     published += 1
             comp_tocs = [{**{"archive": a, "toc": t["toc"], "staged": t["staged"],
