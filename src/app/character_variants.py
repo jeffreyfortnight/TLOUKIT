@@ -656,6 +656,40 @@ def load_from_game(root, index):
                                        path=toc, role="skeleton"))
                 else:
                     missing.append(skel)
+        # 2026-10-30 (owner decision): the look table keeps the main hair as a
+        # SEPARATE look. `ellie` lists only the two flyaway strands
+        # (`ellie-strand-hair-*`), so the export was bald while the old catalog
+        # had hair in the same scene. When a look has no solid hair part, append
+        # the character's `<character>-hair-cloth` look (its part plus its own
+        # 224-bone rig; the scene links that rig to the body).
+        part_names = [p.path.rsplit("/", 1)[-1][:-4] for p in paks]
+        solid_hair = [n for n in part_names
+                      if "hair" in n and "-strand-hair-" not in n
+                      and not n.endswith("-hair-cloth")]
+        if not solid_hair and not any(n.endswith("-hair-cloth") for n in part_names):
+            hair_look = looks.get(f"{character}-hair-cloth")
+            if hair_look:
+                for part in hair_look.get("parts") or []:
+                    toc = f"actor97/{part}.pak"
+                    if any(p.path.casefold() == toc.casefold() for p in paks):
+                        continue
+                    arch = owner.get(toc.casefold())
+                    if not arch:
+                        missing.append(part)
+                        continue
+                    paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
+                                       path=toc, role=_role_of(part)))
+                    added_parts.append(part)
+                hair_skel = hair_look.get("skeleton")
+                if hair_skel:
+                    toc = f"actor97/{hair_skel}.pak"
+                    if not any(p.path.casefold() == toc.casefold() for p in paks):
+                        arch = owner.get(toc.casefold())
+                        if arch:
+                            paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
+                                               path=toc, role="skeleton"))
+                        else:
+                            missing.append(hair_skel)
         material_overrides = []
         for part in (alias or {}).get("parts", []):
             defaults = part.get("default_materials")
