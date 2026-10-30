@@ -74,6 +74,54 @@ for rec in data['files']:
     coll.hide_viewport=path.parent.name not in ('LOD0','skeletons')
     coll.hide_render=coll.hide_viewport
 
+# 2026-10-30 (owner: "на лице каша из костей, на руках и ногах всё нормально").
+# Measured cause, not a guess: the glTF importer gives EVERY childless bone the
+# same default tail length — 94.6 cm on ellie-skel — so 399 leaf bones (351 of
+# them facial) are drawn as metre-long spikes crossing the whole head. Bone
+# POSITIONS are correct (worst face bone is 4.6 cm from the mesh surface; the
+# only far ones are spine helpers at the neck), and the bind contract
+# world x inverseBind = I holds to 7e-8. So the fix is display-only: keep the
+# direction, cut the length of an over-long leaf bone to 2 cm. Bone matrices are
+# unchanged (direction preserved, length is not part of the deform matrix), so
+# skinning and the geometry validation stay exactly as they were.
+def shorten_leaf_bones(max_len=0.02, threshold=0.05):
+    changed=0
+    for arm in [o for o in bpy.data.objects if o.type=='ARMATURE']:
+        if not arm.data.bones:continue
+        try:
+            bpy.context.view_layer.objects.active=arm
+            arm.select_set(True)
+            bpy.ops.object.mode_set(mode='EDIT')
+        except Exception:
+            continue
+        for eb in arm.data.edit_bones:
+            d=eb.tail-eb.head
+            kids=list(eb.children)
+            if kids:
+                # A bone whose children all sit on top of it has no usable
+                # direction either: Blender falls back to the same 94.6 cm tail
+                # (`root` above `spinea` is the common case).
+                nearest=min((k.head-eb.head).length for k in kids)
+                if nearest>0.05 or d.length<=threshold:
+                    continue
+            elif d.length<=threshold:
+                continue
+            if d.length>1e-6:
+                eb.tail=eb.head+d.normalized()*max_len
+                changed+=1
+        try:
+            bpy.ops.object.mode_set(mode='OBJECT')
+        except Exception:
+            pass
+    return changed
+
+try:
+    _short=shorten_leaf_bones()
+    bpy.context.scene['tloukit_leaf_bones_shortened']=_short
+    print('TLOUKIT_BLEND_LEAF_BONES shortened=%d' % _short)
+except Exception as ex:
+    print('TLOUKIT_BLEND_LEAF_BONES_ERROR %s: %s' % (type(ex).__name__,ex))
+
 # 2026-10-28 (owner report: "у каждого меша свой скелет — это проблема"): every
 # part GLB carries its own copy of the same rig (ellie-body.glb, ellie-head.glb,
 # ... each hold 1074 joints), so a scene of 8 parts had 8 identical armatures.
@@ -191,9 +239,9 @@ def organise_bones():
             if colls.get(g) is not None:
                 try:colls[g].assign(bone)
                 except Exception:pass
-        try:ad.display_type='STICK'
+        try:ad.display_type='OCTAHEDRAL'
         except Exception:pass
-        try:arm.show_in_front=True
+        try:arm.show_in_front=False
         except Exception:pass
         arm['tloukit_bone_groups']=counts
         made[arm.name]=counts
