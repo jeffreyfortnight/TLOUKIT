@@ -18,6 +18,7 @@ import copy
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -184,6 +185,65 @@ def pick_texture(cands, cap=None):
                                     texture_kind(c) == 'dict',
                                     int(json.loads(c['data']).get('mips') or 0)))
     return best, downscale
+
+
+PROMOTE_P99_MAX = 12.0      # 99th percentile of per-pixel difference, 0..255
+PROMOTE_OUTLIER_SHARE = 0.001  # share of pixels differing by more than 24 levels
+
+
+def promote_if_same_image(cat, t, im, sha, cap=None, cache=None):
+    """Use a bigger file with the same art name ONLY when it is provably the same picture.
+
+    The game sometimes ships one art asset twice under two different texture keys
+    (different resolutions). Measured 2026-11-01:
+
+    * ``ellie-arms-clean-color`` 1024 vs 2048 — p99 difference 8 levels, 0.00% of
+      pixels differ by more than 24 → one picture at two sizes;
+    * ``ellie-head-seattle-color`` 1024 vs ``ellie-head-color`` 2048 — p99 39,
+      3.27% of pixels differ → the 2K file is a CLEANER head (no baked dirt), a
+      different state. Substituting it would quietly remove the grime.
+
+    So the test is local, not global: a whole-image correlation cannot tell dirt
+    from resolution. Nothing is ever invented — either the pixels match or the
+    bound texture stays.
+    """
+    import numpy as np
+    cache = cache if cache is not None else {}
+    sibs = cat.larger_siblings(t)
+    if not sibs:
+        return t, im, sha, None
+    best = sibs[0]
+    if cap and max(int(best['width']), int(best['height'])) > int(cap):
+        return t, im, sha, None
+    ck = (t['id'], best['id'])
+    if ck in cache:
+        return cache[ck]
+    try:
+        sib_im, sib_sha = image_for(best, 'stored')
+        w = min(im.width, sib_im.width)
+        h = min(im.height, sib_im.height)
+        a = np.asarray(im.convert('RGB').resize((w, h)), dtype=np.float32)
+        b = np.asarray(sib_im.convert('RGB').resize((w, h)), dtype=np.float32)
+        diff = np.abs(a - b).max(axis=2)
+        p99 = float(np.percentile(diff, 99))
+        share = float((diff > 24).mean())
+        mse = float(((a - b) ** 2).mean())
+        psnr = 10.0 * math.log10(255.0 ** 2 / max(mse, 1e-9))
+    except Exception:
+        cache[ck] = (t, im, sha, None)
+        return cache[ck]
+    if p99 <= PROMOTE_P99_MAX and share <= PROMOTE_OUTLIER_SHARE:
+        proof = dict(from_size=[im.width, im.height],
+                     to_size=[sib_im.width, sib_im.height],
+                     psnr=round(psnr, 2), p99_diff=round(p99, 1),
+                     outlier_share=round(share, 5),
+                     rule='same picture at a higher resolution (local difference test); '
+                          'the game ships both, so the bigger one is used')
+        res = (best, sib_im, sib_sha, proof)
+    else:
+        res = (t, im, sha, None)
+    cache[ck] = res
+    return res
 
 
 def _channel_image(im, channel):
@@ -367,7 +427,13 @@ def _composite_iris(sclera, iris, height_img=None):
 
 
 def _link_into_slot_dir(png_rel, output_root, slot_dir, slot):
-    """Hard-link a layer PNG as ``<material>/<slot>.png`` (copy if linking fails)."""
+    """Hard-link a layer PNG as ``<material>/<slot>.png`` (copy if linking fails).
+
+    Re-writing an existing target uses a plain copy over it instead of
+    unlink-then-link: the file is never missing mid-write, and a repeated export
+    does not churn the disk (and does not look like a bulk delete to file
+    guards).
+    """
     if not slot_dir:
         return None
     try:
@@ -375,11 +441,12 @@ def _link_into_slot_dir(png_rel, output_root, slot_dir, slot):
         slot_dir.mkdir(parents=True, exist_ok=True)
         dst = slot_dir / (re.sub(r'[^\w.-]+', '_', str(slot)) + '.png')
         if dst.exists():
-            dst.unlink()
-        try:
-            os.link(src, dst)
-        except OSError:
             shutil.copy2(src, dst)
+        else:
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copy2(src, dst)
         return str(dst.relative_to(output_root))
     except OSError:
         return None
@@ -572,30 +639,41 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
                 continue
             if manual and manual.get('manual'):
                 cands = [manual['texture']]
+                match = 'manual'
             else:
                 cache = ctx.setdefault('pick_cache', {})
-                key = (ndb, role, cap)
+                # The binding key is part of the cache key: two bindings that
+                # name the same art path but different keys are different
+                # textures (that is exactly how a mod copy differs).
+                key = (b.get('key'), ndb, role, cap)
                 if key in cache:
-                    t, downscale = cache[key]
+                    t, downscale, match = cache[key]
                     cands = None
                 else:
-                    cands = cat.candidates_by_path(ndb)
+                    cands, match = cat.candidates_for_binding(b)
             if cands is not None and not cands:
                 unresolved.append(dict(slot=slot, ndb=ndb,
-                                       reason='no indexed copy of this art path is readable'))
+                                       reason='no indexed copy of this texture key or art path '
+                                              'is readable'))
                 continue
             if cands is not None:
                 t, downscale = pick_texture(cands, cap)
                 if not (manual and manual.get('manual')):
-                    cache[key] = (t, downscale)
+                    cache[key] = (t, downscale, match)
             im, sha = image_for(t, 'stored')
             if downscale:
                 k = float(cap) / max(im.width, im.height)
                 im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))),
                                Image.LANCZOS)
+            promoted = None
+            if not downscale and not (manual and manual.get('manual')):
+                # Same art name, higher resolution, same pixels → use it.
+                t, im, sha, promoted = promote_if_same_image(
+                    cat, t, im, sha, cap, ctx.setdefault('promote_cache', {}))
             chosen[role] = dict(role=role, channel=channel, slot=slot, evidence=evidence,
                                 texture=t, image=im, payload_sha256=sha, ndb=ndb,
-                                downscaled=downscale, manual=bool(manual and manual.get('manual')))
+                                downscaled=downscale, match=match, promoted=promoted,
+                                manual=bool(manual and manual.get('manual')))
 
     # ---- roughness derived from the occlusion map (cloth)
     # The engine binds the very same ``-ao.tga`` to g_tNdFetchRoughness01Map and
@@ -669,15 +747,30 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
                    evidence=source['evidence'], texture_id=source['texture']['id'],
                    key=source['texture']['key'], width=im.width, height=im.height,
                    format=source['texture']['format'],
+                   # The shipped mip0 of the chosen key. `width`/`height` above
+                   # are what actually reached the file; native_* is the source.
+                   native_width=int(source['texture']['width']),
+                   native_height=int(source['texture']['height']),
                    mips=json.loads(source['texture']['data']).get('mips'),
                    source=source['texture']['path'],
                    virtual_path=source['texture']['inner_path'],
                    source_kind=texture_kind(source['texture']),
                    canon=source['ndb'], downscaled=source['downscaled'],
+                   matched_by=source.get('match'),
                    manual=source['manual'], payload_sha256=source['payload_sha256'],
                    gltf_texture=tex_index)
         if source.get('derived_from'):
             rec['derived_from'] = source['derived_from']
+        if source.get('promoted'):
+            rec['promoted'] = source['promoted']
+        # Honesty note, not a substitution: a bigger file with the same art name
+        # exists, but it is another resource (different key), so it is NOT used.
+        try:
+            bigger = cat.larger_siblings(source['texture'])
+            if bigger:
+                rec['larger_sibling'] = bigger[0]
+        except Exception:
+            pass
         rec.update(extra or {})
         maps.append(rec)
         return rec
@@ -695,17 +788,9 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
     iris_meta = {}
     base_image = None
     sclera_rec = None
-    sclera_rec = None
     if base is not None:
         base_image = base['image'].convert('RGB')
         if iris is not None:
-            # Keep the untouched sclera beside the composite: Blender rebuilds
-            # the eye from sclera + iris + iris normal/height instead of the
-            # baked baseColor.
-            sclera_rec = record(MM.BASE_COLOR, None, base_image, base,
-                                {'applied_as': 'raw sclera (eye rebuild source)'})
-            sclera_rec['png'] = str(save_png(base_image, 'sclera.png').relative_to(output_root))
-            sclera_rec['role'] = 'Sclera'
             # Keep the untouched sclera beside the composite: Blender rebuilds
             # the eye from sclera + iris + iris normal/height instead of the
             # baked baseColor.
@@ -726,7 +811,19 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
         base_image = Image.new('RGB', alpha['image'].size, (24, 22, 21))
     if base_image is not None:
         if alpha is not None:
-            a = _fit(alpha['image'].convert('L'), base_image.size)
+            # glTF carries opacity in the base colour's alpha channel, so a
+            # transparency map of a different size has to be resampled. That is
+            # a container requirement, not a source resolution: record it
+            # instead of letting it look like the game shipped this size.
+            a_src = alpha['image'].convert('L')
+            alpha_resample = None
+            if a_src.size != base_image.size:
+                alpha_resample = dict(
+                    native=[a_src.width, a_src.height], packed=[base_image.width, base_image.height],
+                    filter='LANCZOS',
+                    direction='upscale' if a_src.width * a_src.height < base_image.width * base_image.height
+                    else 'downscale')
+            a = _fit(a_src, base_image.size)
             rgba = base_image.convert('RGBA')
             rgba.putalpha(a)
             base_image = rgba
@@ -737,7 +834,8 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
             rec['png'] = str(save_png(base_image, 'baseColor.png').relative_to(output_root))
         if alpha is not None:
             rec = record(MM.TRANSPARENCY, tex, base_image, alpha,
-                         {'applied_as': 'baseColor alpha channel'})
+                         {'applied_as': 'baseColor alpha channel',
+                          'alpha_resample': alpha_resample})
             rec['png'] = str(save_png(alpha['image'].convert('L'), 'alpha.png').relative_to(output_root))
             # Lashes/hair strands are alpha-tested; a tear film is a blend.
             blend = any(k in mat_name.lower() for k in ('tear', 'glass', 'window'))
@@ -873,23 +971,30 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
     if not subs:
         unresolved.append(dict(reason='no material binding for this submesh in the selected PAKs'))
 
+    # 2026-10-30 (review): the provisional extras above may carry a
+    # `color_source` provenance for baseColorFactor; keep it in the final
+    # document instead of silently dropping it.
+    _prev_tloukit = (mat.get('extras') or {}).get('tloukit') or {}
+    _final_tloukit = {
+        'status': status,
+        'game_material': mat_name,
+        'shader': shader,
+        'alpha_mode': mat.get('alphaMode', 'OPAQUE'),
+        'normal': normal_meta,
+        'iris': (dict(iris_meta, normal_bake=iris_normal_rec)
+                 if iris_meta else iris_meta),
+        'maps': maps,
+        'layers': layer_records,
+        'params': material_params,
+        'roughness_source': rough_source_note,
+        'unresolved': unresolved,
+        'conflicts': conflicts,
+        'texture_policy': f'max<={cap}' if cap else 'maximum available',
+    }
+    if _prev_tloukit.get('color_source'):
+        _final_tloukit['color_source'] = _prev_tloukit['color_source']
     mat['extras'] = {
-        'tloukit': {
-            'status': status,
-            'game_material': mat_name,
-            'shader': shader,
-            'alpha_mode': mat.get('alphaMode', 'OPAQUE'),
-            'normal': normal_meta,
-            'iris': (dict(iris_meta, normal_bake=iris_normal_rec)
-                     if iris_meta else iris_meta),
-            'maps': maps,
-            'layers': layer_records,
-            'params': material_params,
-            'roughness_source': rough_source_note,
-            'unresolved': unresolved,
-            'conflicts': conflicts,
-            'texture_policy': f'max<={cap}' if cap else 'maximum available',
-        },
+        'tloukit': _final_tloukit,
         # Kept for the Texture Browser / .blend reader (schema tloukit-materials/1).
         'tloukit_assignments': maps,
     }
@@ -916,32 +1021,6 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
                     'not decoded yet and are not listed here.',
             'slots': slots,
             'params': material_params,
-        }, ensure_ascii=False, indent=1), encoding='utf-8')
-    except OSError:
-        pass
-
-    # ---- slot document (WolvenKit-style: the material as data, not just images)
-    try:
-        slots = []
-        for m in maps:
-            slots.append({'slot': m.get('slot'), 'role': m.get('role'),
-                          'file': m.get('slot_png') or m.get('png'),
-                          'width': m.get('width'), 'height': m.get('height'),
-                          'source': m.get('canon') or m.get('ndb')})
-        for L in layer_records:
-            slots.append({'slot': L.get('slot'), 'role': L.get('role'),
-                          'file': L.get('slot_png') or L.get('png'),
-                          'width': L.get('width'), 'height': L.get('height'),
-                          'source': L.get('canon')})
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / 'slots.json').write_text(json.dumps({
-            'schema': 'tloukit-material-slots/1',
-            'material': mat_name,
-            'shader': shader,
-            'note': 'one entry per fetch slot the game binds; "file" is the PNG in '
-                    'this folder, named after the slot. Scalar shader parameters are '
-                    'not decoded yet and are not listed here.',
-            'slots': slots,
         }, ensure_ascii=False, indent=1), encoding='utf-8')
     except OSError:
         pass

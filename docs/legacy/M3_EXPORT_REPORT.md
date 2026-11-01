@@ -1,4 +1,4 @@
-> Исторический документ из входного ZIP. Его PASS не является результатом текущей проверки. Актуальные результаты: ../../TEST_RESULTS.md.
+> Исторический документ из входного ZIP. Его PASS не является результатом текущей проверки. Актуальные результаты: ../archive/2026-10/TEST_RESULTS.md.
 
 # M3 — ASTRA-backed PAK→GLB export validation (converter, not in-app wiring)
 

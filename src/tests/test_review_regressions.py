@@ -116,10 +116,10 @@ def test_no_size_only_auto_assignment_and_manual_persistence(tmp_path):
         c._replace('asset',tmp_path/'source.pak','','pak','8:0',[d,json.loads(t['data'])],[dict(json.loads(b['data']),submesh='a_LODShape0',lod=0)])
         assert c.assignment(c.bindings('asset')[0])['texture']['width']==16
 
-def test_unknown_roles_stay_manual_primary_roles_auto_by_path(tmp_path):
-    # 2026-10-25 agent3 policy: primary fetch roles (incl. Normal and eye
-    # materials) auto-assign through the canonical art path match; UNKNOWN
-    # effect maps (blood/dirt/mud masks) remain manual-only.
+def test_unknown_roles_stay_manual_primary_roles_auto_by_key(tmp_path):
+    # 2026-11-01 policy: primary fetch roles (incl. Normal and eye materials)
+    # auto-assign through the texture key; UNKNOWN effect maps
+    # (blood/dirt/mud masks) remain manual-only.
     with closing(Catalog(tmp_path/'cat')) as c:
         b=seed_catalog(c,tmp_path)
         # role derives from the engine fetch-slot name (slot is the truth);
@@ -131,7 +131,7 @@ def test_unknown_roles_stay_manual_primary_roles_auto_by_path(tmp_path):
             for material in ('body','eyes','tear_line'):
                 a=c.assignment(dict(b,slot=slot,role=role,material=material))
                 assert a is not None and a['role']==role,(role,material)
-                assert 'Canonical art path' in a['reason']
+                assert a['match']=='key' and 'Texture key' in a['reason']
 
 def test_catalog_filter_provenance_and_restart(tmp_path):
     db=tmp_path/'cat'
@@ -236,12 +236,11 @@ def test_preview_expands_indices_and_preserves_uv(tmp_path):
     assert np.array_equal(v[:,6:],arrays[2][arrays[3]])
 
 
-def test_larger_candidate_wins_by_canonical_path(tmp_path):
-    # 2026-10-25 agent3 policy: identity is the canonical ART PATH (the
-    # dictionary system stores the same asset at several resolutions under
-    # one path), so the largest confirmed candidate wins without a decoded
-    # content correlation gate. The old key-based correlation rule applied
-    # to same-key lookups and is superseded for path matches.
+def test_larger_candidate_wins_for_the_same_texture_key(tmp_path):
+    # 2026-11-01 policy: identity is the 64-bit texture KEY. The inline copy
+    # inside the PAK and the dictionary master share it, so several copies of
+    # one key are one texture at several resolutions and the largest wins.
+    # (Path-only matching is the fallback, not the rule.)
     from texture_catalog import fingerprint
     red=bytes.fromhex('00f8000000000000');blue=bytes.fromhex('1f00000000000000')
     a=tmp_path/'a';b=tmp_path/'b';big=tmp_path/'big';a.write_bytes(red);b.write_bytes(red*4);big.write_bytes(blue*16)
@@ -252,7 +251,7 @@ def test_larger_candidate_wins_by_canonical_path(tmp_path):
             c._replace(sid,path,'','pak',fingerprint(path),[dict(base,width=size,height=size,size=path.stat().st_size)],bindings)
         chosen=c.assignment(c.bindings('a')[0])
         assert chosen['texture']['source']=='big' and chosen['texture']['width']==16
-        assert 'Canonical art path' in chosen['reason']
+        assert chosen['match']=='key' and 'Texture key' in chosen['reason']
 
 
 def test_empty_index_is_honest_success_not_failure(tmp_path):

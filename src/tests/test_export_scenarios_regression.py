@@ -219,10 +219,22 @@ class SkeletonAmbiguityTests(unittest.TestCase):
         self.assertEqual(name, "ellie-skel.pak")
         self.assertIn("identical", why)
 
-    def test_genuinely_different_rigs_stay_ambiguous(self):
+    def test_same_structure_under_different_names_resolves(self):
+        # 2026-10-31 (audit: 452 presets): game rigs ship under different names
+        # with the same structure. A skinned mesh references joints by INDEX, so
+        # name-only differences are one rig, not an ambiguity.
         a = self._rig()
         b = self._rig()
         b["names"] = ["other_%d" % i for i in range(4)]
+        skels = {"a-skel.pak": a, "b-skel.pak": b}
+        name, why = GX._resolve_skeleton("dina-player-head.pak", 4, skels)
+        self.assertEqual(name, "a-skel.pak")
+        self.assertIn("one hierarchy+bind structure", why)
+
+    def test_genuinely_different_rigs_stay_ambiguous(self):
+        a = self._rig()
+        b = self._rig()
+        b["parents"] = [-1, 0, 1, 2]  # a chain instead of a fan: different rig
         skels = {"a-skel.pak": a, "b-skel.pak": b}
         name, why = GX._resolve_skeleton("dina-player-head.pak", 4, skels)
         self.assertIsNone(name)

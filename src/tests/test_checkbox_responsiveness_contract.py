@@ -71,7 +71,10 @@ def test_texture_link_never_touches_catalog_on_ui_thread():
 
 
 def test_autosave_does_not_walk_every_visible_leaf():
+    # 2026-10-30 (review): the no-op _remember_checks stub and its call sites
+    # were deleted; autosave stays incremental via on_item_changed, and the
+    # whole-tree walker _iter_file_items has no autosave caller.
     source = UI.read_text(encoding="utf-8")
-    method = _method_text(source, "_remember_checks")
-    assert "_iter_file_items" not in method
-    assert "return None" in method
+    assert "def _remember_checks(" not in source
+    save_method = _method_text(source, "_save_state")
+    assert "_iter_file_items" not in save_method

@@ -8,7 +8,7 @@
 | `app/` | приложение: UI, конвертер, материалы, сцена Blender |
 | `app/vendor/` | встроенные сторонние модули (конвертер ASTRA, glTF-валидатор) |
 | `app/resources/` | скрипты, которые выполняются внутри Blender |
-| `tests/` | pytest-набор (208 тестов + 3 environmental) |
+| `tests/` | pytest-набор (30.10: **243 passed + 1 опциональный live-тест** `TLOUKIT_LIVE_MATERIALS=1`; часть тестов требует данные в `../data` или игру — без них честный skip) |
 | `tools/` | прогоны на реальных данных без Qt |
 | `TLOUKIT.spec` | сборка PyInstaller |
 | `BUILD_TLOUKIT.bat` | сборка одной кнопкой (создаёт `.venv`, ставит зависимости) |

@@ -73,7 +73,13 @@ for _name in ("_is_mods_arch", "_filter_stageable_paks", "_stage_mod_psarc",
               "_resolve_mod_skeletons", "_game_skeleton_fallback",
               "_probe_game_skeleton_bones", "_stage_verified_skeleton",
               "_stage_from_other", "_export_scene", "_do_export_assets",
-              "_augment_with_materials", "_ensure_dict_sources_indexed"):
+              "_augment_with_materials", "_ensure_dict_sources_indexed",
+              # 2026-10-30: the skeleton fallback patch moved dependency
+              # resolution out of the staging loop into these two methods, so
+              # the headless harness has to expose them too.
+              "_resolve_game_skeleton_dependencies",
+              "_resolve_loose_mod_skeleton_dependencies",
+              "_cached_stage_skeleton_bone_count"):
     setattr(Harness, _name, getattr(ui_main.Main, _name))
 # static helpers must stay static, otherwise self is passed as the first argument
 for _name in ("_mesh_bone_counts", "_skeleton_bone_count", "_glb_ok", "_skeleton_manifest"):

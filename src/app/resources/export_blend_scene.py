@@ -37,6 +37,7 @@ bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 geometry_reports=[]
 file_collections=[]
+file_stems=[]
 for rec in data['files']:
     before=set(bpy.data.objects)
     path=manifest.parent/rec['file']
@@ -68,6 +69,7 @@ for rec in data['files']:
     coll=bpy.data.collections.new(path.parent.name+' / '+path.stem)
     bpy.context.scene.collection.children.link(coll)
     file_collections.append(coll)
+    file_stems.append((coll,path.stem))
     for obj in new:
         for old in list(obj.users_collection):old.objects.unlink(obj)
         coll.objects.link(obj)
@@ -121,6 +123,39 @@ try:
     print('TLOUKIT_BLEND_LEAF_BONES shortened=%d' % _short)
 except Exception as ex:
     print('TLOUKIT_BLEND_LEAF_BONES_ERROR %s: %s' % (type(ex).__name__,ex))
+
+# 2026-10-31 (owner reminder: "хвосты в разные стороны создают видимость хаоса").
+# После укорачивания листовые хвосты выравниваются по направлению родительской
+# кости — тот же порядок, что владелец одобрил в линейках Blender MCP. Правка
+# касается только хвостов листовых костей: rest-pose геометрия не двигается
+# (деформация в rest = identity), geometry validation подтверждает позиции
+# вершин; анимаций мы не экспортируем, так что семантика осей не задействована.
+def align_leaf_tails_to_parents(leaf_len=0.02):
+    aligned=0
+    for arm in [o for o in bpy.data.objects if o.type=='ARMATURE']:
+        if not arm.data.bones:continue
+        try:
+            bpy.context.view_layer.objects.active=arm
+            bpy.ops.object.mode_set(mode='EDIT')
+        except Exception:
+            continue
+        eb_map={eb.name:eb for eb in arm.data.edit_bones}
+        for eb in arm.data.edit_bones:
+            if eb.parent is None or eb.children:continue
+            p=eb_map.get(eb.parent.name)
+            d=p.tail-p.head
+            if d.length>1e-6:
+                eb.tail=eb.head+d.normalized()*leaf_len
+                aligned+=1
+        bpy.ops.object.mode_set(mode='OBJECT')
+    return aligned
+
+try:
+    _aligned=align_leaf_tails_to_parents()
+    bpy.context.scene['tloukit_leaf_bones_aligned']=_aligned
+    print('TLOUKIT_BLEND_LEAF_BONES_ALIGNED %d' % _aligned)
+except Exception as ex:
+    print('TLOUKIT_BLEND_LEAF_BONES_ALIGNED_ERROR %s: %s' % (type(ex).__name__,ex))
 
 # 2026-10-28 (owner report: "у каждого меша свой скелет — это проблема"): every
 # part GLB carries its own copy of the same rig (ellie-body.glb, ellie-head.glb,
@@ -254,6 +289,138 @@ try:
         print('TLOUKIT_BLEND_BONES rig=%s %s' % (_n,_c))
 except Exception as ex:
     print('TLOUKIT_BLEND_BONES_ERROR %s: %s' % (type(ex).__name__,ex))
+
+# 2026-10-31 (owner decision after the lineup acceptance): every armature gets
+# the agreed uniform bone view — an octahedron with joint balls, FIXED size
+# (1.6 cm, the size of c_patrol_hair_01) for every bone regardless of length.
+# Display-only: bone matrices, skinning and geometry are untouched, so the
+# geometry validation is unaffected.
+def apply_uniform_bone_view(size=0.016):
+    import bmesh,mathutils
+    mesh=bpy.data.meshes.get('tloukit_bone_shape')
+    if mesh is None:
+        bm=bmesh.new()
+        w=0.12
+        octa_v=[(0,0,0),(0,1,0),(w,0.5,0),(-w,0.5,0),(0,0.5,w),(0,0.5,-w)]
+        octa_f=[(0,2,1),(0,1,3),(0,4,1),(0,1,5),(1,3,2),(1,4,3),(1,5,4),(1,2,5)]
+        bv=[bm.verts.new(v) for v in octa_v]
+        for f in octa_f:bm.faces.new([bv[i] for i in f])
+        bmesh.ops.create_uvsphere(bm,u_segments=10,v_segments=6,radius=0.14)
+        bmesh.ops.create_uvsphere(bm,u_segments=10,v_segments=6,radius=0.10,
+                                  matrix=mathutils.Matrix.Translation((0,1,0)))
+        mesh=bpy.data.meshes.new('tloukit_bone_shape')
+        bm.to_mesh(mesh);bm.free();mesh.update()
+    shape=bpy.data.objects.get('tloukit_bone_shape_obj')
+    if shape is None:
+        shape=bpy.data.objects.new('tloukit_bone_shape_obj',mesh)
+    count=0
+    for arm in [o for o in bpy.data.objects if o.type=='ARMATURE']:
+        for pb in arm.pose.bones:
+            pb.custom_shape=shape
+            pb.use_custom_shape_bone_size=False
+            pb.custom_shape_scale_xyz=(size,size,size)
+            count+=1
+    return count
+
+try:
+    _shaped=apply_uniform_bone_view()
+    bpy.context.scene['tloukit_bone_view_bones']=_shaped
+    print('TLOUKIT_BLEND_BONE_VIEW bones=%d size=0.016' % _shaped)
+except Exception as ex:
+    print('TLOUKIT_BLEND_BONE_VIEW_ERROR %s: %s' % (type(ex).__name__,ex))
+
+# 2026-10-31 (owner decision): the look records deliberately carry COMBAT
+# VARIANTS of the same body region (head-01-gun-l/r/center, body-pose1,
+# chopped/detached pieces) — the game swaps them on damage. Exporting them all
+# is faithful to the record, but stacked in one view they hide the intact
+# character. Variant parts now move into a separate "[damage variants]"
+# collection, hidden by default — one click to reveal. Classification is by
+# the recorded part NAME (the variants are named in the data); the base parts
+# stay exactly where they were.
+_VARIANT_TOKENS=('-gun-l','-gun-r','-gun-center','-chopped-','-detached-','-pustule')
+def _is_variant_stem(stem):
+    low=stem.lower()
+    import re as _re
+    return any(t in low for t in _VARIANT_TOKENS) or bool(_re.search(r'-pose\d+$',low))
+
+def _variant_base(stem, all_stems):
+    """Base stem of a damage/state variant, or None.
+
+    Measured naming patterns in the shipped look records:
+      bloater:  bloater-head-01 + bloater-head-01-gun-l/-r/-center   (extension)
+      scar:     scar-brute-female-torso + -torso-uparm-l/-loarm-r     (extension)
+                scar-brute-female-head-01 + -head-bitten/-healed/
+                -head-smashed/-head-accessories                     (numbered sibling)
+      ellie-14: ellie-14-hospital-body + -body-pose1                  (extension)
+    Rule: strip trailing '-'-segments until the remaining stem is itself an
+    exported file — then this stem is a variant of it. If no file-prefix
+    matches, the stem's sibling group (same parent) with exactly one numbered
+    `-<digits>` member makes the numbered one the base. Word-only siblings
+    (ellie-head / ellie-body / ellie-arms) never group: those are regions.
+    """
+    parts=stem.split('-')
+    for cut in range(len(parts)-1,0,-1):
+        prefix='-'.join(parts[:cut])
+        if prefix in all_stems:
+            return prefix
+    parent=stem.rsplit('-',1)[0]
+    if parent in all_stems:
+        return None  # extension already handled above
+    siblings=[s for s in all_stems
+              if s!=stem and s.rsplit('-',1)[0]==parent]
+    numbered=[s for s in siblings
+              if s.rsplit('-',1)[-1].isdigit()]
+    if siblings and len(numbered)==1:
+        return numbered[0]
+    return None
+
+def separate_variant_collections():
+    variant=bpy.data.collections.get('[damage variants]')
+    if variant is None:
+        variant=bpy.data.collections.new('[damage variants]')
+        bpy.context.scene.collection.children.link(variant)
+    all_stems={stem for _coll,stem in file_stems}
+    def _unlink_all(coll):
+        for c in bpy.data.collections:
+            if coll.name in c.children:c.children.unlink(coll)
+        scn=bpy.context.scene.collection
+        if coll.name in scn.children:scn.children.unlink(coll)
+    # decide non-skeleton files first; a `-skel` file follows its part
+    variant_of={}
+    for coll,stem in file_stems:
+        if stem.endswith('-skel'):continue
+        base=_variant_base(stem,all_stems)
+        if base is not None or _is_variant_stem(stem):
+            variant_of[stem]=base or '(named state)'
+    moved=0
+    for coll,stem in file_stems:
+        base=None
+        if stem.endswith('-skel'):
+            part_stem=stem[:-len('-skel')]
+            if part_stem in variant_of:
+                base=variant_of[part_stem]+' (rig)'
+        elif stem in variant_of:
+            base=variant_of[stem]
+        if base is None:
+            continue
+        if coll.name.startswith('[damage variants]'):
+            continue
+        _unlink_all(coll)
+        variant.children.link(coll)
+        coll['tloukit_variant_of']=base
+        coll.hide_viewport=True
+        coll.hide_render=True
+        moved+=1
+    variant.hide_viewport=moved>0
+    variant.hide_render=variant.hide_viewport
+    return {'moved':moved,'total_file_collections':len(file_stems)}
+
+try:
+    _var=separate_variant_collections()
+    bpy.context.scene['tloukit_variant_collections']=json.dumps(_var)
+    print('TLOUKIT_BLEND_VARIANTS moved=%(moved)d of %(total_file_collections)d' % _var)
+except Exception as ex:
+    print('TLOUKIT_BLEND_VARIANTS_ERROR %s: %s' % (type(ex).__name__,ex))
 
 # 2026-10-29: cloth hair ships its own 224-bone rig whose bones are the body rig
 # with a `_hair_cloth` suffix (`l_head_13_hair_cloth`). Different names, so the

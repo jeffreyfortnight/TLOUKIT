@@ -3,6 +3,7 @@ Only children of Cache/ and Temp/ may be removed. Settings, State, Output,
 Mods, Logs, game and ASTRA locations can never be deleted through this module.
 Symlinks/junctions pointing outside are never followed.
 """
+import os
 import pathlib
 import shutil
 
@@ -39,7 +40,12 @@ def remove_children_only(target: pathlib.Path, data_root: pathlib.Path, what: st
     freed = 0
     for child in sorted(t.iterdir()):
         try:
-            if child.is_symlink():
+            # Junctions (Windows reparse points) report is_symlink()==False on
+            # CPython, so they must be detected before is_dir(): rmtree would
+            # otherwise empty the junction's TARGET. A junction inside Cache/
+            # Temp is always unlinked as a link, never traversed (shutil.rmtree
+            # in Python 3.8+ also refuses to recurse into junctions).
+            if child.is_symlink() or os.path.isjunction(child):
                 child.unlink()
                 files += 1
             elif child.is_dir():

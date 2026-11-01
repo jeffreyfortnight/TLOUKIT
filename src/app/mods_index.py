@@ -8,6 +8,7 @@ never confused with same-named game archives.
 """
 import hashlib
 import json
+import os
 import pathlib
 import sys
 
@@ -41,7 +42,9 @@ def load(cache_dir: pathlib.Path) -> dict:
 def save(cache_dir: pathlib.Path, archives: dict) -> None:
     p = cache_path(cache_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
+    # 2026-10-30 (review): a fixed .tmp name collided when two writers raced;
+    # a pid-suffixed temp keeps the replace atomic per writer.
+    tmp = p.with_suffix(f".tmp-{os.getpid()}")
     tmp.write_text(json.dumps({"version": VERSION, "archives": archives},
                               ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)

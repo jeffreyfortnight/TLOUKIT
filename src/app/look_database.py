@@ -110,7 +110,27 @@ class LookDatabase:
                 continue
             movers = [self.name_at(self._u32(off + 40) or 0),
                       self.name_at(self._u32(off + 56) or 0)]
-            out.append(dict(name=name, skeleton=skel, parts=parts,
+            # 2026-10-31 (structure decoded on shipped data, 'ellie' record):
+            # after the mesh array the record carries three more 8-byte-entry
+            # arrays. +168 = cloth-simulation attachments (direct name offsets:
+            # ellie -> ellie-hair-cloth, ellie-strand-hair-cloth,
+            # ellie-jacket-cloth, ellie-backpack-zip-cloth) — the game's own
+            # hair/cloth binding for EVERY look. +184 = additional rigs,
+            # +200 = the character's resource pool (skeletons, anims). This
+            # replaces the hair-cloth heuristics with table data.
+            cloth = []
+            carr = self._u32(off + 168)
+            ccount = self._u32(off + 176)
+            if carr is not None and ccount is not None \
+                    and 0 < carr < self.pool_start and 0 < ccount <= 64:
+                for i in range(ccount):
+                    ptr = self._u32(carr + i * 8)
+                    if not ptr:
+                        break
+                    nm = self.name_at(ptr) or self._part_name(ptr)
+                    if nm:
+                        cloth.append(nm)
+            out.append(dict(name=name, skeleton=skel, parts=parts, cloth=cloth,
                             movers=[m for m in movers if m], offset=off))
         return out
 
@@ -137,36 +157,6 @@ def fnv1a64(name):
         h ^= b
         h = (h * FNV_PRIME) & 0xFFFFFFFFFFFFFFFF
     return h
-
-
-def _looks_db_resolve(self, name):
-    """Base look name for a skin/alias, or None when the index has no record."""
-    if not name:
-        return None
-    h = fnv1a64(name)
-    pattern = struct.pack("<Q", h)
-    start = 0
-    while True:
-        at = self.data.find(pattern, start)
-        if at < 0 or at >= self.pool_start:
-            return None
-        start = at + 1
-        ptr = self._u32(at + 16)
-        if not ptr or not 0 < ptr < self.pool_start:
-            continue
-        name_off = self._u32(ptr)
-        target = self.name_at(name_off) if name_off else None
-        if not target:
-            continue
-        # The descriptor must hash to its own name — otherwise this was a
-        # coincidence in the binary, not a real index record.
-        if fnv1a64(target) == (struct.unpack_from("<Q", self.data, ptr + 8)[0]
-                               if ptr + 16 <= len(self.data) else 0):
-            return target
-    return None
-
-
-LookDatabase.resolve = _looks_db_resolve
 
 
 # ---------------------------------------------------------- crossover aliases

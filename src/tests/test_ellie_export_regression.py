@@ -25,7 +25,13 @@ class EllieExportRegressionTests(unittest.TestCase):
     def setUpClass(cls):
         missing = [n for n in PARTS if not (FIXTURES / n).is_file()]
         if missing:
-            raise RuntimeError(f"missing included PAK fixtures: {missing}")
+            # 2026-10-30 (review): the fixture PAKs are not committed to the
+            # repository, so a bare checkout used to ERROR here and masked real
+            # regressions. Every other fixture-gated file skips honestly; do
+            # the same. Set TLOUKIT_ELLIE_FIXTURES to run against real bytes.
+            raise unittest.SkipTest(
+                f"Ellie fixture PAKs not available (missing: {missing}); "
+                "set TLOUKIT_ELLIE_FIXTURES to enable")
 
     def _run_export(self, selected):
         tmp = tempfile.TemporaryDirectory(prefix="tloukit-ellie-regression-")

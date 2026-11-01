@@ -32,10 +32,16 @@ def find_skeleton_candidates(inner_path: str, available_paths) -> list[str]:
     # Prefer a dedicated skeleton for one part if the archive contains it.
     candidates.append(join(f"{stem}-skel.pak"))
     # Most character parts share a family skeleton (e.g. ellie-head -> ellie-skel).
+    # Community filenames sometimes prepend an author/build number to the
+    # family (e.g. ellie821-intergalactic-jacket); keep the literal family first,
+    # then also consider its trailing-digit-stripped base family.
     if "-" in stem:
         family = stem.split("-", 1)[0]
         if family:
             candidates.append(join(f"{family}-skel.pak"))
+            stripped = family.rstrip("0123456789")
+            if stripped and stripped != family:
+                candidates.append(join(f"{stripped}-skel.pak"))
     # Keep the explicit, previously verified Joel fallback even if the mesh is in a
     # subfolder other than actor97.
     if stem.lower().startswith("joel-"):
@@ -78,6 +84,12 @@ def wanted_skeleton_basenames(inner_path: str) -> list[str]:
         family = stem.split("-", 1)[0]
         if family:
             add(f"{family}-skel.pak")
+            # A community mod may use a decorated name such as
+            # ``ellie821-intergalactic-jacket``. Treat trailing digits as a
+            # possible author/build suffix, but keep the literal family first.
+            stripped = family.rstrip("0123456789")
+            if stripped and stripped != family:
+                add(f"{stripped}-skel.pak")
     if stem.lower().startswith("joel-"):
         add("joel-skel.pak")
     return ordered

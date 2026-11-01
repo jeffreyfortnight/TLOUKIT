@@ -62,8 +62,6 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertIn("actor97/ellie-jacket-cloth.pak", paths)
         self.assertIn("actor97/ellie-jacket-cloth-skel.pak", paths)
 
-    def test_excluded_paks_are_documented(self):
-        self.assertTrue(CV.EXCLUDED_PAKS)
 
 
 class SkeletonResolverRuleTests(unittest.TestCase):

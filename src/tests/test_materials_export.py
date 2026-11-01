@@ -60,7 +60,7 @@ class NormalOrientationTests(unittest.TestCase):
 
 
 class CatalogPathAssignmentTests(unittest.TestCase):
-    def test_arms_fixture_assigns_basecolor_by_canonical_path(self):
+    def test_arms_fixture_assigns_basecolor_by_texture_key(self):
         if not FIXTURE.is_file():
             self.skipTest("vanilla ellie-arms.pak fixture not present")
         import tempfile
@@ -77,16 +77,166 @@ class CatalogPathAssignmentTests(unittest.TestCase):
                 if not base:
                     self.skipTest("fixture PAK has no BaseColor bindings")
                 data = json.loads(base[0]['data'])
-                cands = cat.candidates_by_path(data['ndb'])
+                cands, match = cat.candidates_for_binding(base[0])
+                self.assertEqual(match, 'key')
                 self.assertTrue(cands)
                 for c in cands:
+                    self.assertEqual(c['key'], base[0]['key'])
                     self.assertEqual(c['canon'], canonical_path(data['ndb']))
                 a = cat.assignment(base[0])
                 self.assertIsNotNone(a)
                 self.assertEqual(a['role'], 'BaseColor')
-                self.assertIn('Canonical art path', a['reason'])
+                self.assertEqual(a['match'], 'key')
                 picked = max(cands, key=lambda x: x['width'] * x['height'])
                 self.assertEqual(a['texture']['id'], picked['id'])
+
+
+class KeyIdentityTests(unittest.TestCase):
+    """2026-11-01: a modded copy of the same art path must never win.
+
+    Measured on the installed game: DinaNude.psarc ships dina-arms-roughness at
+    4096 with key 0xE929C8234E4F02AF while the shipped texture is 1024 with key
+    0x093109BACA92A844. Path matching picked the mod; key matching cannot.
+    """
+
+    def _catalog(self, tmp):
+        from texture_catalog import Catalog
+        cat = Catalog(pathlib.Path(tmp) / "cat.sqlite")
+        art = r"art/objects/characters/dina/textures/dina-arms-roughness.tga"
+        canon = art.rsplit(".", 1)[0]
+        game_path = pathlib.Path(tmp) / "build" / "pc" / "main" / "sp-common.psarc"
+        mod_path = pathlib.Path(tmp) / "TLOUKIT_Data" / "Mods" / "Source" / "DinaNude.psarc"
+        rows = [
+            # sid, key, size, file, inner
+            ("game", "0x093109BACA92A844", 1024, game_path, "actor97/dina-player-seattle-body.pak"),
+            # Same key, smaller: a mod re-encoded the game's own texture.
+            ("mod", "0x093109BACA92A844", 512, mod_path, "actor97/dina-player-seattle-body.pak"),
+            # Different key: the mod's own 4K replacement of the same art path.
+            ("mod4k", "0xE929C8234E4F02AF", 4096, mod_path, "actor97/dina-player-seattle-body.pak"),
+        ]
+        with cat.db:
+            for sid, key, size, target, inner in rows:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"x")
+                cat.db.execute("INSERT INTO sources VALUES(?,?,?,?,?,?,?)",
+                               (sid, str(target), inner, "1:1", "pak", "Success", ""))
+                cat.db.execute("INSERT INTO textures VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                               (sid + "-t", sid, key, art, size, size, "BC4",
+                                "Confirmed", "test", json.dumps({"fmt": 0x50}), canon))
+        return cat
+
+    @staticmethod
+    def _binding(sid, key):
+        return dict(id="b-" + sid + key, source=sid, key=key,
+                    material="objects/characters/dina/dina-arms:default",
+                    slot="g_tNdFetchRoughness01Map", role="Roughness",
+                    data=json.dumps({"ndb": r"art/objects/characters/dina/textures/dina-arms-roughness.tga"}))
+
+    def test_game_export_never_takes_a_mod_texture(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cat = self._catalog(tmp)
+            try:
+                a = cat.assignment(self._binding("game", "0x093109BACA92A844"))
+                self.assertEqual(a["texture"]["width"], 1024)
+                self.assertTrue(a["match"].startswith("key"))
+            finally:
+                cat.close()
+
+    def test_mod_export_takes_its_own_copy_even_when_smaller(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cat = self._catalog(tmp)
+            try:
+                a = cat.assignment(self._binding("mod", "0x093109BACA92A844"))
+                self.assertEqual(a["texture"]["width"], 512)
+                self.assertEqual(a["match"], "key+origin")
+            finally:
+                cat.close()
+
+    def test_mod_export_takes_the_mods_4k_replacement(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cat = self._catalog(tmp)
+            try:
+                a = cat.assignment(self._binding("mod4k", "0xE929C8234E4F02AF"))
+                self.assertEqual(a["texture"]["width"], 4096)
+                self.assertEqual(a["match"], "key")
+            finally:
+                cat.close()
+
+    def test_game_binding_cannot_reach_a_mod_only_key(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cat = self._catalog(tmp)
+            try:
+                cands, match = cat.candidates_for_binding(
+                    self._binding("game", "0xE929C8234E4F02AF"))
+                self.assertEqual(cands, [])
+                self.assertEqual(match, "key+none")
+            finally:
+                cat.close()
+
+    def test_path_fallback_is_reported_when_key_is_unknown(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            cat = self._catalog(tmp)
+            try:
+                cands, match = cat.candidates_for_binding(
+                    self._binding("game", "0xDEADBEEFDEADBEEF"))
+                self.assertEqual(match, "path+origin")
+                self.assertEqual([c["source"] for c in cands], ["game"])
+            finally:
+                cat.close()
+
+
+class PromotionTests(unittest.TestCase):
+    """A bigger file with the same art name is used only when it is the same picture."""
+
+    @staticmethod
+    def _img(kind='gradient', size=64):
+        import numpy as np
+        from PIL import Image
+        y, x = np.mgrid[0:size, 0:size]
+        base = ((x * 4 + y * 3) % 256).astype('uint8')
+        if kind == 'inverted':
+            base = 255 - base
+        rgb = np.dstack([base, (base // 2 + 40).astype('uint8'), (255 - base)])
+        return Image.fromarray(rgb, 'RGB')
+
+    def _run(self, kind, same):
+        import material_export as ME
+        from PIL import Image
+        big = self._img(kind, 128)
+        # The real case: the smaller copy is the same picture, downscaled.
+        small = (big.resize((64, 64), Image.LANCZOS) if same else self._img('inverted', 64))
+
+        class Cat:
+            def larger_siblings(self, t):
+                return [dict(id='sib', key='0xB', width=128, height=128)]
+
+        t = dict(id='orig', key='0xA', width=64, height=64)
+        original = ME.image_for
+        ME.image_for = lambda tex, ny='stored': (big, 'sha-big')
+        try:
+            out_t, out_im, out_sha, proof = ME.promote_if_same_image(
+                Cat(), t, small, 'sha-small')
+        finally:
+            ME.image_for = original
+        if same:
+            self.assertEqual(out_t['id'], 'sib')
+            self.assertIsNotNone(proof)
+            self.assertLessEqual(proof['p99_diff'], ME.PROMOTE_P99_MAX)
+            self.assertLessEqual(proof['outlier_share'], ME.PROMOTE_OUTLIER_SHARE)
+        else:
+            self.assertEqual(out_t['id'], 'orig')
+            self.assertIsNone(proof)
+
+    def test_same_picture_at_higher_resolution_is_used(self):
+        self._run('gradient', same=True)
+
+    def test_different_picture_is_not_substituted(self):
+        self._run('inverted', same=False)
 
 
 class ExportDialogMaterialsOptionTests(unittest.TestCase):

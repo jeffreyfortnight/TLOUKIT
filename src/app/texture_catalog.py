@@ -18,6 +18,22 @@ def fingerprint(path):
     s=Path(path).stat()
     return f'{s.st_size}:{s.st_mtime_ns}'
 
+def _get(row,key,default=None):
+    """Read a column from a dict or a sqlite3.Row (both are used for bindings)."""
+    try:return row[key]
+    except (KeyError,IndexError,TypeError):
+        return default
+
+def origin_of_path(path):
+    """'mod' for files under the mod folders, 'game' for everything else.
+
+    A mod export must show the mod's own textures; a game export must never show
+    a mod's. Deciding this from the file path (instead of a new column) keeps it
+    working for rows that were indexed before the rule existed.
+    """
+    p=(path or '').replace('\\','/').lower()
+    return 'mod' if ('/mods/source/' in p or '/data/mod/' in p) else 'game'
+
 class Catalog:
     def __init__(self,path):
         self.path=Path(path)
@@ -51,12 +67,18 @@ class Catalog:
         # masters while using different texture keys). Migration is one-time;
         # new rows fill it in _replace().
         if 'canon' not in {r[1] for r in self.db.execute('PRAGMA table_info(textures)')}:
+            # 2026-10-30 (review): the backfill below used to run OUTSIDE the
+            # `with self.db` block, so the implicit transaction was rolled back
+            # when the catalog was opened read-only and closed — and because the
+            # column now exists, the migration never ran again. Keep the whole
+            # migration in one transaction so it either fully lands or retries
+            # on the next open.
             with self.db:
                 self.db.execute('ALTER TABLE textures ADD COLUMN canon TEXT')
                 self.db.execute('CREATE INDEX IF NOT EXISTS texture_canon ON textures(canon)')
-            rows = self.db.execute('SELECT id,name FROM textures WHERE canon IS NULL').fetchall()
-            for tid, name in rows:
-                self.db.execute('UPDATE textures SET canon=? WHERE id=?', (canonical_path(name), tid))
+                rows = self.db.execute('SELECT id,name FROM textures WHERE canon IS NULL').fetchall()
+                for tid, name in rows:
+                    self.db.execute('UPDATE textures SET canon=? WHERE id=?', (canonical_path(name), tid))
 
     def close(self):
         self.db.close()
@@ -120,11 +142,14 @@ class Catalog:
 
     def query(self,search='',linked=None,fmt='',confidence='',min_size=0,order='name',descending=False,limit=300,offset=0):
         joins=' FROM textures t JOIN sources s ON t.source=s.id '
-        clauses=['s.status="Success"','t.width>=?','t.height>=?'];args=[min_size,min_size]
+        clauses=["s.status='Success'",'t.width>=?','t.height>=?'];args=[min_size,min_size]
         if search:
-            clauses.append('''(t.name LIKE ? OR t.key LIKE ? OR s.path LIKE ? OR s.inner_path LIKE ? OR
-              EXISTS(SELECT 1 FROM bindings b WHERE b.key=t.key AND (b.material LIKE ? OR b.slot LIKE ? OR b.data LIKE ?)))''')
-            args += ['%'+search+'%']*7
+            # 2026-10-30 (review): escape LIKE wildcards so a search for
+            # "100%" finds the literal name, not "100" plus anything.
+            like=search.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
+            clauses.append('''(t.name LIKE ? ESCAPE '\\' OR t.key LIKE ? ESCAPE '\\' OR s.path LIKE ? ESCAPE '\\' OR s.inner_path LIKE ? ESCAPE '\\' OR
+              EXISTS(SELECT 1 FROM bindings b WHERE b.key=t.key AND (b.material LIKE ? ESCAPE '\\' OR b.slot LIKE ? ESCAPE '\\' OR b.data LIKE ? ESCAPE '\\')))''')
+            args += ['%'+like+'%']*7
         if linked:
             clauses.append('EXISTS(SELECT 1 FROM bindings b WHERE b.key=t.key AND b.source=?)');args.append(linked)
         if fmt: clauses.append('t.format=?');args.append(fmt)
@@ -172,14 +197,129 @@ class Catalog:
         return [dict(r) for r in self.db.execute('SELECT DISTINCT s.* FROM sources s JOIN bindings b ON s.id=b.source ORDER BY s.path,s.inner_path')]
 
     def candidates(self,binding):
-        return [self.texture(r[0]) for r in self.db.execute('SELECT id FROM textures WHERE key=?',(binding['key'],))]
+        """Every indexed copy of a key, any confidence (UI listing)."""
+        key=(binding['key'] or '').strip()
+        if not key or key in ('0x0000000000000000','0','0x0'):
+            return []
+        return [self.texture(r[0]) for r in
+                self.db.execute('SELECT id FROM textures WHERE key=?',(key,))]
+
+    def candidates_by_key(self,key):
+        """Exact texture identity: the game's own 64-bit texture key.
+
+        Measured on 2026-11-01 over all 49 ``texturedict3/*.pak`` of the
+        installed game (60,561 keys): every key occurs exactly ONCE, so
+        resolution and format are properties of the key, not of the art path.
+        The inline copy inside an actor PAK carries the same key as its
+        dictionary master (verified on 5,387 inline textures of 200 actor97
+        PAKs: 0 keys unresolved, 0 cases where the master was smaller).
+
+        This is also what keeps a mod out of a game export: a modded 4K copy
+        of the same art path has a DIFFERENT key (measured on DinaNude.psarc:
+        dina-arms-roughness 4096 has key 0xE929C8234E4F02AF, the shipped
+        1024 has 0x093109BACA92A844), so path matching picked the mod while
+        key matching cannot.
+        """
+        key=(key or '').strip()
+        if not key or key in ('0x0000000000000000','0','0x0'):
+            return []
+        rows=self.db.execute('''SELECT t.id FROM textures t JOIN sources s ON t.source=s.id
+            WHERE t.key=? AND s.status='Success' AND t.confidence='Confirmed'
+            ORDER BY t.width*t.height DESC''',(key,)).fetchall()
+        return [t for t in (self._live(self.texture(r[0])) for r in rows) if t]
+
+    def _live(self,t):
+        from os.path import exists
+        # Skip sources whose file vanished (game moved between drives) so dead
+        # copies never win the resolution pick.
+        if t.get('kind')=='archive' and t.get('inner_path') and not exists(t['path']):
+            return None
+        return t
+
+    def source_origin(self,sid):
+        """Origin of a binding's own source ('game' or 'mod')."""
+        cache=self.__dict__.setdefault('_origin_cache',{})
+        if sid not in cache:
+            row=self.db.execute('SELECT path FROM sources WHERE id=?',(sid,)).fetchone()
+            cache[sid]=origin_of_path(row['path'] if row else '')
+        return cache[sid]
+
+    def candidates_for_binding(self,b):
+        """Candidates for one material binding, with the rule that produced them.
+
+        Two rules, in this order:
+
+        1. **Key** — exact texture identity (the game's own 64-bit key).
+        2. **Origin** — a mod export must see the mod's own copies first, a game
+           export must never see a mod's copy. The origin comes from where the
+           file lives (``Mods/Source`` vs the game folder), so it also works for
+           rows indexed before this rule existed.
+
+        Canonical art path is only a fallback for the 0.11% of bindings whose key
+        is not in the index (245 of 225,689 character bindings, 2026-11-01).
+        """
+        key=_get(b,'key')
+        origin=self.source_origin(_get(b,'source'))
+        cands=self.candidates_by_key(key)
+        if cands:
+            own=[c for c in cands if origin_of_path(c.get('path'))==origin]
+            if own:
+                return own,('key' if len(own)==len(cands) else 'key+origin')
+            # A mod may legitimately reuse the game's keys (it replaced only the
+            # geometry), so a mod export falls back to the game's copy. A game
+            # export never falls back to a mod: that would put someone else's
+            # texture into the game's asset.
+            if origin=='mod':
+                return cands,'key+fallback'
+            return [],'key+none'
+        data=_get(b,'data')
+        if isinstance(data,str):
+            try:data=json.loads(data)
+            except ValueError:data={}
+        ndb=(data or {}).get('ndb') or _get(b,'ndb') or ''
+        by_path=self.candidates_by_path(ndb)
+        if by_path:
+            own=[c for c in by_path if origin_of_path(c.get('path'))==origin]
+            if own:
+                return own,'path+origin'
+            if origin=='mod':
+                return by_path,'path'
+            return [],'path+none'
+        return [],'none'
+
+    def larger_siblings(self,t):
+        """Bigger files that share this texture's art path but are a DIFFERENT asset.
+
+        Example: ``ellie-head-color`` ships at 2048 and at 1024 under two
+        different keys; a material that names the 1024 one uses 1024, because
+        the 2048 one is another resource (different key), not a higher mip.
+        Reporting it keeps "why is this 1K when a 2K file exists" answerable
+        without silently substituting art.
+        """
+        canon=t.get('canon') or canonical_path(t.get('name') or '')
+        if not canon:
+            return []
+        area=int(t['width'])*int(t['height'])
+        origin=origin_of_path(t.get('path'))
+        rows=self.db.execute('''SELECT t.id FROM textures t JOIN sources s ON t.source=s.id
+            WHERE t.canon=? AND t.confidence='Confirmed' AND t.width*t.height>?
+            ORDER BY t.width*t.height DESC''',(canon,area)).fetchall()
+        out=[]
+        for r in rows:
+            sib=self._live(self.texture(r[0]))
+            # Never promote across the game/mod line: a mod's bigger file is not
+            # a higher-resolution version of the game's texture.
+            if sib and sib.get('key')!=t.get('key') and origin_of_path(sib.get('path'))==origin:
+                out.append(sib)
+        return out
 
     def candidates_by_path(self,ndb_path):
-        """2026-10-25 agent3: same canonical art path across ALL indexed sources.
+        """Canonical art path across ALL indexed sources (fallback only).
 
-        Inline PAK copies and dictionary masters describe the same art asset
-        but carry different texture keys, so key equality cannot see the
-        high-resolution dictionary version. The canonical path can.
+        Kept for bindings without a resolvable key and for the texture browser.
+        Never use it as the primary rule: the same art path can exist at several
+        resolutions with different keys (635 such paths in sp-common alone), and
+        a mod that replaces a texture keeps the path but changes the key.
         """
         canon=canonical_path(ndb_path or '')
         if not canon:
@@ -188,14 +328,10 @@ class Catalog:
             WHERE t.canon=? AND s.status='Success' AND t.confidence='Confirmed'
             ORDER BY t.width*t.height DESC''',(canon,)).fetchall()
         out=[]
-        from os.path import exists
         for r in rows:
-            t=self.texture(r[0])
-            # 2026-10-25 agent3: skip sources whose file vanished (game moved
-            # between drives) so dead copies never win the resolution pick.
-            if t.get('kind')=='archive' and t.get('inner_path') and not exists(t['path']):
-                continue
-            out.append(t)
+            t=self._live(self.texture(r[0]))
+            if t:
+                out.append(t)
         return out
 
     def select(self,bid,tid,role,normal_y='stored',alpha='OPAQUE'):
@@ -220,26 +356,37 @@ class Catalog:
             except ValueError:return None  # Stale manual choice must never silently fall back.
             return {'texture':chosen,'role':manual['role'],
                     'normal_y':manual['normal_y'],'alpha':manual['alpha'],'reason':'Explicit manual choice','manual':True}
-        # 2026-10-25 agent3: automatic assignment by canonical art path.
-        # Evidence: the fetch name names the slot (BaseColor/Normal/AO/
-        # Roughness), the binding's ndb path names the exact art texture, and
-        # every candidate shares that canonical path. Pick the largest
-        # resolution — inline copies are 64x64 placeholders while the
-        # texturedict3 masters hold the shipped quality (up to 2048x2048 for
-        # characters; 4096 exists only for skies/HDR).
+        # 2026-11-01: automatic assignment is key-first. The binding names a
+        # 64-bit texture key; the inline copy in the actor PAK and the
+        # dictionary master share it, so the master is found exactly instead of
+        # "the biggest file with a similar path". Path matching stays only as a
+        # fallback and is reported as such.
         data=json.loads(b['data'])
         # 2026-10-25 agent3: derive the role from the fetch-slot name so rows
         # indexed before a ROLES extension still resolve (no reindex needed).
         role=ROLES.get(b['slot'], b['role'])
         if role in ('BaseColor','Normal','AO','Roughness','Iris','Transparency') and data.get('ndb'):
-            cands=self.candidates_by_path(data['ndb'])
+            cands,match=self.candidates_for_binding(b)
             if cands:
                 # Maximum shipped resolution wins; the same-PAK inline copy is a
                 # 64x64 placeholder, the texturedict3 master is the real asset.
                 t=max(cands,key=lambda x:(x['width']*x['height'],x['source']==b['source']))
-                return {'texture':t,'role':role,'normal_y':'stored',
-                        'alpha':'OPAQUE','reason':'Canonical art path match across indexed '
-                        'sources; maximum resolution selected','manual':False}
+                reason=('Texture key match; the dictionary master shares the key with '
+                        'the inline copy, maximum shipped resolution selected'
+                        if match=='key' else
+                        'Texture key match within the same origin (game/mod kept apart)'
+                        if match=='key+origin' else
+                        'Texture key match, but this origin does not ship the texture; '
+                        'the other origin is used'
+                        if match=='key+fallback' else
+                        'Canonical art path match within the same origin'
+                        if match=='path+origin' else
+                        'No key match in the index; canonical art path fallback, '
+                        'maximum resolution selected'
+                        if match=='path' else
+                        'Texture belongs to the other origin (game/mod kept apart)')
+                return {'texture':t,'role':role,'normal_y':'stored','alpha':'OPAQUE',
+                        'reason':reason,'match':match,'manual':False}
         return None
 
 

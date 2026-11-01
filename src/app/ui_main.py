@@ -175,7 +175,6 @@ class Main(QMainWindow):
         self._selection_indexes = {}  # archive path -> ArchiveSelectionIndex, built lazily per TOC
         self._expanded = set(self.cfg.get("expanded", [])[:EXPAND_PERSIST_CAP])
         self._expanded_paths = set(self.cfg.get("expanded_paths", [])[:EXPAND_PERSIST_CAP])
-        self._toc_cache = {}
         self._index_cache = SI.load(self.paths["cache"])
         # 2026-10-24 agent3 / 2026-10-26 review: switching a variant reverts the
         # PAK list of the variant that was applied before, including PAKs the
@@ -1024,7 +1023,6 @@ class Main(QMainWindow):
     def initial_scan(self, full=False):
         if full:
             # Rescan: drop cached TOC/index/tree states (sources themselves untouched)
-            self._toc_cache.clear()
             self._tree_state.clear()
             self._selection_indexes.clear()
             self._mods_index = {}
@@ -1098,7 +1096,8 @@ class Main(QMainWindow):
         try:
             if not self.game_root:
                 return
-            if CV.load_from_game(self.game_root, self._index_cache):
+            if CV.load_from_game(self.game_root, self._index_cache,
+                            cache_dir=self.paths["cache"]):
                 import vendor.astra_convert as AC
                 AC.ASSEMBLIES.update(CV.assembly_recipes())
                 n = len(CV.variants())
@@ -1229,7 +1228,6 @@ class Main(QMainWindow):
         symptom class the user reported. The finally clause makes the state
         impossible to leak.
         """
-        self._remember_checks()
         self.tree.blockSignals(True)
         self.tree.setSortingEnabled(False)
         try:
@@ -1816,22 +1814,12 @@ class Main(QMainWindow):
         finally:
             self.tree.blockSignals(previous_block)
 
-    def _remember_checks(self):
-        # Check state is maintained incrementally by on_item_changed and the cached
-        # ArchiveSelectionIndex. Walking every visible leaf here used to make each
-        # autosave proportional to the full expanded tree and caused UI stalls.
-        return None
-
-    def apply_filter(self):
-        self.reload_tree()
-
     def preset_all(self):
         self.search.clear()
         self.cmb_type.setCurrentIndex(0); self.cmb_status.setCurrentIndex(0)
         self.reload_tree()
 
     def preset_selected(self):
-        self._remember_checks()
         self.tree.blockSignals(True)
         for i in reversed(range(self.tree.topLevelItemCount())):
             it = self.tree.topLevelItem(i)
@@ -1919,19 +1907,6 @@ class Main(QMainWindow):
         self._sync_ancestors(item, arch)
         self._refresh_export_button()
 
-    def sel_all(self):
-        for i in range(self.tree.topLevelItemCount()):
-            self.tree.topLevelItem(i).setCheckState(0, Qt.Checked)
-
-    def sel_none(self):
-        for i in range(self.tree.topLevelItemCount()):
-            self.tree.topLevelItem(i).setCheckState(0, Qt.Unchecked)
-
-    def sel_invert(self):
-        for i in range(self.tree.topLevelItemCount()):
-            it = self.tree.topLevelItem(i)
-            it.setCheckState(0, Qt.Unchecked if it.checkState(0) == Qt.Checked else Qt.Checked)
-
     def _on_header_sort(self, logical_index):
         """One-shot user sort: auto-sort stays off to keep checkbox clicks cheap."""
         hdr = self.tree.header()
@@ -2000,6 +1975,16 @@ class Main(QMainWindow):
                 self._expanded.add(arch)
             return  # native collapse/expand; never reload, never duplicate
         # Failed containers can be retried by collapsing and expanding again.
+        # 2026-10-30 (review): on_expand is the only job launcher that did not
+        # check for a running heavy job. Its finished slot mutates
+        # _index_cache/_mods_index while an export worker iterates the same
+        # dicts — "dictionary changed size during iteration" aborted a whole
+        # export mid-run. Expand must wait like every other launcher.
+        if self.job is not None:
+            self.log_msg("WARNING", "Job already running; expand deferred — "
+                                    "try again after it finishes.")
+            self._tree_state.pop(arch, None)
+            return
         self._tree_state[arch] = {"state": "loading", "names": []}
         self.progress.setVisible(True)
         self.lbl_progress_status.setVisible(True)
@@ -2098,7 +2083,21 @@ class Main(QMainWindow):
             except Exception as ex:
                 self.log_msg("ERROR", f"pre-export index save failed: {ex}")
             then = info.get("then")
-            if callable(then) and not res.get("cancelled") and not res.get("errors"):
+            if res.get("cancelled"):
+                pass
+            elif res.get("errors"):
+                # 2026-10-30 (review): a failed pre-export index used to abort
+                # the export silently — the user's Export click appeared to do
+                # nothing beyond log lines. Surface a terminal dialog, the same
+                # way a failed export reports itself.
+                box = QMessageBox(self)
+                box.setWindowTitle("Export Assets")
+                box.setIcon(QMessageBox.Warning)
+                box.setText("Pre-export indexing failed; the export was NOT started.\n"
+                            "Check the log for details, then try Export again.")
+                box.setDetailedText("\n".join(res.get("errors") or []))
+                box.exec()
+            elif callable(then):
                 try:
                     then()
                 except Exception as ex:
@@ -2189,6 +2188,15 @@ class Main(QMainWindow):
                 info["job"].cancel()
             except Exception:
                 pass
+        # 2026-10-30 (review): the startup scan job is not registered in
+        # _pending, so during the initial scan the enabled Cancel button was a
+        # no-op. Cancel it too.
+        scan_job = getattr(self, "_scan_job", None)
+        if scan_job is not None:
+            try:
+                scan_job.cancel()
+            except Exception:
+                pass
         self.log_msg("INFO", "cancel requested (safe boundary, tmp cleaned)")
 
     # ================= selection & extract =================
@@ -2198,7 +2206,6 @@ class Main(QMainWindow):
         Whole-archive choices with exclusions stay compact in settings but are expanded
         only when the actual extraction/export job is collected.
         """
-        self._remember_checks()
         allowed = {e['path'] for e in (self.mods_files if self.mode == 'Mods' else self.archives)}
         full = []
         per = {}
@@ -2239,30 +2246,6 @@ class Main(QMainWindow):
             it = it.parent()
         e = it.data(0, Qt.UserRole) or {}
         return e.get("path")
-
-    def detail_extract(self):
-        it = self.tree.currentItem()
-        if it is None:
-            self.log_msg("WARNING", "Nothing selected.")
-            return
-        d = it.data(0, Qt.UserRole) or {}
-        if self.mode == "Game" and d.get("archive") and d.get("path"):
-            if d.get("is_dir"):
-                prefix = d["path"].rstrip("/") + "/"
-                paths = [n for n in self._all_names(d["archive"])
-                         if (TP.normalize_entry_path(n) or "").startswith(prefix)]
-                if paths:
-                    self._run_extract({d["archive"]: paths}, "Extract Selected Files")
-                else:
-                    self.log_msg("WARNING", "Folder has no indexed files.")
-            else:
-                self._run_extract({d["archive"]: [d["path"]]}, "Extract Selected Files")
-        else:
-            arch = self._current_item_archive()
-            if not arch:
-                self.log_msg("WARNING", "Nothing selected.")
-                return
-            self._run_extract({arch: None}, "Extract Archive")
 
     def run_extract_archive(self):
         full, per = self._collect()
@@ -2672,23 +2655,6 @@ class Main(QMainWindow):
                     mods.append(a)
         return inner_paks, whole, mods
 
-    def _cached_mod_container_has_pak(self, arch):
-        """Inspect already-cached TOC names only; never read an archive on checkbox events.
-
-        Return True/False when the cache knows the answer, or None while the TOC is
-        not indexed. Unknown means the export action may be attempted and will return
-        an explicit result after background validation.
-        """
-        entry = (self._mods_index or {}).get(arch)
-        if entry is None:
-            entry = self._tree_state.get(arch)
-        if entry is None:
-            return None
-        names = entry.get("names")
-        if names is None:
-            return None
-        return any(str(name).lower().endswith(".pak") for name in names)
-
     def _refresh_export_button(self):
         """Update the export affordance without materializing selected TOC paths.
 
@@ -2995,6 +2961,14 @@ class Main(QMainWindow):
         if self.job is not None:
             self.log_msg("WARNING", "Job already running.")
             return
+        if materials and lod_policy != "lod0":
+            # 2026-10-30 (review): the materials stage runs for LOD0 only; with
+            # any other LOD policy the request used to be silently ignored and
+            # produced neutral grey materials. Say so instead.
+            self.log_msg("WARNING", "Materials are applied to LOD0 exports only "
+                                    f"(requested lod_policy={lod_policy}); the GLBs "
+                                    "will keep neutral grey materials.")
+            materials = False
         if blender_path and blender_path != self.cfg.get("blender_path", ""):
             self.cfg["blender_path"] = blender_path
             S.save_settings(self.cfg)
@@ -3160,6 +3134,10 @@ class Main(QMainWindow):
             if explicit_paks is not None:
                 inners, f_paks, f_bytes = self._filter_stageable_paks(
                     arch, inners, explicit_paks, log=log, cancel=cancel)
+                # Keep the post-filter request set for the dependency pass below;
+                # otherwise a whole-archive selection can ask it to resolve PAKs
+                # which were intentionally prefiltered as non-exportable.
+                arch_inners[arch] = list(inners)
                 prefiltered_paks += f_paks
                 prefiltered_bytes += f_bytes
             lower = {n.lower(): n for n in all_names}
@@ -3253,6 +3231,7 @@ class Main(QMainWindow):
                         log("INFO", f"skeleton staged from {pathlib.Path(e['path']).name}: "
                                     f"{toc} (name-rule candidate for the selection)")
                 break
+
         if cancelled():
             shutil.rmtree(job_tmp, ignore_errors=True)
             return {"ok": 0, "skipped": 0, "errors": errors + ["cancelled"], "bytes": 0,
@@ -3264,6 +3243,21 @@ class Main(QMainWindow):
             log("INFO", "Parsing PAK (capability)")
         caps = {n: CAPS.probe(stage / n) for n in staged_names}
 
+        # Resolve dependencies only after every selected archive has been staged
+        # and capability probing has measured mesh bone-count requirements. This
+        # avoids decoding each large mesh PAK twice in Game mode.
+        if mode == "Game":
+            self._resolve_game_skeleton_dependencies(
+                arch_inners, stage, used_names, staged_map,
+                per_archive, staged_names, log, capabilities=caps)
+        elif mode == "Mods":
+            self._resolve_loose_mod_skeleton_dependencies(
+                arch_inners, stage, used_names, staged_map,
+                per_archive, staged_names, log, capabilities=caps)
+        for name in staged_names:
+            if name not in caps:
+                caps[name] = CAPS.probe(stage / name)
+
         # ---- stage 4: Exporting GLB ----
         if log:
             log("INFO", "Exporting GLB")
@@ -3273,11 +3267,16 @@ class Main(QMainWindow):
                 import character_variants as CV
                 applied = CV.variant_by_id(self._variant_applied or "")
                 preferred_assembly = applied.assembly if applied is not None else None
+                preferred_skeleton = next((p.path.rsplit("/", 1)[-1]
+                                           for p in (applied.paks if applied else ())
+                                           if p.role == "skeleton"), None)
             except Exception:
                 preferred_assembly = None
+                preferred_skeleton = None
             exp = GX.export_paks_to_glb(
                 stage, glb_out, selected_pak_names=staged_names, lod_policy=lod_policy,
                 preferred_assembly=preferred_assembly,
+                preferred_skeleton=preferred_skeleton,
                 progress=lambda d, t, n: progress(50 + int(30 * d / max(t, 1)), 100, n) if progress else None,
                 cancel=cancel)
         except Exception as ex:
@@ -4314,7 +4313,8 @@ class Main(QMainWindow):
                                  "sha256": _hl.sha256(data).hexdigest(), "size": len(data)})
             idx += 1
         evidence = self._resolve_mod_skeletons(arch, list(inners), staged_here, all_names,
-                                               stage, used_names, staged_map, info, log)
+                                               stage, used_names, staged_map, info, log,
+                                               per_archive=per_archive)
         info["skeleton_evidence"].extend(evidence)
         # Bone-verified game skeletons join the converter selection so their
         # skeleton GLB is produced and capability-checked like any staged PAK.
@@ -4324,135 +4324,371 @@ class Main(QMainWindow):
                     staged_names.append(s)
         return idx
 
-    def _resolve_mod_skeletons(self, mod_arch, requested, staged_here, mod_names,
-                               stage, used_names, staged_map, arch_info, log):
-        """Stage bone-count-verified skeletons from indexed game archives.
+    def _resolve_loose_mod_skeleton_dependencies(self, arch_inners, stage, used_names,
+                                                 staged_map, per_archive, staged_names, log,
+                                                 capabilities=None):
+        """Resolve game-rig dependencies for loose mod PAKs too.
 
-        Same-archive skeletons (already staged) win. Otherwise the indexed game
-        catalog is searched for the character-family skeleton; a candidate is
-        staged only after its bone count matches the mesh requirement. Returns
-        evidence rows for the export manifest. Mesh layouts the converter
-        cannot decode stay Unsupported; missing skeletons stay Needs skeleton.
-        Nothing is ever bound on name alone and no weights are invented.
+        Loose PAK staging used to stop after checking only ``<part>-skel`` and
+        ``<family>-skel`` beside the file. A renamed community mod such as
+        ``ellie821-intergalactic-jacket.pak`` therefore failed unless the user
+        manually copied ``ellie-skel.pak`` beside it, even though the correct
+        game rig was already indexed. This follows the same guarded game-rig
+        resolver used for mod PSARCs; it never fabricates skeleton data.
+        """
+        requested = list((arch_inners or {}).get(None) or [])
+        if not requested:
+            return
+        info = per_archive.setdefault(
+            "Mods:loose", {"tocs": [], "kind": "Mods-LOOSE", "skeleton_evidence": []})
+        info.setdefault("skeleton_evidence", [])
+        staged_here = {inner: staged for (arch, inner), staged in (staged_map or {}).items()
+                       if arch is None}
+        evidence = self._resolve_mod_skeletons(
+            None, requested, staged_here, list(staged_here.keys()),
+            stage, used_names, staged_map, info, log, capabilities=capabilities,
+            per_archive=per_archive)
+        info["skeleton_evidence"].extend(evidence)
+        for row in evidence:
+            for name in row.get("staged_skeletons", []) or []:
+                if name not in staged_names:
+                    staged_names.append(name)
+
+    def _resolve_game_skeleton_dependencies(self, arch_inners, stage, used_names,
+                                            staged_map, per_archive, staged_names, log,
+                                            capabilities=None):
+        """Add a bone-count-verified fallback when a Game look picked the wrong rig.
+
+        The in-game look table is usually authoritative, but this repro contains
+        a real exception: ``militia-male-1hmelee-holster`` requires 857 bones while
+        the look's ``base-male-crowd-skel`` has 261. The old Game path staged only
+        name-rule skeletons and then abandoned the mesh. Run dependency resolution
+        after ordinary staging so an incompatible named candidate cannot block a
+        compatible indexed candidate from another game archive.
+        """
+        for arch, requested in (arch_inners or {}).items():
+            if arch is None or self._is_mods_arch(arch):
+                continue
+            names = list(((self._index_cache or {}).get(arch) or {}).get("names") or [])
+            if not names:
+                continue
+            staged_here = {inner: staged for (source_arch, inner), staged
+                           in (staged_map or {}).items()
+                           if str(source_arch).casefold() == str(arch).casefold()}
+            info = per_archive.setdefault(arch, {"tocs": [], "kind": "Game"})
+            info.setdefault("skeleton_evidence", [])
+            evidence = self._resolve_mod_skeletons(
+                arch, list(requested), staged_here, names,
+                stage, used_names, staged_map, info, log, capabilities=capabilities,
+                per_archive=per_archive)
+            info["skeleton_evidence"].extend(evidence)
+            for row in evidence:
+                for name in row.get("staged_skeletons", []) or []:
+                    if name not in staged_names:
+                        staged_names.append(name)
+
+    def _cached_stage_skeleton_bone_count(self, path):
+        """Cache skeleton counts per file identity during one or more export jobs."""
+        p = pathlib.Path(path)
+        try:
+            stat = p.stat()
+            key = (str(p.resolve()), int(stat.st_size), int(stat.st_mtime_ns))
+        except OSError:
+            return 0
+        cache = getattr(self, "_stage_skeleton_bone_cache", None)
+        if cache is None:
+            cache = self._stage_skeleton_bone_cache = {}
+        if key not in cache:
+            cache[key] = self._skeleton_bone_count(p)
+        return cache[key]
+
+    def _resolve_mod_skeletons(self, mod_arch, requested, staged_here, mod_names,
+                               stage, used_names, staged_map, arch_info, log,
+                               capabilities=None, per_archive=None):
+        """Resolve missing/incompatible skeleton dependencies for staged PAKs.
+
+        Resolution order is: explicitly staged part/family candidate; indexed
+        name-compatible game rig; a same-base non-crowd sibling for an
+        incompatible ``*-crowd-skel``; then count-only candidates. Count-only
+        search stages every candidate for a required count so glb_export can
+        group identical rigs and reject genuinely ambiguous ones rather than
+        guessing. Bone-count equality alone is not proof of rig semantics.
         """
         evidence = []
+        if per_archive is None:
+            per_archive = {}
+        # Only exclude the selected archive when it is a MOD container. In Game
+        # mode the selected PSARC is still a legitimate source for a compatible
+        # skeleton. Excluding it caused fallback to miss candidates that lived
+        # beside the mesh but had not been staged by a filename rule.
+        is_mod_source = bool(mod_arch and self._is_mods_arch(mod_arch))
+        excluded = [mod_arch] if is_mod_source else []
         for inner in requested:
             base = str(inner).replace("\\", "/").rsplit("/", 1)[-1]
             if not base.lower().endswith(".pak") or base.lower().endswith("-skel.pak"):
-                continue  # not a mesh, or a skeleton itself (needs no skeleton)
+                continue
+            # For a Game selection, the same path in the selected archive is
+            # the source asset, not a vanilla replacement target. Still allow
+            # skeleton searches against that archive below.
+            target_excluded = ([mod_arch] if mod_arch and not is_mod_source else excluded)
             replacement_targets = SC.find_replacement_targets(
-                inner, self._index_cache or {}, exclude_arches=[mod_arch])
+                inner, self._index_cache or {}, exclude_arches=target_excluded)
             preferred_arches = [archive for archive, _toc in replacement_targets]
             if log and replacement_targets:
                 target_labels = [f"{pathlib.Path(a).name} :: {toc}" for a, toc in replacement_targets]
                 log("INFO", f"vanilla same-path replacement candidate(s) for {base}: "
                             + "; ".join(target_labels[:5]))
-            same = [h for h in SC.find_skeleton_candidates(inner, mod_names or [])
-                    if h in staged_here]
-            if same:
-                evidence.append({"for": inner, "staged_skeletons": [staged_here[same[0]]],
-                                 "source": "same mod PSARC",
-                                 "replacement_targets": [{"archive": a, "toc": t} for a, t in replacement_targets],
-                                 "reason": "same-archive skeleton candidate; converter must verify compatibility. "
-                                           "Exact vanilla path matches identify likely replacement targets only."})
-                continue
-            staged_name = staged_here.get(inner)
-            req = self._mesh_bone_counts(stage / staged_name) if staged_name else None
+            staged_name = (staged_here or {}).get(inner)
+            cap = (capabilities or {}).get(staged_name) if staged_name else None
+            if cap is not None:
+                if cap.get("supported") and cap.get("has_geometry"):
+                    req = cap.get("bone_counts", [])
+                elif cap.get("supported") and not cap.get("has_geometry"):
+                    req = []
+                else:
+                    req = None
+            else:
+                req = self._mesh_bone_counts(stage / staged_name) if staged_name else None
             if req is None:
                 evidence.append({"for": inner, "staged_skeletons": [], "source": "none",
                                  "replacement_targets": [{"archive": a, "toc": t} for a, t in replacement_targets],
-                                 "reason": "mesh layout unsupported (see converter status); "
-                                           "no skeleton resolution attempted. A vanilla path match does not decode the mesh."})
+                                 "reason": "mesh layout unsupported or mesh PAK not staged; "
+                                           "no skeleton resolution attempted. A vanilla path match "
+                                           "does not decode the mesh."})
                 continue
+            req = sorted({int(n) for n in req if int(n) > 0})
             if not req:
                 evidence.append({"for": inner, "staged_skeletons": [], "source": "none",
                                  "replacement_targets": [{"archive": a, "toc": t} for a, t in replacement_targets],
-                                 "reason": "mesh needs no external skeleton (static/unweighted or no skin dependency detected). "
-                                           "Exact vanilla path matches are recorded as likely replacement targets only."})
+                                 "mesh_bone_counts": [],
+                                 "reason": "mesh needs no external skeleton (static/unweighted or "
+                                           "no skin dependency detected). Exact vanilla path matches "
+                                           "are recorded as likely replacement targets only."})
                 continue
-            hits = SC.find_game_skeleton_hits(inner, self._index_cache or {},
-                                              exclude_arches=[mod_arch],
-                                              preferred_arches=preferred_arches)
+
+            # Prefer explicit part/family-name candidates even when an unrelated
+            # skeleton already in the stage happens to have the same joint count.
+            # Count equality alone must never mask a stronger rig association.
+            import re as _re
+            staged_skeletons = []
+            for candidate in sorted(stage.glob("*.pak"), key=lambda x: x.name.casefold()):
+                stem = candidate.stem.casefold()
+                if not (stem.endswith("-skel") or _re.search(r"-skel--\d+$", stem)):
+                    continue
+                bones = self._cached_stage_skeleton_bone_count(candidate)
+                if bones:
+                    staged_skeletons.append((candidate.name, bones))
+
+            required_counts = set(req)
+            staged_rows = []
+            resolved_name_counts = set()
+            seen_candidates = set()
+
+            # First honor exact part/family skeletons already staged from the
+            # selected archive or loose sibling files. This keeps a user's local
+            # paired skeleton authoritative rather than replacing it with an
+            # arbitrary same-count game rig.
+            for candidate_name in SC.find_skeleton_candidates(inner, mod_names or []):
+                staged_name = (staged_here or {}).get(candidate_name)
+                if not staged_name:
+                    continue
+                staged_file = stage / staged_name
+                bones = self._cached_stage_skeleton_bone_count(staged_file) if staged_file.is_file() else 0
+                if bones in required_counts and bones not in resolved_name_counts:
+                    resolved_name_counts.add(bones)
+                    staged_rows.append((candidate_name, staged_name, bones,
+                                        str(mod_arch or "loose input"), "named candidate already staged"))
+                elif bones and bones not in required_counts and log:
+                    log("WARNING", f"named skeleton {candidate_name} has {bones} bones; "
+                                   f"{base} needs {req} — searching indexed game skeletons")
+
+            # Search indexed game archives for remaining name-compatible rigs.
+            # The source-game archive is intentionally included in Game mode;
+            # only the mod container itself is excluded in Mods mode.
+            hits = SC.find_game_skeleton_hits(
+                inner, self._index_cache or {}, exclude_arches=excluded,
+                preferred_arches=preferred_arches)
             if log:
                 log("INFO", f"skeleton search for {base}: mesh needs bones {req}; "
                             f"{len(hits)} name-compatible game candidate(s); "
                             f"{len(replacement_targets)} exact-path vanilla counterpart(s)")
-            staged_ok, tried = None, 0
             for garch, gtoc in hits:
-                tried += 1
+                key = (str(garch).casefold(), str(gtoc).casefold())
+                seen_candidates.add(key)
                 bones = self._probe_game_skeleton_bones(garch, gtoc, stage, log)
-                if bones is None:
-                    continue  # unreadable candidate: already logged, try next
-                if bones in req:
-                    extra = self._stage_verified_skeleton(garch, gtoc, stage, used_names,
-                                                          staged_map, arch_info, log)
-                    if extra:
-                        staged_ok = (gtoc, extra, bones, garch)
-                        break
-                    if log:
-                        log("WARNING", f"skeleton {gtoc} from {pathlib.Path(garch).name}: "
-                                       "compatible but staging failed")
+                if bones not in required_counts:
+                    if bones is not None and log:
+                        log("INFO", f"skeleton {gtoc} from {pathlib.Path(garch).name} has {bones} bones; "
+                                    f"mesh needs {req}")
+                    continue
+                # The first correctly named candidate for a bone count wins by
+                # name specificity / replacement-archive ranking. More general
+                # count-only candidates are considered only for unresolved rigs.
+                if bones in resolved_name_counts:
+                    continue
+                target_info = (arch_info if is_mod_source else
+                               per_archive.setdefault(garch, {"tocs": [], "kind": "Game"}))
+                extra = self._stage_verified_skeleton(
+                    garch, gtoc, stage, used_names, staged_map, target_info, log)
+                if extra:
+                    staged_rows.append((gtoc, extra, bones, garch, "name-matched game skeleton"))
+                    resolved_name_counts.add(int(bones))
                 elif log:
-                    log("WARNING", f"skeleton {gtoc} from {pathlib.Path(garch).name} "
-                                   f"has {bones} bones; mesh needs {req} — not staged")
-            if staged_ok is None:
-                # 2026-10-27 bone-count fallback: a mod's "player" parts are
-                # skinned to the *player* rig, whose name has nothing to do with
-                # the character (dina-player-head.pak needs 1074 bones =
-                # ellie-skel.pak). The name rule cannot find it, so every
-                # indexed game skeleton is probed and only an exact bone-count
-                # match is staged. The converter verifies the count again.
-                for garch, gtoc in self._game_skeleton_fallback(inner, preferred_arches,
-                                                                exclude_arches=[mod_arch]):
-                    tried += 1
-                    bones = self._probe_game_skeleton_bones(garch, gtoc, stage, log)
-                    if bones in req:
-                        extra = self._stage_verified_skeleton(garch, gtoc, stage, used_names,
-                                                              staged_map, arch_info, log)
+                    log("WARNING", f"skeleton {gtoc} from {pathlib.Path(garch).name}: "
+                                   "compatible but staging failed")
+
+            # If a preset staged an incompatible crowd rig, first try the
+            # same-base non-crowd rig (e.g. base-male-crowd-skel ->
+            # base-male-skel). This is a stronger relation than a global
+            # bone-count guess and fixes the measured Slaver repro (261 vs 857).
+            crowd_sibling_basenames = []
+            for staged_name, staged_bones in staged_skeletons:
+                if staged_bones in required_counts:
+                    continue
+                stem = pathlib.Path(staged_name).stem.casefold()
+                stem = _re.sub(r"--\d+$", "", stem)
+                suffix = "-crowd-skel"
+                if stem.endswith(suffix):
+                    sibling = stem[:-len(suffix)] + "-skel.pak"
+                    if sibling not in crowd_sibling_basenames:
+                        crowd_sibling_basenames.append(sibling)
+            if crowd_sibling_basenames:
+                preferred_rank = {str(a).casefold(): i
+                                  for i, a in enumerate(preferred_arches or [])}
+                excluded_lower = {str(a).casefold() for a in excluded}
+                for sibling in crowd_sibling_basenames:
+                    if required_counts <= resolved_name_counts:
+                        break
+                    candidates = []
+                    for garch, index_entry in (self._index_cache or {}).items():
+                        if str(garch).casefold() in excluded_lower:
+                            continue
+                        for gtoc in (index_entry or {}).get("names", []) or []:
+                            toc_base = str(gtoc).replace("\\", "/").rsplit("/", 1)[-1].casefold()
+                            if toc_base == sibling.casefold():
+                                candidates.append((preferred_rank.get(str(garch).casefold(),
+                                                                      len(preferred_rank) + 1),
+                                                   str(garch).casefold(), str(gtoc).casefold(),
+                                                   str(garch), str(gtoc)))
+                    candidates.sort(key=lambda row: row[:3])
+                    matching = []
+                    for _rank, _a, _t, garch, gtoc in candidates:
+                        key = (str(garch).casefold(), str(gtoc).casefold())
+                        seen_candidates.add(key)
+                        bones = self._probe_game_skeleton_bones(garch, gtoc, stage, log)
+                        if bones in (required_counts - resolved_name_counts):
+                            matching.append((garch, gtoc, int(bones)))
+                    if not matching:
+                        continue
+                    # Pick the first matching count for this exact sibling name,
+                    # but stage all indexed copies of that same candidate/count
+                    # so genuinely different duplicate rigs remain detectable.
+                    sibling_count = matching[0][2]
+                    for garch, gtoc, bones in matching:
+                        if bones != sibling_count:
+                            continue
+                        target_info = (arch_info if is_mod_source else
+                                       per_archive.setdefault(garch, {"tocs": [], "kind": "Game"}))
+                        extra = self._stage_verified_skeleton(
+                            garch, gtoc, stage, used_names, staged_map, target_info, log)
                         if extra:
-                            staged_ok = (gtoc, extra, bones, garch)
-                            if log:
-                                log("INFO", f"skeleton by bone count only: {gtoc} "
-                                            f"({bones} bones) for {base}")
-                            break
-            if staged_ok:
-                gtoc, extra, bones, garch = staged_ok
-                same_archive_as_vanilla_target = any(
-                    _a.casefold() == garch.casefold() for _a, _t in replacement_targets)
-                if same_archive_as_vanilla_target:
-                    reason = (f"candidate prioritized from an archive containing the exact vanilla mesh path; "
-                              f"bone count verified ({bones}). This is not proof of identical rig semantics.")
-                elif replacement_targets:
-                    reason = (f"character-family/name candidate; bone count verified ({bones}); "
-                              f"exact vanilla counterpart path found in another indexed archive. "
-                              "Bone-count equality alone does not prove identical rig semantics.")
-                else:
-                    reason = (f"character-family/name candidate; bone count verified ({bones}); "
-                              "no exact vanilla counterpart path was found. Bone-count equality alone "
-                              "does not prove identical rig semantics.")
-                evidence.append({"for": inner, "staged_skeletons": [extra],
-                                 "source": f"game archive {garch} :: {gtoc}",
-                                 "replacement_targets": [{"archive": a, "toc": t} for a, t in replacement_targets],
-                                 "mesh_bone_counts": req, "skeleton_bones": bones,
+                            staged_rows.append((gtoc, extra, bones, garch,
+                                                "crowd/base sibling candidate"))
+                            resolved_name_counts.add(bones)
+
+            # Name-less fallback is deliberately conservative. If multiple game
+            # rigs have the same count, stage all of them so glb_export can group
+            # identical rigs and report ambiguity between genuinely different
+            # rigs. Do not silently bind to whichever archive happens to sort first.
+            fallback_need_counts = required_counts - resolved_name_counts
+            fallback_all_counts = set(fallback_need_counts)
+            if fallback_need_counts:
+                for garch, gtoc in self._game_skeleton_fallback(
+                        inner, preferred_arches, exclude_arches=excluded):
+                    key = (str(garch).casefold(), str(gtoc).casefold())
+                    if key in seen_candidates:
+                        continue
+                    seen_candidates.add(key)
+                    bones = self._probe_game_skeleton_bones(garch, gtoc, stage, log)
+                    if bones not in fallback_all_counts:
+                        continue
+                    target_info = (arch_info if is_mod_source else
+                                   per_archive.setdefault(garch, {"tocs": [], "kind": "Game"}))
+                    extra = self._stage_verified_skeleton(
+                        garch, gtoc, stage, used_names, staged_map, target_info, log)
+                    if extra:
+                        staged_rows.append((gtoc, extra, bones, garch, "bone-count-only candidate"))
+                        fallback_need_counts.discard(int(bones))
+
+            # A same-count skeleton already staged without any indexed identity is
+            # retained as a candidate, but does not suppress archive-wide checks.
+            # The converter independently verifies joint count and rejects
+            # ambiguity before writing any skinned mesh.
+            staged_row_names = {row[1].casefold() for row in staged_rows}
+            named_or_fallback_counts = {int(row[2]) for row in staged_rows}
+            for staged_name, bones in staged_skeletons:
+                if bones in required_counts and staged_name.casefold() not in staged_row_names:
+                    # Only report these in evidence when no index candidate was
+                    # available for that count; otherwise the broader set below
+                    # is the authoritative ambiguity check.
+                    if bones not in named_or_fallback_counts:
+                        staged_rows.append((staged_name, staged_name, bones,
+                                            "already staged", "pre-staged count candidate"))
+                        named_or_fallback_counts.add(bones)
+
+            missing_counts = sorted(required_counts - named_or_fallback_counts)
+            if staged_rows:
+                staged_names_out = list(dict.fromkeys(row[1] for row in staged_rows))
+                unresolved = list(missing_counts)
+                sources = "; ".join(
+                    f"{pathlib.Path(str(garch)).name} :: {gtoc} ({bones} bones; {kind})"
+                    for gtoc, _extra, bones, garch, kind in staged_rows)
+                reason = (f"staged skeleton candidate(s) after exact bone-count verification: {sources}. "
+                          "Name-based candidates are preferred; count-only candidates are kept together "
+                          "so the converter can reject genuinely ambiguous rigs.")
+                if unresolved:
+                    reason += f" Unresolved bone-count requirement(s): {unresolved}."
+                # 2026-10-30 (review of the fallback patch): keep the archive/TOC
+                # provenance in `source` and keep `skeleton_bones` an int for a
+                # single resolved count. The patch replaced both, which broke
+                # tests/test_mods_psarc.py and removed the "where did this rig
+                # come from" answer from export_manifest.json. The full list is
+                # still reported as `skeleton_bone_counts`.
+                counts = sorted({int(r[2]) for r in staged_rows})
+                provenance = []
+                for gtoc, _extra, bones, garch, kind in staged_rows:
+                    origin = pathlib.Path(str(garch)).name if garch else "already staged"
+                    provenance.append(f"{origin} :: {gtoc}")
+                kind_label = ("name-based skeleton resolution" if any(
+                    r[4] in ("named candidate already staged", "name-matched game skeleton")
+                    for r in staged_rows) else "bone-count fallback")
+                evidence.append({"for": inner, "staged_skeletons": staged_names_out,
+                                 "source": f"{kind_label}: " + "; ".join(dict.fromkeys(provenance)),
+                                 "replacement_targets":
+                                 [{"archive": a, "toc": t} for a, t in replacement_targets],
+                                 "mesh_bone_counts": req,
+                                 "skeleton_bones": counts[0] if len(counts) == 1 else None,
+                                 "skeleton_bone_counts": counts,
+                                 "unresolved_bone_counts": unresolved,
                                  "reason": reason})
             else:
                 evidence.append({"for": inner, "staged_skeletons": [], "source": "none",
                                  "replacement_targets": [{"archive": a, "toc": t} for a, t in replacement_targets],
                                  "mesh_bone_counts": req,
                                  "reason": "no compatible skeleton in indexed game archives; "
-                                           "export reports Needs skeleton. Exact vanilla path matches, if any, "
-                                           "are recorded as replacement candidates, not proven rig bindings."})
+                                           "export reports Needs skeleton. Exact vanilla path matches, "
+                                           "if any, are recorded as likely replacement targets only."})
                 if log:
                     log("WARNING", f"no compatible skeleton for {base} "
-                                   f"(mesh needs {req}; tried {tried} candidate(s))")
+                                   f"(mesh needs {req}; tried indexed game skeleton candidates)")
         return evidence
 
     def _game_skeleton_fallback(self, inner, preferred_arches, exclude_arches=()):
         """Every indexed game ``*-skel.pak`` as (archive, toc), best first.
 
-        Used only when the name-based search finds nothing. The caller still
-        verifies the bone count; this function makes no claim about rig
-        identity, it only supplies candidates.
+        Used for bone counts still unresolved after name-based candidates. The
+        caller verifies joint counts and preserves all same-count candidates so
+        the GLB resolver can detect ambiguity instead of guessing a rig.
         """
         excluded = {str(a).casefold() for a in (exclude_arches or [])}
         preferred = {str(a).casefold(): i for i, a in enumerate(preferred_arches or [])}
@@ -4645,6 +4881,8 @@ class Main(QMainWindow):
                 row["mesh_bone_counts"] = ev["mesh_bone_counts"]
             if ev.get("skeleton_bones") is not None:
                 row["skeleton_bones"] = ev["skeleton_bones"]
+            if ev.get("skeleton_bone_counts") is not None:
+                row["skeleton_bone_counts"] = ev["skeleton_bone_counts"]
             if ev.get("replacement_targets") is not None:
                 row["replacement_targets"] = ev["replacement_targets"]
             out.append(row)
@@ -4690,6 +4928,14 @@ class Main(QMainWindow):
         if not paths:
             self.log_msg('WARNING','Nothing selected.'); return
         from mods_copy import copy_files
+        # 2026-10-30 (review): this job used to run with no progress bar and no
+        # visible Cancel — a slow copy looked like a frozen window. Give it the
+        # same busy surface as extraction.
+        self.btn_cancel.setEnabled(True)
+        self.progress.setVisible(True)
+        self.lbl_progress_status.setVisible(True)
+        self.lbl_progress_status.setText(f"Copying {len(paths)} file(s)…")
+        self.progress.setRange(0, 0)
         job=Job(copy_files, paths, self.paths['mods_source'], self.paths['output_mods']/'manual--copy'/'raw')
         self.job=job; self._register_job(job,'extract',''); self._set_actions_loading(True); job.start()
 
@@ -4701,10 +4947,8 @@ class Main(QMainWindow):
         if self.mode == "Game" and item.parent() is None and d.get("bytes") is not None:
             try:
                 key = d["path"]
-                s = self._toc_cache.get(key)
-                if s is None:
-                    cached = self._index_cache.get(key, {})
-                    s = {'entries': len(cached.get('names', [])), 'psarc_blocks': 'not read'}
+                cached = self._index_cache.get(key, {})
+                s = {'entries': len(cached.get('names', [])), 'psarc_blocks': 'not read'}
                 st = ES.status_for(self._extract_cache, key, d["bytes"], d["mtime"])
                 self.details.setText(f"Path: {key}\nSize: {d['bytes']} B\n"
                                      f"TOC: entries={s['entries']} blocks={s['psarc_blocks']}\n"
@@ -4880,7 +5124,6 @@ class Main(QMainWindow):
 
     def _clear_indexes(self) -> dict:
         rep = CO.remove_children_only(self.paths["cache"], S.data_dir(), "Cache")
-        self._toc_cache.clear()
         self._index_cache = {}
         self._mods_index = {}
         self._tree_state.clear()
@@ -4893,7 +5136,6 @@ class Main(QMainWindow):
         rep_t = CO.remove_children_only(self.paths["temp"], S.data_dir(), "Temp")
         rep_c = CO.remove_children_only(self.paths["cache"], S.data_dir(), "Cache")
         S.ensure_dirs()
-        self._toc_cache.clear()
         self._index_cache = {}
         self._mods_index = {}
         self._tree_state.clear()
@@ -4952,7 +5194,6 @@ class Main(QMainWindow):
             self._expanded_paths = set()
 
     def _save_state(self):
-        self._remember_checks()
         self.cfg['texture_browser'] = self.texture_browser.state()
         self.cfg['workspace'] = 'textures' if self.workspace.currentIndex() == 1 else 'assets'
         self.cfg["mode"] = self.mode

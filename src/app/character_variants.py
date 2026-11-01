@@ -16,9 +16,10 @@ and common.psarc, read-only):
   ``<family>-skel.pak``) with exact bone-count match;
 - cloth-simulation PAKs whose skeleton cannot be paired by those rules
   (e.g. ellie-farm-hair-cloth.pak, 220 bones, no matching skel PAK name)
-  are deliberately NOT part of any variant and are listed in EXCLUDED_PAKS.
+  are deliberately NOT part of any variant.
 """
 from dataclasses import dataclass, field
+import pathlib
 
 # PSARC file names that host the catalog PAKs. The UI matches these against
 # the archive paths it discovered in the game root.
@@ -430,32 +431,6 @@ VARIANTS = (
     ),
 )
 
-# PAKs inspected and deliberately not attached to any variant (honest list;
-# reasons recorded for the report). They remain individually exportable.
-EXCLUDED_PAKS = {
-    "actor97/ellie-farm-hair-cloth.pak":
-        "220-bone cloth rig has no name-matching skeleton PAK in either archive",
-    "actor97/ellie-farm-outro-hair-cloth.pak":
-        "same unpaired 220-bone cloth rig as the farm hair",
-    "actor97/ellie-14-hero-model-viewer-body.pak":
-        "model-viewer showcase pose, not the gameplay outfit",
-    "actor97/ellie-14-hospital-body-pose1.pak":
-        "static hospital scene pose",
-    "actor97/ellie-beach-fight-head.pak":
-        "scene-specific FMA head; the beach-fight body set is not present in "
-        "sp-common/common",
-    "actor97/ellie-astro-body.pak / actor97/ellie-astro-helmet.pak / actor97/ellie-astro-visor.pak":
-        "helmeted astro suit kept out of the catalog: the no-helmet body "
-        "already contains the complete suit; helmet parts verified separately",
-    "actor97/ellie-hair-marketing-cloth.pak / actor97/ellie-jacket-marketing-cloth.pak / "
-    "actor97/ellie-strand-hair-marketing-cloth.pak":
-        "marketing skeletons without geometry",
-    "actor97/ellie-seattle-hood-animprop.pak":
-        "animation prop skeleton, no renderable geometry",
-    "actor97/lev-quiver-arrow.pak":
-        "contains no GEOMETRY_1 items (2 submesh skips)",
-}
-
 
 def variants(only_verified=True):
     """Catalog entries; verified-only by default."""
@@ -472,6 +447,8 @@ def variants(only_verified=True):
 _BUILTIN_VARIANTS = VARIANTS
 GAME_CATALOG_SOURCE = ""      # human-readable provenance for the UI/log
 _GAME_CATALOG_LOADED = False
+_KIT_INDEX = None             # part name -> {"kit": ..., "archive": ...}; loaded
+                              # once per process from Cache/kits_index.json
 
 _CHARACTERS = ("ellie", "abby", "dina", "joel", "lev", "tommy", "yara", "jesse",
                "manny", "mel", "bill", "marlene", "nora", "owen")
@@ -509,14 +486,19 @@ def _pretty_label(look, character):
 
 
 def _looks_from_bin_psarc(root, index):
-    """(looks, playable_order) read from the game, or (None, None)."""
-    import pathlib
+    """(looks, playable_order, source_label, LookDatabase) read from the game,
+    or (None, None, "", None) when bin.psarc is unavailable.
+
+    2026-10-30 (review): the unavailable path used to return 3 values while the
+    only caller unpacks 4 — the ValueError was silently swallowed by the
+    caller's `except Exception`, hiding this API mismatch.
+    """
     import look_database as LD
     root = pathlib.Path(root)
     candidates = [root / "build/pc/main/bin.psarc"] + sorted(root.glob("**/bin.psarc"))
     archive = next((p for p in candidates if p.is_file()), None)
     if archive is None:
-        return None, None, ""
+        return None, None, "", None
     from archive_io import Archive
     import json
     arc = Archive(archive)
@@ -553,13 +535,23 @@ def _looks_from_bin_psarc(root, index):
         arc.close()
 
 
-def load_from_game(root, index):
+def load_from_game(root, index, cache_dir=None):
     """Replace the preset catalog with the game's own look table.
 
     ``index`` maps an archive path to {"names": [...]}; it is used to find which
-    PSARC hosts each part PAK. Returns True when the catalog was replaced.
+    PSARC hosts each part PAK. ``cache_dir`` (optional) locates
+    ``kits_index.json`` (tools/build_kit_index.py) — the measured map of which
+    look parts live inside which kit PAK. Returns True when the catalog was
+    replaced.
     """
-    global VARIANTS, GAME_CATALOG_SOURCE, _GAME_CATALOG_LOADED
+    global VARIANTS, GAME_CATALOG_SOURCE, _GAME_CATALOG_LOADED, _KIT_INDEX
+    import json
+    if cache_dir is not None and _KIT_INDEX is None:
+        try:
+            _KIT_INDEX = json.loads((pathlib.Path(cache_dir) / "kits_index.json")
+                                    .read_text(encoding="utf-8"))
+        except Exception:
+            _KIT_INDEX = {}
     try:
         looks, playable, source, db = _looks_from_bin_psarc(root, index)
     except Exception:
@@ -574,7 +566,7 @@ def load_from_game(root, index):
     # so the export looked like "a set of some other variants". The main archives
     # win; level archives are the last resort.
     def _priority(arch):
-        name = __import__("pathlib").Path(arch).name.casefold()
+        name = pathlib.Path(arch).name.casefold()
         if name == "common.psarc":
             return 0
         if name == "sp-common.psarc":
@@ -612,9 +604,17 @@ def load_from_game(root, index):
             toc = f"actor97/{part}.pak"
             arch = owner.get(toc.casefold())
             if not arch:
+                # 2026-10-31 (militia-doctor solved): crowd parts ship as
+                # `<part>-crowd.pak` in world-* archives while the look names
+                # the gameplay part. The -crowd copy is the game's own data.
+                crowd = owner.get(f"actor97/{part}-crowd.pak".casefold())
+                if crowd:
+                    toc = f"actor97/{part}-crowd.pak"
+                    arch = crowd
+            if not arch:
                 missing.append(part)
                 continue
-            paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
+            paks.append(PakRef(archive=pathlib.Path(arch).name,
                                path=toc, role=_role_of(part)))
         # 2026-10-28 (user report, screenshot 74): "PAK skipped: ellie-16-head.pak
         # — no verified skeleton association". The look record names its meshes
@@ -643,67 +643,105 @@ def load_from_game(root, index):
             if not arch:
                 missing.append(name)
                 continue
-            paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
+            paks.append(PakRef(archive=pathlib.Path(arch).name,
                                path=toc, role=_role_of(name)))
             added_parts.append(name)
+        # 2026-10-31 (owner report: "Bloater — 01" exported only its chopped-arm
+        # gore props): NPC looks reference parts that live INSIDE a kit PAK
+        # (`bloater-01-kit.pak` holds bloater-01-torso/legs/head damage variants;
+        # 101 kits ship in the game index). Those intact parts have no separate
+        # PAKs, so exact-name resolution marked them missing and the preset
+        # silently reduced to the damage-swaps. When the look's own
+        # `<look>-kit.pak` is indexed, stage it — the game builds these
+        # characters from the kit. Per-part membership inside the kit is
+        # verified at export time (the converter reports the kit's submeshes).
+        kit_note = ""
+        if missing and _KIT_INDEX:
+            # 2026-10-31: the kit index (tools/build_kit_index.py) maps look
+            # part names to the kit PAK whose decoded submeshes carry them —
+            # measured evidence, not a name convention (bloater-01 case).
+            staged_kits = {}
+            still_missing = []
+            for part in missing:
+                ki = _KIT_INDEX.get(part)
+                ktoc = ki["kit"] if ki else f"actor97/{look}-kit.pak"
+                karch = owner.get(ktoc.casefold())
+                already = any(p.path.casefold() == ktoc.casefold() for p in paks)
+                if karch:
+                    if not already:
+                        paks.append(PakRef(archive=pathlib.Path(karch).name,
+                                           path=ktoc, role="kit"))
+                    staged_kits[ktoc] = staged_kits.get(ktoc, 0) + 1
+                else:
+                    still_missing.append(part)
+            missing = still_missing
+            if staged_kits:
+                kit_note = ("; kit(s) staged for look parts that live inside "
+                            "them: " + ", ".join(
+                                f"{k.rsplit('/', 1)[-1]} ({n} part(s))"
+                                for k, n in sorted(staged_kits.items())))
         skel = data.get("skeleton")
         if skel:
             toc = f"actor97/{skel}.pak"
             if not any(p.path.casefold() == toc.casefold() for p in paks):
                 arch = owner.get(toc.casefold())
                 if arch:
-                    paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
+                    paks.append(PakRef(archive=pathlib.Path(arch).name,
                                        path=toc, role="skeleton"))
                 else:
                     missing.append(skel)
-        # 2026-10-30 (owner decision): the look table keeps the main hair as a
-        # SEPARATE look. `ellie` lists only the two flyaway strands
-        # (`ellie-strand-hair-*`), so the export was bald while the old catalog
-        # had hair in the same scene. When a look has no solid hair part, append
-        # the character's `<character>-hair-cloth` look (its part plus its own
-        # 224-bone rig; the scene links that rig to the body).
-        part_names = [p.path.rsplit("/", 1)[-1][:-4] for p in paks]
-        solid_hair = [n for n in part_names
-                      if "hair" in n and "-strand-hair-" not in n
-                      and not n.endswith("-hair-cloth")]
-        if not solid_hair and not any(n.endswith("-hair-cloth") for n in part_names):
-            hair_look = looks.get(f"{character}-hair-cloth")
-            if hair_look:
-                for part in hair_look.get("parts") or []:
-                    toc = f"actor97/{part}.pak"
-                    if any(p.path.casefold() == toc.casefold() for p in paks):
-                        continue
-                    arch = owner.get(toc.casefold())
-                    if not arch:
-                        missing.append(part)
-                        continue
-                    paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
-                                       path=toc, role=_role_of(part)))
-                    added_parts.append(part)
-                hair_skel = hair_look.get("skeleton")
-                if hair_skel:
-                    toc = f"actor97/{hair_skel}.pak"
-                    if not any(p.path.casefold() == toc.casefold() for p in paks):
-                        arch = owner.get(toc.casefold())
-                        if arch:
-                            paks.append(PakRef(archive=__import__("pathlib").Path(arch).name,
-                                               path=toc, role="skeleton"))
-                        else:
-                            missing.append(hair_skel)
+        # 2026-10-31 (record structure decoded on shipped data): every look
+        # carries a cloth-attachment array (+168) — the game's own hair/cloth
+        # binding (ellie -> ellie-hair-cloth, ellie-strand-hair-cloth,
+        # ellie-jacket-cloth, ellie-backpack-zip-cloth). This replaces the
+        # hair-cloth heuristics entirely: parts AND their rigs come from the
+        # table itself, for every character and every age variant.
+        for cname in data.get("cloth") or []:
+            toc = f"actor97/{cname}.pak"
+            if any(p.path.casefold() == toc.casefold() for p in paks):
+                continue
+            arch = owner.get(toc.casefold())
+            if not arch:
+                missing.append(cname)
+                continue
+            paks.append(PakRef(archive=pathlib.Path(arch).name,
+                               path=toc, role=_role_of(cname)))
+            added_parts.append(cname)
+            cloth_look = looks.get(cname)
+            cskel = (cloth_look or {}).get("skeleton")
+            if cskel:
+                ctoc = f"actor97/{cskel}.pak"
+                if not any(p.path.casefold() == ctoc.casefold() for p in paks):
+                    carch = owner.get(ctoc.casefold())
+                    if carch:
+                        paks.append(PakRef(archive=pathlib.Path(carch).name,
+                                           path=ctoc, role="skeleton"))
+                    else:
+                        missing.append(cskel)
         material_overrides = []
+        override_problems = []
         for part in (alias or {}).get("parts", []):
             defaults = part.get("default_materials")
             skins = part.get("skin_materials")
             if not defaults or not skins:
                 continue
             if len(defaults) != len(skins):
-                raise ValueError(f"{look}: default/skin material count mismatch for {part['name']}")
+                # 2026-10-30 (review): one malformed alias part used to abort
+                # the whole game-catalog load via ValueError, silently falling
+                # back to the built-in preset list. Skip only this override;
+                # the look keeps its geometry and the part falls back to the
+                # normal material pipeline.
+                override_problems.append(
+                    f"{part['name']}: default/skin material count mismatch")
+                continue
             toc = f"actor97/{part['name']}.pak"
             arch = owner.get(toc.casefold())
             if not arch:
-                raise ValueError(f"{look}: material override source is not indexed: {toc}")
+                override_problems.append(
+                    f"{part['name']}: material override source is not indexed")
+                continue
             material_overrides.append(MaterialOverride(
-                archive=__import__("pathlib").Path(arch).name,
+                archive=pathlib.Path(arch).name,
                 path=toc,
                 defaults=tuple(defaults),
                 skins=tuple(skins),
@@ -720,13 +758,16 @@ def load_from_game(root, index):
             paks=tuple(paks),
             assembly=f"{stem}_LOD0",
             verified=True,
-            note=("game look '%s'%s%s; skeleton %s; %d part(s)%s"
+            note=("game look '%s'%s%s; skeleton %s; %d part(s)%s%s%s"
                   % (look, "" if look in set(playable) else " (NPC / story)",
                      (f" (from the game alias of '{alias_of}': {len(added_parts)} "
                       f"part(s) added, {len(material_overrides)} material override(s))")
                      if alias_of else "",
                      data["skeleton"], len(paks),
-                     "; not indexed: " + ", ".join(missing) if missing else "")),
+                     "; not indexed: " + ", ".join(missing) if missing else "",
+                     kit_note,
+                     "; override(s) skipped: " + "; ".join(override_problems)
+                     if override_problems else "")),
             material_overrides=tuple(material_overrides),
         ))
     if not built:
@@ -745,10 +786,6 @@ def catalog_source():
     if _GAME_CATALOG_LOADED:
         return GAME_CATALOG_SOURCE
     return "built-in catalog (hand-written, PAK-name based)"
-
-
-def game_catalog_loaded():
-    return _GAME_CATALOG_LOADED
 
 
 def variant_by_id(variant_id):

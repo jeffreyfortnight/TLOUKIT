@@ -13,6 +13,59 @@ from vendor import astra_convert as AC  # noqa: E402  (needs numpy; bundled)
 
 CONVERTER_REV = "astra_convert vendored 2026-10-10 (origin sha256 a84773…0192)"
 
+def _skeleton_at_tolerant(pak, item):
+    """IBM-priority re-parse of a skeleton the strict ASTRA check refused.
+
+    2026-10-31 (Rat King): composite rigs chain several bodies in one skeleton
+    and place their instance helpers with real SRT/IBM divergence — measured
+    0.2 on 11 of N joints, above the vendor's proven 2% envelope. The vendor
+    file stays byte-frozen; this re-parse keeps its structures identical but
+    keeps the IBMs (they are what the mesh skin binds against) and records the
+    mismatch instead of throwing the rig away. The vendor's own tolerance
+    mechanism (srt_mismatch, proven on Dina) is the same idea at 2%.
+    """
+    import numpy as np
+    o = item["offset"] + 48
+    n = pak.unpack("I", o + 20)[0]
+    x = pak.ptr(o + 32); names = pak.ptr(o + 56)
+    hdr = pak.unpack("4H10I", x + 16); assert hdr[0] == n
+    hp = x + hdr[-1]; hp += pak.unpack("I", hp + 20)[0]
+    parents = pak.array(hp, "<i4", n * 4, (n, 4))[:, 1]
+    ns = [pak.string(pak.ptr(names + 16 * i + 8)) for i in range(n)]
+    assert len(set(ns)) == n
+    ibm = np.tile(np.eye(4), (n, 1, 1))
+    ibm[:, :3, :] = pak.array(x + hdr[8], "<f4", n * 12, (n, 3, 4))
+    assert np.isfinite(ibm).all()
+    bind = np.linalg.inv(ibm)
+    local = bind.copy()
+    for i, parent in enumerate(parents):
+        assert -1 <= parent < n and parent != i
+        seen = {i}; j = int(parent)
+        while j >= 0:
+            assert j not in seen, ("cycle", i, j)
+            seen.add(j); j = int(parents[j])
+        if parent >= 0: local[i] = ibm[parent] @ bind[i]
+    srt = pak.array(x + hdr[6], "<f4", hdr[1] * 12, (hdr[1], 12))
+    primary_count = pak.unpack("I", o + 28)[0]
+    errs = []
+    for i, t in enumerate(srt[:primary_count]):
+        mat = np.eye(4)
+        mat[:3, :3] = AC.quat_matrix(t[4:8]) @ np.diag(t[:3]); mat[:3, 3] = t[8:11]
+        errs.append(float(np.max(np.abs(mat - local[i]))))
+    mismatch = [i for i, e in enumerate(errs) if e >= 1e-3]
+    sk = dict(name=pak.path.stem, names=ns, parents=parents, ibm=ibm, bind=bind,
+              local=local, source=pak.path.name,
+              primary_srt_error=max(errs, default=0),
+              srt_mismatch=[ns[i] for i in mismatch],
+              srt_mismatch_error=float(max((errs[i] for i in mismatch), default=0.0)),
+              determinant_range=[float(np.linalg.det(m[:3, :3])) for m in ibm],
+              raw_srt_count=int(hdr[1]),
+              tloukit_tolerant_parse={"mismatches": len(mismatch),
+                                      "max_error": max(errs, default=0.0),
+                                      "note": "IBM-priority composite rig"})
+    return sk
+
+
 def _pak_skeletons(staged: pathlib.Path, progress=None, cancel=None):
     """Parse JOINT_HIERARCHY of every staged PAK. Returns (skels, errors)."""
     skels, errors = {}, {}
@@ -20,7 +73,17 @@ def _pak_skeletons(staged: pathlib.Path, progress=None, cancel=None):
         if cancel and cancel():
             break
         try:
-            sk = AC.Pak(p).skeleton()
+            pak = AC.Pak(p)
+            try:
+                sk = pak.skeleton()
+            except AssertionError as ex:
+                if "SRT/inverse bind mismatch" in str(ex) and pak.items:
+                    # 2026-10-31 (Rat King): re-parse IBM-first, keep the
+                    # mismatch recorded on the skeleton dict (not an error —
+                    # the tolerant parse is the fix, not a defect).
+                    sk = _skeleton_at_tolerant(pak, pak.items[0])
+                else:
+                    raise
         except Exception as ex:
             errors[p.name] = f"skeleton parse failed: {type(ex).__name__}: {ex}"
             continue
@@ -52,6 +115,30 @@ def _rig_signature(skel):
     return h.hexdigest()
 
 
+def _rig_structural_signature(skel):
+    """Hierarchy + inverse binds WITHOUT bone names.
+
+    Game rigs ship under different names with the same structure (dina-player-
+    skel vs ellie-skel name the same joint order differently), while a skinned
+    mesh references joints by INDEX — names are irrelevant to binding. Two
+    skeletons with the same structural signature therefore bind identically;
+    this is measured evidence, not a guess.
+    """
+    import hashlib
+    h = hashlib.sha256()
+    parents = skel.get("parents")
+    if parents is not None:
+        h.update(bytes(",".join(str(int(p)) for p in parents), "ascii"))
+    ibm = skel.get("ibm")
+    if ibm is not None:
+        try:
+            h.update(ibm.astype("<f4").tobytes())
+        except Exception:
+            h.update(repr(ibm).encode("utf-8", "replace"))
+    h.update(str(len(skel.get("names") or [])).encode("ascii"))
+    return h.hexdigest()
+
+
 def _group_identical_rigs(names, skels):
     """[[names sharing one signature], ...] preserving input order."""
     groups, order = {}, []
@@ -69,12 +156,16 @@ def _preferred_rig_name(names):
     return sorted(names, key=lambda n: (len(n), n.casefold()))[0]
 
 
-def _resolve_skeleton(pak_name, bone_count, skels):
+def _resolve_skeleton(pak_name, bone_count, skels, preferred_skeleton=None,
+                      mesh_max_joint=None):
     """Resolve only explicit, name-related skeleton candidates with matching bone count.
 
-    Order: embedded -> part-specific `<part>-skel.pak` -> sub-family
+    Order: embedded -> **the skeleton the game's look record names for this
+    character** (preferred_skeleton; the strongest evidence — the game's own
+    pairing) -> part-specific `<part>-skel.pak` -> sub-family
     `<family>-<sub>-skel.pak` -> shared character-family `<family>-skel.pak`
-    (e.g. ellie-body.pak -> ellie-skel.pak) -> proven legacy Joel fallback.
+    (e.g. ellie-body.pak -> ellie-skel.pak) -> proven legacy Joel fallback ->
+    bone-count match with structural-identity proof.
     Candidate existence alone is not enough; bone count must match.
     2026-10-24 agent3: the sub-family rule covers separate character rigs such
     as ellie-14-skel.pak (833 bones), whose meshes must never pair with the
@@ -83,6 +174,33 @@ def _resolve_skeleton(pak_name, bone_count, skels):
     if pak_name in skels:
         return pak_name, "skeleton inside the same PAK"
     required = int(bone_count)
+    # 2026-10-31 (audit: 452 presets died in count-only ambiguity): the game's
+    # own look record names the rig for this character. That pairing outranks
+    # every name heuristic — it is data, not inference.
+    if preferred_skeleton and preferred_skeleton in skels:
+        actual = len(skels[preferred_skeleton].get("names", []))
+        if actual == required:
+            return preferred_skeleton, (f"game look record names {preferred_skeleton} "
+                                        f"({required} bones verified)")
+        if (actual > required and mesh_max_joint is not None
+                and 0 <= mesh_max_joint < actual):
+            # 2026-10-31 (Rat King): the record names a COMPOSITE rig (several
+            # bodies chained); the mesh binds a measured subset of its joints.
+            return preferred_skeleton, (f"game look record names {preferred_skeleton} "
+                                        f"(composite: {actual} bones; mesh binds joints "
+                                        f"0..{mesh_max_joint})")
+    # 2026-10-31 (militia-doctor solved): crowd parts (`<part>-crowd.pak`) are
+    # skinned to the CROWD variant of the look's rig (base-female-skel ->
+    # base-female-crowd-skel). The record names the gameplay rig; the crowd
+    # variant of it is the data-backed pair for a crowd-suffixed part.
+    if (preferred_skeleton and pak_name.lower().endswith("-crowd.pak")
+            and preferred_skeleton.endswith("-skel.pak")):
+        crowd_stem = preferred_skeleton[:-len("-skel.pak")] + "-crowd-skel.pak"
+        if crowd_stem in skels:
+            actual = len(skels[crowd_stem].get("names", []))
+            if actual == required:
+                return crowd_stem, (f"crowd variant of the look's rig: {crowd_stem} "
+                                    f"({required} bones verified)")
     mismatch = None
     stem = pathlib.Path(pak_name).stem + "-skel.pak"
     if stem in skels:
@@ -142,6 +260,29 @@ def _resolve_skeleton(pak_name, bone_count, skels):
             return best, (f"bone-count match {best} ({required} bones); the stage held "
                           f"{len(unique[0])} byte-identical copies of the same rig "
                           f"({', '.join(sorted(unique[0])[:4])})")
+        # 2026-10-31 (audit: 452 presets): rigs ship under different names with
+        # the same structure. If every count match shares one hierarchy+bind
+        # structure (measured, name-independent), they are one rig — not an
+        # ambiguity. Only genuinely different structures stay unresolved.
+        structural = {}
+        structural_order = []
+        for name in count_matches:
+            sig = _rig_structural_signature(skels.get(name) or {})
+            if sig not in structural:
+                structural[sig] = []
+                structural_order.append(sig)
+            structural[sig].append(name)
+        if len(structural_order) == 1:
+            group = structural[structural_order[0]]
+            best = _preferred_rig_name(group)
+            return best, (f"bone-count match {best} ({required} bones); {len(group)} indexed "
+                          f"rigs share one hierarchy+bind structure under different names "
+                          f"({', '.join(sorted(group)[:4])})")
+        if preferred_skeleton and preferred_skeleton in count_matches:
+            others = [n for n in count_matches if n != preferred_skeleton]
+            return preferred_skeleton, (f"game look record names {preferred_skeleton}; "
+                                        f"{len(count_matches) - 1} same-count rigs in the stage "
+                                        f"have genuinely different structures ({', '.join(sorted(others)[:3])})")
         sample = " | ".join(", ".join(sorted(g)[:3]) for g in unique[:2])
         return None, (f"ambiguous skeleton by bone count: {len(unique)} different rigs "
                       f"with {required} bones each ({sample})")
@@ -166,9 +307,12 @@ def relevant_assemblies(staged_stems):
 
 def export_paks_to_glb(staged_pak_dir, output_dir, *, selected_pak_names=None,
                        lod_policy="all", build_assemblies="auto",
-                       preferred_assembly=None, progress=None, cancel=None):
+                       preferred_assembly=None, preferred_skeleton=None,
+                       progress=None, cancel=None):
     """Convert staged PAKs. Returns dict with glbs/skipped/assemblies/warnings.
-    lod_policy: "all" (default, safe) or "lod0". build_assemblies: "auto"/"off"."""
+    lod_policy: "all" (default, safe) or "lod0". build_assemblies: "auto"/"off".
+    preferred_skeleton: the skeleton basename the game's look record names for
+    this character (strongest pairing evidence; None for manual selections)."""
     if lod_policy not in ("all", "lod0"):
         raise ValueError(f"unknown lod_policy: {lod_policy}")
     staged = pathlib.Path(staged_pak_dir)
@@ -241,16 +385,32 @@ def export_paks_to_glb(staged_pak_dir, output_dir, *, selected_pak_names=None,
                 m["skeleton"] = None
                 ok.append(m)
                 continue
-            src, why = _resolve_skeleton(name, m["bone_count"], skels)
+            mmax = (int(m["joints"].max())
+                    if m.get("joints") is not None and getattr(m["joints"], "size", 0)
+                    else None)
+            src, why = _resolve_skeleton(name, m["bone_count"], skels,
+                                         preferred_skeleton=preferred_skeleton,
+                                         mesh_max_joint=mmax)
             if src is None:
                 missing_skel = why
                 break
-            try:
-                assert len(skels[src]["names"]) == m["bone_count"]
-            except AssertionError:
-                missing_skel = (f"skeleton {src} has {len(skels[src]['names'])} bones, "
-                                f"mesh needs {m['bone_count']}")
-                break
+            # 2026-10-31 (Rat King): composite rigs carry MORE bones than a
+            # single part uses. The mesh binds a SUBSET — proven by its own
+            # joint indices: max(JOINTS) < skeleton size. Anything else stays
+            # an honest mismatch.
+            sk_n = len(skels[src]["names"])
+            if sk_n != m["bone_count"]:
+                mmax = (int(m["joints"].max())
+                        if m.get("joints") is not None and getattr(m["joints"], "size", 0)
+                        else -1)
+                if not (sk_n > m["bone_count"] and 0 <= mmax < sk_n):
+                    missing_skel = (f"skeleton {src} has {sk_n} bones, "
+                                    f"mesh needs {m['bone_count']} "
+                                    f"(max joint index {mmax})")
+                    break
+                m["tloukit_composite_binding"] = {
+                    "skeleton_bones": sk_n, "mesh_bones": m["bone_count"],
+                    "max_joint_index": mmax}
             m["skeleton"] = src
             ok.append(m)
         if missing_skel:

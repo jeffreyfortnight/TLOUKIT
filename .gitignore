@@ -44,3 +44,10 @@ src/build*/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# local agent tooling (machine-specific absolute paths)
+.zcode/
+
+
+# scratch test-data dir (lineups, test catalog copies)
+TLOUKIT_Data_Test/

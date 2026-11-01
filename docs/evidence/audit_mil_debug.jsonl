@@ -1,0 +1,1 @@
+{"preset": "Militia — Doctor Female 01", "character": "Militia", "expected_paks": 4, "requested": 4, "with_glb": 1, "skipped": 3, "submesh_skips": 0, "glb_files": 3, "assemblies": 0, "scenes": 0, "errors": [], "skip_reasons": ["ambiguous skeleton by bone count: 2 different rigs with 261 bones each (base-female-crowd-"], "status": "Partial"}

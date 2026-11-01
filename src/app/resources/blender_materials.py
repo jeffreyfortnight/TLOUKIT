@@ -20,6 +20,7 @@ Eye model (all numbers come from the shipped assets, see docs/MATERIALS_RESEARCH
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import bpy
@@ -51,12 +52,19 @@ def _slot_group(name):
     return m.group(1) if m else ""
 
 
-def _layer_default_amount(entry, family, slots):
-    """(amount, param_name) from the material's own strength parameter.
+def _layer_stored_amount(entry, family, slots):
+    """(stored_value, param_name) of the layer's own strength parameter.
 
     ``slots`` are the layer's own fetch slots (colour, mask, normal…). Only the
     ones that carry a two-digit material group can name a parameter, and the
     normal slot usually has none — so every slot is tried, not just the first.
+
+    The value is REPORTED, not applied. `g_<family>StrengthNN` is not proven to
+    be an opacity: on ellie-16-patrol the dirt mask is 98% white and the stored
+    strength is 0.65, so wiring it as an opacity covered the whole face with a
+    dirt/sand overlay that the game does not show (owner report 2026-11-01,
+    "сильная сыпь"). Layers therefore start OFF and the stored value stays
+    visible in the node label for anyone who wants to dial it in.
     """
     params = {p.get("name"): p for p in (entry.get("params") or []) if p.get("name")}
     groups = []
@@ -82,6 +90,57 @@ def _layer_default_amount(entry, family, slots):
     return 0.0, ""
 
 
+_SCALE_PREFIX = {
+    "dirt": "g_dirtScale",
+    "mud": "g_mudScale",
+    "snow": "g_snowScale",
+    "leather": "g_leatherScale",
+}
+
+
+def _layer_scale(entry, family, slots):
+    """(uv_tiling, param_name) for a layer family from the material's own data.
+
+    The game tiles the overlay maps: `g_dirtScale02 = 4.0` means the dirt colour,
+    mask and normal repeat four times across the mesh UVs. Without it a 512 px
+    sand normal is stretched over a whole face and reads as huge freckles.
+    Only `g_<family>ScaleNN` is used, and only for families that carry one.
+    """
+    params = {p.get("name"): p for p in (entry.get("params") or []) if p.get("name")}
+    groups = []
+    for slot in slots or []:
+        group = _slot_group(slot)
+        if group and group not in groups:
+            groups.append(group)
+    low = (family or "").lower()
+    for key, prefix in _SCALE_PREFIX.items():
+        if key not in low:
+            continue
+        for group in groups or ["01"]:
+            p = params.get(f"{prefix}{group}")
+            vals = (p or {}).get("values") or []
+            if vals and not (p or {}).get("suspicious"):
+                try:
+                    value = float(vals[0])
+                except (TypeError, ValueError):
+                    continue
+                if 0.0 < value <= 64.0:
+                    return value, f"{prefix}{group}"
+    return 1.0, ""
+
+
+def _scaled_vector(nt, uv_node, scale, loc):
+    """UV socket scaled by the layer's tiling (identity when scale is 1)."""
+    if not scale or abs(scale - 1.0) < 1e-6:
+        return uv_node.outputs["UV"]
+    node = _node(nt, "ShaderNodeMapping", loc)
+    node.vector_type = 'POINT'
+    node.label = f"tiling x{scale:g}"
+    nt.links.new(uv_node.outputs["UV"], node.inputs["Vector"])
+    node.inputs["Scale"].default_value = (scale, scale, 1.0)
+    return node.outputs["Vector"]
+
+
 def _param_scalar(entry, prefix):
     """First `g_<prefix>NN` scalar of a material (group 01 first)."""
     params = {p.get("name"): p for p in (entry.get("params") or []) if p.get("name")}
@@ -94,6 +153,20 @@ def _param_scalar(entry, prefix):
             except (TypeError, ValueError):
                 continue
     return None
+
+
+def _param_vector(entry, prefix):
+    """First `g_<prefix>NN` vector of a material (group 01 first)."""
+    params = {p.get("name"): p for p in (entry.get("params") or []) if p.get("name")}
+    for group in ("01", "02", "03", "04", "05", "06", "07"):
+        p = params.get(f"{prefix}{group}")
+        vals = (p or {}).get("values") or []
+        if len(vals) >= 3 and not (p or {}).get("suspicious"):
+            try:
+                return tuple(max(0.0, min(1.0, float(v))) for v in vals[:3]), f"{prefix}{group}"
+            except (TypeError, ValueError):
+                continue
+    return None, ""
 
 
 def _load(root: Path, rel: str, non_color: bool = False):
@@ -123,13 +196,15 @@ def _uv(nt, name, loc):
     return n
 
 
-def _tex(nt, img, loc, uv_node=None, non_color=False, label=None):
+def _tex(nt, img, loc, uv_node=None, non_color=False, label=None, vector=None):
     n = _node(nt, "ShaderNodeTexImage", loc)
     n.image = img
     n.label = label or (img.name if img else "missing")
     if non_color:
         n.image.colorspace_settings.name = "Non-Color" if img else n.image.colorspace_settings.name
-    if uv_node is not None:
+    if vector is not None:
+        nt.links.new(vector, n.inputs["Vector"])
+    elif uv_node is not None:
         nt.links.new(uv_node.outputs["UV"], n.inputs["Vector"])
     return n
 
@@ -196,16 +271,22 @@ def _layer_stack(nt, root, entry, uv0, base_out, normal_out, bsdf, x0=-260, y0=7
             continue
         candidate_slots = [parts[k].get("slot") for k in ("color", "mask", "normal")
                            if parts.get(k)]
-        default_amount, amount_param = _layer_default_amount(entry, family, candidate_slots)
+        stored_amount, amount_param = _layer_stored_amount(entry, family, candidate_slots)
         amount = _node(nt, "ShaderNodeValue", (x0, y0 - row * 220))
         amount.name = f"{family} amount"
-        amount.label = (f"{family} amount ({amount_param}={default_amount:g})"
+        amount.label = (f"{family} amount (stored {amount_param}={stored_amount:g}; 0 = off)"
                         if amount_param else f"{family} amount (0 = off)")
-        amount.outputs[0].default_value = default_amount
+        amount.outputs[0].default_value = stored_amount
+        scale, scale_param = _layer_scale(entry, family, candidate_slots)
+        layer_vec = _scaled_vector(nt, uv0, scale, (x0 - 120, y0 - row * 220))
+        if scale_param:
+            amount.label += f", tiling {scale:g} ({scale_param})"
         factor = amount.outputs[0]
         if parts.get("mask"):
             mask_img = _load(root, parts["mask"]["png"], non_color=True)
             if mask_img is not None:
+                # The mask is a spatial distribution in the base UV space (it says
+                # WHERE the dirt is); only the detail colour/normal are tiled.
                 mt = _tex(nt, mask_img, (x0 + 180, y0 - row * 220 - 60),
                           uv_node=uv0, non_color=True, label=f"{family} mask")
                 mul = _node(nt, "ShaderNodeMath", (x0 + 400, y0 - row * 220 - 40))
@@ -216,8 +297,8 @@ def _layer_stack(nt, root, entry, uv0, base_out, normal_out, bsdf, x0=-260, y0=7
         if parts.get("color"):
             img = _load(root, parts["color"]["png"])
             if img is not None:
-                t = _tex(nt, img, (x0 + 180, y0 - row * 220), uv_node=uv0,
-                         label=f"{family} colour")
+                t = _tex(nt, img, (x0 + 180, y0 - row * 220),
+                         label=f"{family} colour", vector=layer_vec)
                 mix = _node(nt, "ShaderNodeMix", (x0 + 620, y0 - row * 220))
                 mix.data_type = "RGBA"
                 mix.blend_type = "MIX"
@@ -233,8 +314,8 @@ def _layer_stack(nt, root, entry, uv0, base_out, normal_out, bsdf, x0=-260, y0=7
         if parts.get("normal"):
             img = _load(root, parts["normal"]["png"], non_color=True)
             if img is not None:
-                t = _tex(nt, img, (x0 + 180, y0 - row * 220 - 160), uv_node=uv0,
-                         non_color=True, label=f"{family} normal")
+                t = _tex(nt, img, (x0 + 180, y0 - row * 220 - 160),
+                         non_color=True, label=f"{family} normal", vector=layer_vec)
                 nm = _node(nt, "ShaderNodeNormalMap", (x0 + 400, y0 - row * 220 - 160))
                 nt.links.new(t.outputs["Color"], nm.inputs["Color"])
                 blend = _node(nt, "ShaderNodeMix", (x0 + 620, y0 - row * 220 - 160))
@@ -361,8 +442,41 @@ def _standard_material(nt, root, entry, out_node, bsdf):
         t = _tex(nt, base, (-1200, 320), uv_node=uv0)
         nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
     else:
-        # No colour map in the game data: white = no tint applied.
-        bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        # No colour map in the game data. These shaders carry their albedo as a
+        # constant: `g_baseColor01` (eyelashes 0.18 grey, Lev's brows 0.30/0.26/0.22,
+        # Abby's hair 0.20/0.15/0.08, bloater fungus 0.42/0.31/0.22). Leaving them
+        # white made every lash, brow and hair card glow white in Blender, which is
+        # not what the game shows. The constant is the material's own parameter, so
+        # using it is not an invention; with no such parameter the surface stays
+        # white and says so.
+        tint, tint_param = _param_vector(entry, "g_baseColor")
+        if tint is not None:
+            bsdf.inputs["Base Color"].default_value = (tint[0], tint[1], tint[2], 1.0)
+            try:
+                nt.id_data["base_color_source"] = f"{tint_param} constant (no colour map in the game data)"
+            except Exception:
+                pass
+        else:
+            # Gore-decal shader (bloater gore cap): its albedo is the "base gore
+            # decal colour" layer, named as such by the game's own slot. Using it
+            # is reading the data, not inventing a colour.
+            gore = next((l for l in (entry.get("layers") or [])
+                         if "basegoredecalbasecolor" in (l.get("slot") or "").lower()), None)
+            gore_img = _load(root, gore["png"]) if gore else None
+            if gore_img is not None:
+                t = _tex(nt, gore_img, (-1200, 320), uv_node=uv0, label="gore base decal")
+                nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
+                try:
+                    nt.id_data["base_color_source"] = ("g_tNdFetchBaseGoreDecalBaseColorMap "
+                                                       "(gore-decal shader, no PBR colour map)")
+                except Exception:
+                    pass
+            else:
+                bsdf.inputs["Base Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+                try:
+                    nt.id_data["base_color_source"] = "no colour map and no g_baseColorNN: white"
+                except Exception:
+                    pass
     # Alpha is independent of the colour map: lashes and hair strands bind only
     # a transparency mask, and the old branch skipped them entirely.
     if entry.get("alpha"):
@@ -409,6 +523,97 @@ def _standard_material(nt, root, entry, out_node, bsdf):
     return True
 
 
+
+# Blender keeps a second copy of a material as "<name>.001"; the character set
+# repeats the same material once per part, so this happens all the time.
+_DUP_SUFFIX = re.compile(r"\.\d{3}$")
+
+
+def _entries_for_material(name, by_material, by_mesh=None):
+    """Manifest rows for one Blender material — exact, then suffix-stripped.
+
+    The old fallback compared only the first 40 characters. Every material of a
+    look shares that prefix ("objects/characters/abby/abby-look-80s/"), so the
+    second copy of Abby's head material silently received the *earring* texture
+    set. A guess is worse than a miss: if more than one manifest key matches, the
+    material is reported instead of being wired to somebody else's textures.
+    """
+    if name in by_material:
+        return by_material[name]
+    base = _DUP_SUFFIX.sub("", name)
+    if base in by_material:
+        return by_material[base]
+    hits = [rows for key, rows in by_material.items()
+            if base.startswith(key) or key.startswith(base)]
+    if len(hits) == 1:
+        return hits[0]
+    # The exporter writes a placeholder material for a mesh whose material could
+    # not be resolved, named "<mesh> [unresolved]". Its manifest row exists under
+    # the real material name, so match it by the mesh name it carries.
+    if by_mesh:
+        mesh = _DUP_SUFFIX.sub("", base)
+        mesh = re.sub(r"\s*\[unresolved\]$", "", mesh)
+        rows = by_mesh.get(mesh)
+        if rows:
+            return rows
+    return None
+
+
+# Rough node footprints (Blender only fills width/height once a node is drawn,
+# which never happens in a background export). Used by the layout below.
+_NODE_SIZE = {
+    "TEX_IMAGE": (240, 320), "MIX": (200, 170), "MATH": (140, 100),
+    "VALUE": (150, 90), "NORMAL_MAP": (160, 120), "UVMAP": (160, 80),
+    "BSDF_PRINCIPLED": (250, 540), "OUTPUT_MATERIAL": (180, 120),
+    "MAP_RANGE": (160, 170), "SEPARATE_COLOR": (160, 220),
+    "COMBINE_COLOR": (160, 220), "GAMMA": (140, 100), "HUE_SAT": (180, 170),
+    "MAPPING": (200, 220), "VECT_MATH": (140, 120), "TEX_COORD": (180, 200),
+}
+
+
+def _layout_tree(nt, column=360, gap=40):
+    """Lay the node tree out in columns by distance from the material output.
+
+    Deterministic, no overlaps: every column is stacked from the top with a gap
+    between the node boxes, and columns are separated by more than a node width.
+    """
+    out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+    depth = {}
+    frontier = [out] if out else []
+    if out:
+        depth[out.name] = 0
+    guard = 0
+    while frontier and guard < 5000:
+        guard += 1
+        nxt = []
+        for n in frontier:
+            d = depth.get(n.name, 0)
+            for inp in n.inputs:
+                for link in inp.links:
+                    src = link.from_node
+                    if src.name not in depth or depth[src.name] < d + 1:
+                        depth[src.name] = d + 1
+                        nxt.append(src)
+        frontier = nxt
+    deepest = max(depth.values()) if depth else 0
+    for n in nt.nodes:
+        depth.setdefault(n.name, deepest + 1)
+
+    columns = {}
+    for n in nt.nodes:
+        columns.setdefault(depth[n.name], []).append(n)
+
+    for d, nodes in columns.items():
+        x = 500 - d * column
+        nodes.sort(key=lambda n: (-n.location.y, n.name))
+        heights = [_NODE_SIZE.get(n.type, (180, 140))[1] for n in nodes]
+        total = sum(heights) + gap * (len(nodes) - 1)
+        y = total / 2.0
+        for n, h in zip(nodes, heights):
+            n.location = (x, y)
+            y -= h + gap
+
+
 def build_materials(root: Path, manifest: Path, log=print) -> dict:
     """Rebuild every material listed in ``manifest`` inside the current scene."""
     data = json.loads(Path(manifest).read_text(encoding="utf-8"))
@@ -434,20 +639,19 @@ def build_materials(root: Path, manifest: Path, log=print) -> dict:
                     manifest_base = cand
                     break
     by_material = {}
+    by_mesh = {}
     for entry in data.get("meshes", []):
         if entry.get("material"):
             by_material.setdefault(entry["material"], []).append(entry)
+        if entry.get("mesh"):
+            by_mesh.setdefault(entry["mesh"], []).append(entry)
     rebuilt = eyes = 0
+    unmatched = []
     missing = []
     for mat in bpy.data.materials:
-        entries = by_material.get(mat.name)
+        entries = _entries_for_material(mat.name, by_material, by_mesh)
         if not entries:
-            # glTF import may suffix names; fall back to a prefix match
-            for name, rows in by_material.items():
-                if mat.name.startswith(name[:40]):
-                    entries = rows
-                    break
-        if not entries:
+            unmatched.append(mat.name)
             continue
         entry = entries[0]
         nt = mat.node_tree
@@ -463,6 +667,7 @@ def build_materials(root: Path, manifest: Path, log=print) -> dict:
                 eyes += 1
             else:
                 _standard_material(nt, manifest_base, entry, out, bsdf)
+            _layout_tree(nt)
             rebuilt += 1
         except Exception as ex:  # never abort the whole scene for one material
             missing.append(f"{mat.name}: {type(ex).__name__}: {ex}")
@@ -471,7 +676,10 @@ def build_materials(root: Path, manifest: Path, log=print) -> dict:
                 mat.surface_render_method = "DITHERED"
             except Exception:
                 pass
-    log(f"TLOUKIT_BLEND_MATERIALS rebuilt={rebuilt} eyes={eyes} errors={len(missing)}")
+    log(f"TLOUKIT_BLEND_MATERIALS rebuilt={rebuilt} eyes={eyes} errors={len(missing)} "
+        f"unmatched={len(unmatched)}")
+    for name in unmatched[:10]:
+        log("TLOUKIT_BLEND_MATERIAL_UNMATCHED " + name)
     for line in missing[:10]:
         log("TLOUKIT_BLEND_MATERIAL_ERROR " + line)
     return {"rebuilt": rebuilt, "eyes": eyes, "errors": missing}

@@ -20,7 +20,13 @@ def _install_crash_hook():
 def main(argv):
     if '--verify-core' in argv:
         from diagnostics import core
-        i=argv.index('--verify-core');return core(argv[i+1],argv[i+2])
+        i=argv.index('--verify-core')
+        if len(argv) < i+3:
+            # 2026-10-30 (review): a missing report-dir argument used to raise
+            # IndexError from inside the entry point.
+            print("usage: TLOUKIT.exe --verify-core <pak_folder> <report_dir>")
+            return 2
+        return core(argv[i+1],argv[i+2])
     if '--verify-ui' in argv:
         from diagnostics import ui
         def value(flag):return argv[argv.index(flag)+1] if flag in argv else None
@@ -100,12 +106,22 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main(sys.argv[1:]))
     except Exception:
-        if '--verify-ui' in sys.argv or '--verify-core' in sys.argv:
-            flag='--verify-ui' if '--verify-ui' in sys.argv else '--verify-core'
-            i=sys.argv.index(flag)+(1 if flag=='--verify-ui' else 2)
-            out=pathlib.Path(sys.argv[i]);out.mkdir(parents=True,exist_ok=True)
-            (out/'fatal_error.txt').write_text(traceback.format_exc(),encoding='utf-8')
-            raise SystemExit(1)
+        # 2026-10-30 (review): the old handler computed argv indexes itself and
+        # crashed with IndexError when the report directory argument was
+        # missing, masking the original traceback.
+        try:
+            flag = ('--verify-ui' if '--verify-ui' in sys.argv
+                    else '--verify-core' if '--verify-core' in sys.argv else None)
+            rest = sys.argv[sys.argv.index(flag) + 1:] if flag else []
+            if rest:
+                out = pathlib.Path(rest[0])
+                out.mkdir(parents=True, exist_ok=True)
+                (out / 'fatal_error.txt').write_text(traceback.format_exc(), encoding='utf-8')
+                raise SystemExit(1)
+        except SystemExit:
+            raise
+        except Exception:
+            pass
         traceback.print_exc()
         try:
             import ctypes

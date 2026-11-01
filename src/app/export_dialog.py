@@ -211,7 +211,13 @@ class ExportDialog(QDialog):
             if st.get("materials") and hasattr(self, "cb_materials") and self.cb_materials.isEnabled():
                 self.cb_materials.setChecked(True)
             if st.get("texcap") and hasattr(self, "cb_texcap"):
-                idx = self.cb_texcap.findData(str(st["texcap"]))
+                # 2026-10-30 (review): saved texcap is an int (currentData);
+                # findData(str(...)) never matched it, so the cap was silently
+                # reset to "Maximum available" on every reopen.
+                try:
+                    idx = self.cb_texcap.findData(int(st["texcap"]))
+                except (TypeError, ValueError):
+                    idx = -1
                 if idx >= 0:
                     self.cb_texcap.setCurrentIndex(idx)
             if st.get("scene") and hasattr(self, "cmb_scene"):

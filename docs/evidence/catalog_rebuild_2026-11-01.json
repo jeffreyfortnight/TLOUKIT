@@ -1,0 +1,31 @@
+{
+ "sources": 15004,
+ "origins": {
+  "game": 14965,
+  "mod": 39
+ },
+ "textures": 719263,
+ "bindings": 1462122,
+ "dead_install_rows": 0,
+ "max_size_by_origin": {
+  "game": {
+   "max_width": 4096,
+   "textures": 669503
+  },
+  "mod": {
+   "max_width": 4096,
+   "textures": 1693
+  }
+ },
+ "errors": [
+  "sp-common.psarc!/pak68/res-neighborhood-fight-stores-end.pak: Unresolved pointer at b212c8",
+  "sp-common.psarc!/pak68/wat-watchtower-tv-station.pak: Unresolved pointer at c81198",
+  "world-ellie-flashback-museum.psarc!/pak68/res-stores-explore.pak: Unresolved pointer at c43410",
+  "world-find-aquarium.psarc!/pak68/sle-scar-island-landing.pak: Unresolved pointer at eeaa68",
+  "world-find-nora.psarc!/pak68/nor-scar-intro.pak: Unresolved pointer at 120a318",
+  "world-patrol-jackson.psarc!/pak68/tra-chalet-area.pak: Unresolved pointer at cf02c8",
+  "world-save-lev.psarc!/pak68/afm-scar-island-river.pak: Unresolved pointer at cfb7d0",
+  "world-tracking-horde.psarc!/pak68/pat-chalet-area.pak: Unresolved pointer at d15478",
+  "world-watchtower.psarc!/pak68/the-auditorium-ext.pak: Unresolved pointer at c93e40"
+ ]
+}
