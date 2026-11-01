@@ -11,15 +11,6 @@ def _entries():
 def load(cache_dir=None) -> dict:
     return _entries()
 
-def save(cache_dir, state: dict) -> None:
-    # compat: callers passing the legacy flat dict store it as entries
-    if isinstance(state, dict) and "entries" in state:
-        _S.save_state(state)
-    else:
-        st = _S.load_state()
-        st["entries"] = dict(state)
-        _S.save_state(st)
-
 def record(cache_dir, archive: str, status: str, ok: int, files: int,
            src_bytes: int, src_mtime: int) -> dict:
     st = _S.load_state()

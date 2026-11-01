@@ -82,7 +82,8 @@ PRIMARY_ROLES = (BASE_COLOR, NORMAL, ROUGHNESS, METALNESS, AO, TRANSPARENCY,
                  IRIS, EMISSIVE)
 
 PRIMARY = "primary"
-LAYER = "layer"
+# LAYER constant removed 2026-11-01 (audit): its only user was the
+# dead classify(); tier words live in slot_plan/layer_plan outputs now.
 
 # Exact slot -> ((role, channel), ...). channel: 'rgb' | 'r' | 'g' | 'b'.
 _EXACT = {
@@ -178,31 +179,6 @@ def _layer_role(slot: str):
     return ""
 
 
-def classify(slot: str):
-    """Return (tier, role, channel, note) for a fetch slot, or None.
-
-    tier is PRIMARY or LAYER. Unknown slots return None.
-    """
-    slot = slot or ""
-    if slot in _EXACT:
-        role, ch = _EXACT[slot][0]
-        return (PRIMARY, role, ch, EVIDENCE[role])
-    tokens = pack_tokens(slot)
-    if tokens:
-        if "RO" in tokens:
-            return (PRIMARY, ROUGHNESS, "r",
-                    "packed map: R = roughness (corr 1.000 with the standalone "
-                    "-roughness.tga)")
-        if "AO" in tokens:
-            return (PRIMARY, AO, "r", "packed map without RO: R = baked AO")
-        return None
-    role = _layer_role(slot)
-    if not role:
-        return None
-    note = f"layer slot ({_overlay_token(slot) or 'aux'}) — exported as PNG, not a PBR channel"
-    return (LAYER, role, "rgb", note)
-
-
 def slot_plan(slot: str):
     """Return ((role, channel, evidence_note), ...) for a *primary* fetch slot.
 
@@ -275,7 +251,9 @@ _LAYER_KINDS = (
     ("Color", "color"), ("Normal", "normal"), ("Mask", "mask"),
     ("Thick", "mask"), ("Threshold", "mask"), ("Roughness", "other"),
     ("Specular", "other"), ("SSS", "other"), ("Transmitance", "other"),
-    ("Thickness", "other"), ("Blend", "mask"), ("Flow", "mask"),
+    # ("Thickness", "other") removed 2026-11-01 (audit): unreachable — the
+    # ("Thick", "mask") entry above matches the same slots first.
+    ("Blend", "mask"), ("Flow", "mask"),
 )
 
 
