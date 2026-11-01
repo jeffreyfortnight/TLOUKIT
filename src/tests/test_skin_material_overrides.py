@@ -16,6 +16,7 @@ The live-data class skips itself when the game is not installed.
 import json
 import pathlib
 import sys
+import pytest
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -199,6 +200,7 @@ class UiPlumbingContractTests(unittest.TestCase):
         self.assertIsNone(params["material_overrides"].default)
 
 
+@pytest.mark.game
 class CrossoverAliasRealDataTests(unittest.TestCase):
     """The shipped table, read through the production parser."""
 

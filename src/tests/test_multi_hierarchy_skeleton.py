@@ -11,6 +11,7 @@ Skips itself when the game is not installed.
 import pathlib
 import sys
 import tempfile
+import pytest
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -33,6 +34,8 @@ def _game_archive(name):
     return None
 
 
+@pytest.mark.game
+@pytest.mark.slow
 class MultiHierarchySkeletonTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

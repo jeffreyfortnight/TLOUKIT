@@ -61,24 +61,46 @@ class Catalog:
         # index the lookup scanned every sources row on the UI thread.
         self.db.execute('CREATE INDEX IF NOT EXISTS source_path ON sources(path, inner_path)')
         if 'alpha' not in {r[1] for r in self.db.execute('PRAGMA table_info(choices)')}:
-            with self.db:self.db.execute("ALTER TABLE choices ADD COLUMN alpha TEXT DEFAULT 'OPAQUE'")
+            try:
+                with self.db:self.db.execute("ALTER TABLE choices ADD COLUMN alpha TEXT DEFAULT 'OPAQUE'")
+            except sqlite3.OperationalError:
+                pass  # a concurrent open added it first (audit 2026-11-01)
         # 2026-10-25 agent3: canonical art path column for cross-source quality
         # lookups (inline PAK copies share the art path with the dictionary
-        # masters while using different texture keys). Migration is one-time;
-        # new rows fill it in _replace().
-        if 'canon' not in {r[1] for r in self.db.execute('PRAGMA table_info(textures)')}:
-            # 2026-10-30 (review): the backfill below used to run OUTSIDE the
-            # `with self.db` block, so the implicit transaction was rolled back
-            # when the catalog was opened read-only and closed — and because the
-            # column now exists, the migration never ran again. Keep the whole
-            # migration in one transaction so it either fully lands or retries
-            # on the next open.
-            with self.db:
-                self.db.execute('ALTER TABLE textures ADD COLUMN canon TEXT')
-                self.db.execute('CREATE INDEX IF NOT EXISTS texture_canon ON textures(canon)')
-                rows = self.db.execute('SELECT id,name FROM textures WHERE canon IS NULL').fetchall()
-                for tid, name in rows:
-                    self.db.execute('UPDATE textures SET canon=? WHERE id=?', (canonical_path(name), tid))
+        # masters while using different texture keys). New rows fill it in
+        # _replace().
+        # 2026-11-01 (audit): the guard must not be "column exists". ALTER TABLE
+        # (DDL) autocommits in Python's legacy sqlite3 mode, so a crash during
+        # the backfill left the column in place with canon IS NULL rows, and the
+        # old guard skipped the migration forever. Re-run whenever unfilled rows
+        # remain; the UPDATE is a no-op once every row is filled. The backfill
+        # can be long on the full catalog, so it is chunked inside one
+        # transaction per chunk: an interrupted run resumes, a completed one
+        # costs one COUNT per open.
+        _cols = {r[1] for r in self.db.execute('PRAGMA table_info(textures)')}
+        if 'canon' not in _cols:
+            try:
+                with self.db:
+                    self.db.execute('ALTER TABLE textures ADD COLUMN canon TEXT')
+                    self.db.execute('CREATE INDEX IF NOT EXISTS texture_canon ON textures(canon)')
+            except sqlite3.OperationalError:
+                # 2026-11-01 (audit): a second connection opened at the same time
+                # may have added the column first; re-read and continue below.
+                pass
+        if 'canon' in _cols or 'canon' in {r[1] for r in self.db.execute('PRAGMA table_info(textures)')}:
+            pending = self.db.execute('SELECT COUNT(*) FROM textures WHERE canon IS NULL').fetchone()[0]
+            if pending:
+                chunk = 20000
+                while True:
+                    with self.db:
+                        rows = self.db.execute(
+                            'SELECT id,name FROM textures WHERE canon IS NULL LIMIT ?',
+                            (chunk,)).fetchall()
+                        if not rows:
+                            break
+                        for tid, name in rows:
+                            self.db.execute('UPDATE textures SET canon=? WHERE id=?',
+                                            (canonical_path(name), tid))
 
     def close(self):
         self.db.close()

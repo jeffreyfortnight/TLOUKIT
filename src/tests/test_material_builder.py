@@ -10,6 +10,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import pytest
 import unittest
 from contextlib import closing
 
@@ -65,6 +66,8 @@ def synthetic_image_for(t, normal_y="stored"):
 
 
 @unittest.skipUnless(ARMS.is_file() and SKEL.is_file(), "vanilla PAK fixtures not present")
+@pytest.mark.game
+@pytest.mark.slow
 class BuilderOnRealPakTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
@@ -180,6 +183,8 @@ class RoughnessChannelTests(unittest.TestCase):
         self.assertFalse(down)
 
 
+@pytest.mark.game
+@pytest.mark.slow
 class LiveFaceMaterialTests(unittest.TestCase):
     """The user-facing contract: Ellie's face must carry a real 1024 base colour.
 

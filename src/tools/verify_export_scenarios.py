@@ -112,8 +112,12 @@ def run_mods(materials=False, blender="", scene="blend"):
 
 
 def run_game(label, materials=False, blender="", scene="blend"):
-    game_root = pathlib.Path(r"C:/Program Files (x86)/Steam/steamapps/common/The Last of Us Part II")
-    main = game_root / "build" / "pc" / "main"
+    # 2026-11-01 (audit): detect the game like the app does instead of a
+    # hard-coded Steam path.
+    import game_locator as GL
+    main, _how = GL.detect_root(os.environ.get("TLOUKIT_GAME_ROOT", ""))
+    if main is None:
+        return {"error": "game not found: set TLOUKIT_GAME_ROOT to the folder holding *.psarc"}
     h = Harness(REAL_MODS, blender)
     h.mode = "Game"
     h.archives = [{"path": str(p), "bytes": p.stat().st_size} for p in sorted(main.glob("*.psarc"))]
@@ -126,7 +130,7 @@ def run_game(label, materials=False, blender="", scene="blend"):
     by_name = {pathlib.Path(a["path"]).name.casefold(): a["path"] for a in h.archives}
     # 2026-10-28: presets now come from the game's look table; load it the same
     # way the app does, otherwise only the old hand-written labels resolve.
-    CV.load_from_game(str(main.parent.parent.parent), h._index_cache)
+    CV.load_from_game(str(main), h._index_cache)
     v = CV.variant_by_label(label)
     if v is None:
         print(f"preset not found: {label!r} (catalog source: {CV.catalog_source()})")

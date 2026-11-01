@@ -30,9 +30,15 @@ import settings as S              # noqa: E402
 import ui_main                    # noqa: E402
 import character_variants as CV   # noqa: E402
 import search_index as SI         # noqa: E402
+import game_locator as GL         # noqa: E402
 
-GAME = pathlib.Path(r"C:/Program Files (x86)/Steam/steamapps/common/The Last of Us Part II")
-MAIN = GAME / "build" / "pc" / "main"
+# 2026-11-01 (audit): the game root is detected the same way the app does it
+# instead of a hard-coded Steam path; TLOUKIT_GAME_ROOT overrides for a machine
+# with several installs.
+GAME, _how = GL.detect_root(os.environ.get("TLOUKIT_GAME_ROOT", ""))
+if GAME is None:
+    raise SystemExit("game not found: set TLOUKIT_GAME_ROOT to the folder holding *.psarc")
+MAIN = GAME
 
 
 class Harness:
@@ -93,7 +99,7 @@ def main():
                          "measuring; a full run would otherwise leave ~20 GB in %%TEMP%%)")
     a = ap.parse_args()
 
-    CV.load_from_game(str(MAIN.parent.parent.parent), Harness()._index_cache,
+    CV.load_from_game(str(MAIN), Harness()._index_cache,
                       cache_dir=str(SRC.parent / "TLOUKIT_Data" / "Cache"))
     variants = CV.variants()
     if a.names:

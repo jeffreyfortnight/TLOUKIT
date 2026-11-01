@@ -29,9 +29,13 @@ from texture_catalog import Catalog, image_for   # noqa: E402
 from archive_io import Archive            # noqa: E402
 from texture_format import PakView        # noqa: E402
 import material_params as MP              # noqa: E402
+import game_locator as GL                 # noqa: E402
+import os as _os                          # noqa: E402
 
-GAME = pathlib.Path(r"C:/Program Files (x86)/Steam/steamapps/common/The Last of Us Part II")
-MAIN = GAME / "build" / "pc" / "main"
+# 2026-11-01 (audit): detected like the app instead of a hard-coded Steam path.
+MAIN, _how = GL.detect_root(_os.environ.get("TLOUKIT_GAME_ROOT", ""))
+if MAIN is None:
+    raise SystemExit("game not found: set TLOUKIT_GAME_ROOT to the folder holding *.psarc")
 SP = MAIN / "sp-common.psarc"
 
 # (pak, material substring, group) picked from the survey: map + range coexist

@@ -203,6 +203,12 @@ class Main(QMainWindow):
             warn = S.last_load_warning()
             if warn:
                 self.log_msg("WARNING", warn)
+            # 2026-11-01 (audit): a cache reset by a damaged/unreadable index
+            # file must be visible, not a silent slow re-index.
+            for _getter in (SI.last_load_warning, MI.last_load_warning):
+                _w = _getter()
+                if _w:
+                    self.log_msg("WARNING", _w)
         except Exception:
             pass
         # persist workspace a short time after header/splitter moves (crash-safe,
@@ -3781,12 +3787,17 @@ class Main(QMainWindow):
                 "glb_files": int(ok_files),
                 "scene": scene_summary,
                 "archives": sorted({pathlib.Path(a).stem for a, _i in requested if a}),
-                "characters": [pathlib.Path(o).parent.parent.parent.name
+                # char_targets holds (…/characters/<Set>/assets/GLB, owners);
+                # 2026-11-01 (audit): one .parent short reported the literal
+                # "characters" instead of the character-set folder name.
+                "characters": [pathlib.Path(o).parent.parent.parent.parent.name
                                for o, _w in (char_targets or [])],
                 "errors": list(errors), "warnings": list(warnings),
             }, ensure_ascii=False, indent=1), encoding='utf-8')
-        except Exception:
-            pass
+        except Exception as ex:
+            # 2026-11-01 (audit): this file is the user-facing job summary; a
+            # silent write failure left no trace anywhere.
+            warnings.append(f"job.json was not written: {type(ex).__name__}: {ex}")
         return {"ok": ok_files,
                 "skipped": max(paks_skipped, len(whole_pak_skips)),
                 "paks_requested": len(requested_names),
@@ -4224,6 +4235,14 @@ class Main(QMainWindow):
             except Exception as ex:
                 if log:
                     log("WARNING", f"materials report not written: {ex}")
+        try:
+            # 2026-11-01 (audit): material_params caches open Archive/PakView
+            # handles for the whole process; without this call every staged PAK
+            # stays locked until the app exits (Windows: cannot move/delete).
+            import material_params as _MP
+            _MP.close_views()
+        except Exception:
+            pass
         return {"assigned": assigned, "files": files, "maps": maps_total,
                 "max_res": f"{max_res[0]}x{max_res[1]}" if max_res[0] else "-",
                 "unresolved": unresolved, "dicts_indexed": dicts_indexed,

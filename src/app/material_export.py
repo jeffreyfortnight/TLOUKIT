@@ -44,8 +44,8 @@ IRIS_DISC_FRACTION = 0.448
 DEFAULT_IRIS_DISC_FRACTION = 0.17
 
 
-def safe_name(value):
-    stem = re.sub(r'[^\w.-]+', '_', value, flags=re.UNICODE).strip('._')[:70] or 'resource'
+def safe_name(value, stem_cap: int = 70):
+    stem = re.sub(r'[^\w.-]+', '_', value, flags=re.UNICODE).strip('._')[:stem_cap] or 'resource'
     return stem + '--' + hashlib.sha256(value.encode()).hexdigest()[:10]
 
 
@@ -729,7 +729,13 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
             material_params = MP.params_for_binding(cat, subs[0])
     except Exception:
         material_params = []
-    folder = Path(output_root) / 'Textures' / safe_name(mat_name)
+    # 2026-11-01 (audit, Joel Guitar lineup): the folder name is part of every
+    # PNG path. With a 70-char stem the longest game material names produced
+    # ~265-char absolute paths on a normal install, past the Windows MAX_PATH
+    # limit that Blender's Python still enforces: the exporter (long-path aware)
+    # wrote the PNGs, the .blend builder could not stat them and every such
+    # material rendered white. 48 + hash keeps the worst case ≈240 chars.
+    folder = Path(output_root) / 'Textures' / safe_name(mat_name, stem_cap=48)
     # ---- blended layers: exported as PNG beside the GLB, never as PBR.
     # Each layer is also hard-linked into the material folder under its fetch
     # slot name, so "same textures in the same slots" is checkable by eye and
@@ -808,7 +814,15 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
                 iris_meta = dict(applied=False,
                                  reason=f'composite failed: {type(ex).__name__}')
     elif alpha is not None:
+        # 2026-11-01 (audit): this placeholder used to be a bare (24, 22, 21)
+        # constant with no provenance, unlike every other colour branch. It is
+        # a neutral near-black canvas sized to the transparency map so the
+        # alpha channel can be embedded (glTF carries opacity in baseColor);
+        # the game's real colour lives in g_baseColorNN which is applied
+        # separately. Record that in extras instead of looking like data.
         base_image = Image.new('RGB', alpha['image'].size, (24, 22, 21))
+        mat['extras'] = {'tloukit': {'color_source':
+            'alpha-only placeholder (transparency carrier, not game data)'}}
     if base_image is not None:
         if alpha is not None:
             # glTF carries opacity in the base colour's alpha channel, so a
@@ -1037,10 +1051,14 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
 # ---------------------------------------------------------------- entry point
 
 def _strip_previous_textures(g, materials, base_images, base_textures):
-    """Drop images/textures inherited from an already-augmented input GLB.
+    """Drop images/textures inherited from the input GLB (defensive net).
 
-    A fresh converter GLB has none. Re-augmenting a previously exported file
-    would otherwise keep the old (orphaned) images and double the file size.
+    A fresh converter GLB has none. Since the 2026-11-01 guard in augment_glb
+    this cannot be reached with our own augmented files (they are refused
+    before any work starts): the JSON side is cleaned here so a foreign GLB
+    that happens to carry images cannot leak orphaned entries into the
+    manifest. The old binary payload cannot be removed without rebuilding the
+    geometry prefix, which is exactly why re-augmentation is refused upstream.
     """
     if not base_images and not base_textures:
         return
@@ -1163,6 +1181,18 @@ def augment_glb(source, dest, catalog, asset_id, output_root, cancel=None, tex_c
                 material_overrides=None):
     r = GlbReader(source)
     g = copy.deepcopy(r.g)
+    # 2026-11-01 (audit): re-applying materials to an already-augmented GLB kept
+    # the old PNG payload as dead bytes in the BIN chunk (the strip below can
+    # only clean the JSON, the geometry prefix of the binary must stay), so the
+    # file grew by the full texture size on every pass. No current caller
+    # legitimately re-augments: every entry point starts from fresh converter
+    # geometry. Refuse such input loudly instead of growing the file silently.
+    if any(isinstance(m.get('extras'), dict) and 'tloukit' in m['extras']
+           for m in (g.get('materials') or [])):
+        raise ValueError(
+            'GLB is already material-augmented (tloukit extras present): ' + str(source)
+            + '. Re-applying materials would keep the previous texture payload in '
+              'the binary and grow the file; export fresh geometry instead.')
     data = bytearray(r.bin)
     base_images = len(g.get('images') or [])
     base_textures = len(g.get('textures') or [])
@@ -1304,6 +1334,12 @@ def export_asset(db_path, asset_id, output_root, lod_policy='all', progress=None
                 shutil.rmtree(job)
             result['output'] = str(dest)
             atomic_write_json(dest / 'material_manifest.json', dict(schema='tloukit-materials/1', **result))
+    # 2026-11-01 (audit): params views must not outlive the job (Windows locks).
+    try:
+        import material_params as _MP
+        _MP.close_views()
+    except Exception:
+        pass
     return result
 
 

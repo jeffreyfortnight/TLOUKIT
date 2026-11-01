@@ -169,10 +169,53 @@ def _param_vector(entry, prefix):
     return None, ""
 
 
+def _longpath_copy(root: Path, path: Path):
+    """Copy a file whose path exceeds MAX_PATH to a short stable path.
+
+    2026-11-01 (Joel Guitar lineup): the exporter runs on long-path-aware
+    Python and writes PNGs past the 260-char Windows limit; Blender's Python
+    still enforces it, so ``Path.is_file`` lies (listdir sees the folder, stat
+    on the file raises WinError 3). The kernel API with an extended-length
+    prefix reads them regardless of the process manifest. The copy lands in
+    ``Textures/_longpath/<hash>.png`` beside the originals and STAYS there:
+    Blender reads pixels lazily and the saved .blend keeps the path, so a
+    deleted temp would render magenta on every later open. Returns the short
+    path, or None when the file really is absent.
+    """
+    import ctypes
+    import hashlib
+    src = "\\\\?\\" + str(path)
+    folder = root / "Textures" / "_longpath"
+    dst = folder / (hashlib.sha1(str(path).encode("utf-8", "replace")).hexdigest()[:16]
+                    + path.suffix.lower())
+    if dst.is_file():
+        return dst
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        if not ctypes.windll.kernel32.CopyFileW(src, str(dst), False):
+            return None
+        return dst
+    except Exception:
+        return None
+
+
 def _load(root: Path, rel: str, non_color: bool = False):
     path = (root / rel.replace("\\", "/")).resolve()
     if not path.is_file():
-        return None
+        # Long-path fallback: distinguish "really absent" from "past MAX_PATH"
+        # before giving up, otherwise a textured material silently renders white.
+        if len(str(path)) <= 250 or rel == "":
+            return None
+        copied = _longpath_copy(root, path)
+        if copied is None:
+            return None
+        img = bpy.data.images.load(str(copied), check_existing=True)
+        if non_color:
+            try:
+                img.colorspace_settings.name = "Non-Color"
+            except Exception:
+                pass
+        return img
     img = bpy.data.images.load(str(path), check_existing=True)
     if non_color:
         try:
@@ -675,7 +718,13 @@ def build_materials(root: Path, manifest: Path, log=print) -> dict:
             try:
                 mat.surface_render_method = "DITHERED"
             except Exception:
-                pass
+                # 2026-11-01 (audit): Blender < 4.2 has no surface_render_method;
+                # silently swallowing the failure turned every MASK/BLEND
+                # material (lashes, hair) opaque. Set the legacy flag too.
+                try:
+                    mat.blend_method = "HASHED"
+                except Exception:
+                    pass
     log(f"TLOUKIT_BLEND_MATERIALS rebuilt={rebuilt} eyes={eyes} errors={len(missing)} "
         f"unmatched={len(unmatched)}")
     for name in unmatched[:10]:

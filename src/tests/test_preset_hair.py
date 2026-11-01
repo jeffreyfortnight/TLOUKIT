@@ -8,6 +8,7 @@ hair part. Skips itself when the game is not installed.
 """
 import pathlib
 import sys
+import pytest
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ sys.path.insert(0, str(ROOT / "app"))
 sys.path.insert(0, str(ROOT / "app" / "vendor"))
 
 
+@pytest.mark.game
 class HairLookTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -181,10 +181,14 @@ class Pak:
                 a=start+192*i
                 try:
                     out.append(self._decode_submesh(start,i))
-                except (AssertionError,ValueError) as ex:
+                # 2026-11-01 TLOUKIT: struct.error does not inherit ValueError,
+                # so a truncated descriptor aborted the whole meshes() pass and
+                # lost every already-decoded submesh of the PAK. Catch it beside
+                # the other expected failure modes; reporting stays unchanged.
+                except (AssertionError,ValueError,struct.error) as ex:
                     try:
                         name=self.string(self.ptr(a+32)).split('|')[-1]
-                    except (AssertionError,ValueError):
+                    except (AssertionError,ValueError,struct.error):
                         name=f'submesh {i}'
                     self.partial_skips.append((name,f'{type(ex).__name__}: {str(ex)[:180]}'))
                     self._failed_descriptors.append((a,i,name))
@@ -472,7 +476,7 @@ class Pak:
                 try:
                     count = self.unpack('4I', o)[2]
                     base = self.ptr(o + 40)
-                except (ValueError, AssertionError):
+                except (ValueError, AssertionError, struct.error):
                     continue
                 for i in range(count):
                     a2 = base + 192 * i
@@ -480,13 +484,13 @@ class Pak:
                         nv2, ni2 = self.unpack('2I', a2 + 136)
                         fp2 = self.ptr(a2 + 64)
                         sk2 = self.ptr(a2 + 88)
-                    except (ValueError, AssertionError):
+                    except (ValueError, AssertionError, struct.error):
                         continue
                     if nv2 and ni2 and 0 < fp2 < len(self.d):
                         nw2 = self.unpack('4I', sk2)[1] if sk2 else None
                         try:
                             st2 = self.ptr(a2 + 48)
-                        except (ValueError, AssertionError):
+                        except (ValueError, AssertionError, struct.error):
                             st2 = None
                         cache.setdefault(fp2, (nv2, ni2, nw2, st2))
             self._alias_by_faces = cache

@@ -1,6 +1,7 @@
 """Output layout per SPEC 8: Output/Game|Mods/<archive>--<id>/raw + reports; atomic writes."""
 import hashlib
 import json
+import os
 import pathlib
 import time
 
@@ -11,15 +12,22 @@ def job_dir(output_root: pathlib.Path, archive_name: str, stable_id: str) -> pat
     (d / "reports").mkdir(parents=True, exist_ok=True)
     return d
 
+def _write_atomic(path: pathlib.Path, text: str) -> None:
+    # 2026-11-01 (audit): the docstring promised atomic writes, but plain
+    # write_text could leave a truncated report after a crash mid-write.
+    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
 def write_reports(d: pathlib.Path, manifest: dict, validation: dict, log_lines: list,
                   manifest_name: str = "manifest.json") -> None:
     (d / "reports").mkdir(parents=True, exist_ok=True)
-    (d / "reports" / manifest_name).write_text(
-        json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
-    (d / "reports" / "validation.json").write_text(
-        json.dumps(validation, indent=1, ensure_ascii=False), encoding="utf-8")
-    (d / "reports" / "log.txt").write_text(
-        "\n".join(log_lines) + "\n", encoding="utf-8")
+    _write_atomic(d / "reports" / manifest_name,
+                  json.dumps(manifest, indent=1, ensure_ascii=False))
+    _write_atomic(d / "reports" / "validation.json",
+                  json.dumps(validation, indent=1, ensure_ascii=False))
+    _write_atomic(d / "reports" / "log.txt",
+                  "\n".join(log_lines) + "\n")
 
 def new_job_id() -> str:
     return f"{int(time.time())}-{hashlib.sha256(str(time.time_ns()).encode()).hexdigest()[:6]}"

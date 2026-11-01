@@ -10,6 +10,7 @@ Storage model (M3 fix):
 import json
 import os
 import pathlib
+import shutil
 import sys
 import tempfile
 import time
@@ -151,6 +152,17 @@ def load_state() -> dict:
     data, _warn = _read_json(p, "state")
     if isinstance(data, dict) and data.get("version") == STATE_VERSION:
         return data
+    # 2026-11-01 (audit): a state file written by a NEWER build used to be
+    # dropped silently and then overwritten by the next save, losing the
+    # extraction/export history. Back it up first so nothing is destroyed.
+    if isinstance(data, dict) and isinstance(data.get("version"), int) \
+            and data["version"] > STATE_VERSION and p.exists():
+        try:
+            backup = p.with_name(p.stem + f".newer-v{data['version']}.json")
+            if not backup.exists():
+                shutil.copy2(p, backup)
+        except OSError:
+            pass
     legacy = default_paths()["cache"] / "extract_state.json"
     leg, _w2 = _read_json(legacy, "legacy state")
     migrated = isinstance(leg, dict)

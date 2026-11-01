@@ -11,17 +11,31 @@ import psarc_adapter as PA
 
 VERSION = 1
 
+_last_load_warning = ""    # 2026-11-01 (audit): a silently reset cache used to
+                           # trigger a full re-index with no explanation anywhere
+
+
+def last_load_warning() -> str:
+    return _last_load_warning
+
+
 def cache_path(cache_dir: pathlib.Path) -> pathlib.Path:
     return cache_dir / "content_index.json"
 
 def load(cache_dir: pathlib.Path) -> dict:
+    global _last_load_warning
     p = cache_path(cache_dir)
     try:
         d = json.loads(p.read_text(encoding="utf-8"))
         if d.get("version") == VERSION:
             return d.get("archives", {})
-    except Exception:
+        _last_load_warning = (f"content index version mismatch in {p.name} "
+                              f"(file {d.get('version')!r}, app {VERSION}); reindexing")
+    except FileNotFoundError:
         pass
+    except Exception as ex:
+        _last_load_warning = (f"content index {p} unreadable ({type(ex).__name__}: {ex}); "
+                              "it was reset and will be rebuilt")
     return {}
 
 def save(cache_dir: pathlib.Path, archives: dict) -> None:

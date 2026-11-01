@@ -3,6 +3,8 @@ import os,sys
 from pathlib import Path
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-# These files execute against C:\Games and mutate C:\TLOUKIT at import time.
-# Preserve them as historical integration scripts; run explicitly on that host.
-collect_ignore=['test_app.py','test_cache_state.py','test_export_button.py','test_m3_export.py','test_ui_repair.py']
+# 2026-11-01 (audit): the five historical integration scripts moved to
+# legacy_excluded/ (see its README). They execute against C:\Games and mutate
+# C:\TLOUKIT at import time, so they must never be collected silently again —
+# the old collect_ignore-by-name left regressions in those zones invisible.
+collect_ignore=['legacy_excluded']

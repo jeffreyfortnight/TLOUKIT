@@ -17,6 +17,7 @@ Plus the reporting fix: per-submesh skips are not skipped PAKs.
 """
 import sys
 import types
+import pytest
 import unittest
 from pathlib import Path
 
@@ -241,6 +242,7 @@ class SkeletonAmbiguityTests(unittest.TestCase):
         self.assertIn("different rigs", why)
 
 
+@pytest.mark.game
 class LookDatabaseTests(unittest.TestCase):
     """Presets come from the game's look table, not from PAK-name guessing."""
 
