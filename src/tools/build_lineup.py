@@ -25,7 +25,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--names", required=True)
-    ap.add_argument("--blender", default=r"C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe")
+    # 2026-11-01 (audit): no hard-coded Steam path; empty default means
+    # blender_check.find_blender resolves it (PATH first, then standard
+    # install layouts). --blender still wins.
+    ap.add_argument("--blender", default="")
     ap.add_argument("--data-dir", default="")
     ap.add_argument("--report", default="")
     a = ap.parse_args()
@@ -54,14 +57,19 @@ def main():
         return _real_rmtree(path, *args, **kwargs)
 
     shutil.rmtree = _keep
-    h = AP.Harness(a.blender)
+    # Resolve Blender through the app's own discovery (PATH -> standard layouts).
+    import blender_check as _BC
+    blender = a.blender or _BC.find_blender("")
+    if not blender:
+        print("WARNING: blender.exe not found; .blend scenes will be skipped")
+    h = AP.Harness(blender)
     h.paths["output_game"] = out / "Output"
     h.paths["output_mods"] = out / "OutputMods"
     h.paths["jobs"] = out / "Jobs"
     for p in (h.paths["output_game"], h.paths["output_mods"], h.paths["jobs"]):
         p.mkdir(parents=True, exist_ok=True)
 
-    CV.load_from_game(str(AP.MAIN.parent.parent.parent), h._index_cache,
+    CV.load_from_game(str(AP.MAIN), h._index_cache,
                       cache_dir=str(SRC.parent / "TLOUKIT_Data" / "Cache"))
     # The real Main registers the assembly recipes right after loading the
     # catalog; without this the export only writes per-archive scenes and never
@@ -85,7 +93,7 @@ def main():
         try:
             res = h._do_export_assets(jobs, "lod0", "Game", materials=True,
                                       log=lambda lvl, msg: None,
-                                      scene_fmt="blend", blender_path=a.blender)
+                                      scene_fmt="blend", blender_path=blender)
         except Exception as ex:
             rows.append({"preset": v.label, "error": f"{type(ex).__name__}: {ex}"})
             print("   EXCEPTION", type(ex).__name__, ex, flush=True)
