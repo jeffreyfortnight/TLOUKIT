@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-11-03 (вечер, продолжение) — уборка 22 ГБ → 11 ГБ, порядок в знаниях
+
+Выполнено по `docs/CLEANUP_PLAN_2026-11-03.md` после подтверждения владельцем.
+
+- **Сначала коммит.** `3c1a903` — 88 файлов, 13 030 строк: весь mod-build,
+  три рабочих пространства, Blender-аддон, 14 тестов, документы за 02–03.11.
+  До этого 21 файл исходников жил без версии.
+- **Удалено 11 ГБ мусора:** 18 старых `dist_*`, `build_new`, 13 старых пар
+  бэкапов + пары от 01.11, `textures_v2.sqlite` (3.6 ГБ), `Temp/Jobs`,
+  15 `frozen_check*`, `ui_review/data`, промежуточные файлы исследований,
+  zip для ChatGPT, `_internal.replaced-b`, кэши.
+- **Оставлено намеренно:** `pak_patch.py` (импортируется из
+  `docs/analysis/pak_roundtrip/build_test_mod.py`), `export_blend_scene.py`
+  (исполняется внутри Blender), `vanilla_body.pak` (фикстура 17 тестов),
+  `data/vanilla_stage`, `docs/evidence`, ASTRA, `comunity mods` (решение
+  владельца).
+- **Найден баг в тестах:** `needs_real = pytest.mark.game(pytest.mark.skipif(...))`
+  не стакает маркеры — skipif просто становится аргументом `game`. Пять
+  «real data» тестов никогда не скипались и падали бы на любой машине без мода
+  владельца. Заменено на явную функцию с двумя декораторами.
+- **Снимок `Latest source code` пересобран по рецепту:** 561 → 156 МБ, без
+  `_internal`/`data/mod`/exe, с `data/vanilla_stage` для тестов. Прогон из
+  снимка: **292 passed, 19 skipped** (раньше было 19 failed).
+- **Порядок в знаниях:** `docs/README.md` переписан как единый вход с тремя
+  уровнями; добавлен `docs/ASTRA_REFERENCE.md` (правило «расхождение решается
+  в пользу игры»); `docs/evidence/INDEX.md` (что чем доказано);
+  `SHOE_SWAP_GUIDE.md` поднят в главы; три UI-отчёта убраны в
+  `docs/archive/2026-11/`; `ARCHITECTURE.md` и `TLOUKIT_SESSION_CONTEXT.md`
+  приведены к текущему коду.
+- **Проверено:** `pytest tests/ -q` → **310 passed, 1 skipped**.
+
 ## 2026-11-03 (вечер) — внешний UX/Job-патч применён и проверен
 
 Патч от внешнего ревьюера (`aioutput/TLOUKIT_PATCH_2026-11-03.zip`), проверен

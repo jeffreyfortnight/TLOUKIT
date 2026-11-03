@@ -1,22 +1,29 @@
 # Архитектура
 
-Обновлено: 2026-10-30 (после полного ревью; до этого документ не менялся с 10.10).
+Обновлено: 2026-11-03 (добавлены рабочие пространства Characters/Outfits и сборка мода; до этого — 30.10).
 
 `main.py → ui_main.Main → фоновые jobs → queued Qt signals → интерфейс`.
 
 `PSARC/DSAR → archive_io.Archive → EntryReader → texture_format.PakView → SQLite Catalog → Texture Browser → material_export → GLB/PNG/manifest`.
 
+`GLB (Bridge) → game_mod.read_glb_mesh → pak_texture/pak_edit → psarc_write → .psarc в папку mods`.
+
 | Слой | Реализация | Ответственность |
 |---|---|---|
-| Запуск / диагностика | main.py, diagnostics.py | Обычный запуск и отдельные проверки source/frozen (`--verify-core`, `--verify-ui`, `--preset-list`, `--scene-smoke`, `--export-smoke`) |
-| Основное окно | ui_main.py, tree_paths.py, selection_index.py, export_dialog.py, i18n.py (только EN) | Дерево, исходные TOC-пути, поиск, Game/Mods, пресеты (варианты), экспорт. **Известный долг:** экспортный пайплайн живёт методами окна (~5300 строк); кандидат на выделение — ExportService |
+| Запуск / диагностика | main.py, diagnostics.py | Обычный запуск и отдельные проверки source/frozen (`--verify-core`, `--verify-ui`, `--preset-list`, `--scene-smoke`, `--export-smoke`, `--build-mod`, `--swap-texture`) |
+| Основное окно | ui_main.py, tree_paths.py, selection_index.py, export_dialog.py, i18n.py (только EN) | `QTabWidget` из трёх рабочих пространств, дерево архивов, поиск, Game/Mods, пресеты (варианты), диспетчер экспорта. **Известный долг:** 5526 строк, экспортный пайплайн живёт методами окна; кандидат на выделение — ExportService |
+| Characters | characters_view.py | Образ → превью (Qt OpenGL) → состав (части, материалы, проблемы) → экспорт. Game-only |
+| Outfits | outfits_view.py | Уже экспортированные образы: часть → меш → материал → карта; `Extract/Replace PNG`; `Materials…` (слоты шейдера); `Build mod…` через общий `jobs.Job` |
+| Архивы | ui_main.py (assets_page) | Сырые PSARC/PAK: дерево, извлечение, экспорт выбранных PAK (в Mods — единственный путь экспорта) |
 | Пресеты | character_variants.py, look_database.py | Каталог 1204 пресета из таблицы образов игры (`bin.psarc :: dc1/look2/characters.bin`) + alias-скины с материалами; встроенный hand-written список как fallback |
 | Скелеты | skeleton_candidates.py, pak_caps.py | Правила имён (семейство, цифры авторов модов), проверка числа костей, амбигуитет не «разрешается», а репортится |
-| Задачи | jobs.py | Worker, queued signals, отмена; виджеты только на UI thread; один тяжёлый job одновременно |
+| Задачи | jobs.py | Worker, queued signals, отмена (`JobCancelled`), один тяжёлый job одновременно; виджеты только на UI thread |
 | Поиск источников | game_locator.py, search_index.py, mods_index.py | Сканирование выбранной папки в worker, исключение mods, повтор failed index; отдельный индекс модов |
 | Чтение | archive_io.py, vendor/dsar_low.py, vendor/psarc_low.py | Point-read DSAR raw/LZ4, PSARC raw/zlib, exact MD5 исходного пути |
 | Извлечение | psarc_adapter.py, safe_paths.py, mods_copy.py, cache_ops.py | Потоковые куски, безопасные Windows-пути, временный файл, fsync/replace; очистка только Cache/Temp, junction не пересекаются |
 | Геометрия | glb_export.py → vendor/astra_convert.py | Конвертер ASTRA сохранён побайтно; rig по точному имени и числу костей, все JOINTS/WEIGHTS; сборка образов из полных наборов |
+| Сборка мода | game_mod.py, pak_edit.py, pak_streams.py, psarc_write.py, mesh_lod.py | GLB → замена сабмеша PAK (ближайшие вершины, веса, вершинный цвет), генерация LOD1–3, сборка PSARC+DSAR, атомарная публикация |
+| Текстуры PAK | pak_texture.py, bc_codec.py | Слоты материала, BC1/3/4/5/7 → PNG, запись новых страниц, ключ текстуры как идентичность |
 | Материалы | texture_format.py, texture_catalog.py, material_map.py, material_params.py | Независимое чтение метаданных PAK; доказанная раскладка каналов (R=roughness, G=AO, B=metalness); константы шейдеров игры; неизвестные поля сохраняются |
 | Каталог | texture_catalog.Catalog | SQLite WAL, транзакция на источник, fingerprint size/mtime_ns, повтор failed, overrides, canon-путь для кросс-источников |
 | 2D / 3D | texture_browser.py, model_viewer.py | Каналы, zoom/pan; Qt OpenGL neutral pose, orbit/pan/zoom, без браузерного движка |

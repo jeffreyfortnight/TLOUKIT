@@ -60,12 +60,20 @@ def _resolve_mod_psarc():
 
 MOD_PSARC = _resolve_mod_psarc()
 GAME_COMMON = _resolve_game_common()
+_REAL_DATA_MISSING = not MOD_PSARC.is_file() or not GAME_COMMON.is_file()
+
 
 # 2026-11-01 (audit): live tests carry the "game" marker so
 # `pytest -m "not game"` can deselect the heavy tier as pytest.ini documents.
-needs_real = pytest.mark.game(pytest.mark.skipif(
-    not MOD_PSARC.is_file() or not GAME_COMMON.is_file(),
-    reason="real mod PSARC and installed game common.psarc not present"))
+# 2026-11-03: the two marks must be applied one after the other. Writing
+# `pytest.mark.game(pytest.mark.skipif(...))` only stores the skipif mark as an
+# argument of `game`, so the tests never skipped and failed with
+# FileNotFoundError on a machine without the real mod PSARC.
+def needs_real(fn):
+    fn = pytest.mark.skipif(
+        _REAL_DATA_MISSING,
+        reason="real mod PSARC and installed game common.psarc not present")(fn)
+    return pytest.mark.game(fn)
 
 
 # ---------- synthetic PSARC helper (same proven layout as test_review_regressions) ----------
