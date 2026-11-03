@@ -1,0 +1,19 @@
+{
+ "schema": "tloukit-bridge-export/2",
+ "blend": "",
+ "objects": [
+  {
+   "object": "submesh_00_LOD_1",
+   "part": "ellie-intergalactic-body",
+   "pak": "ellie-intergalactic-body.pak",
+   "submesh": 0,
+   "lod": 0,
+   "replaces": "intergalactic_jacket_shoes_lod0_LODShape0_shader0_merged_partition0",
+   "material": "Default",
+   "vertices": 50774,
+   "polygons": 93628,
+   "armature": "ellie-skel_Armature",
+   "groups": 14
+  }
+ ]
+}

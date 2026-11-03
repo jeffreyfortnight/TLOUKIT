@@ -51,3 +51,6 @@ desktop.ini
 
 # scratch test-data dir (lineups, test catalog copies)
 TLOUKIT_Data_Test/
+
+# owner scratch: test mods built by hand (Jordan swap and friends)
+my_projects/
