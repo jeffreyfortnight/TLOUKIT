@@ -33,6 +33,37 @@ def glb_mesh_names(path):
     except Exception:
         return set()
 
+
+from name_contract import object_name  # noqa: E402  (ships beside this script)
+
+
+def rename_meshes(objects, part):
+    """Give every imported mesh a readable, unique name and keep the machine one.
+
+    Contract (name_contract.py): the object is '<part>.<Label>' where part is the
+    PAK stem; the original submesh name stays in `tloukit_mesh` and the
+    exporter's own `source_pak` / `source_submesh` props are untouched — that is
+    what the future build step reads. Renaming happens AFTER the geometry
+    validation, which matches objects by their imported names.
+    """
+    used = {o.name for o in bpy.data.objects}
+    renamed = 0
+    for obj in sorted(objects, key=lambda o: o.name):
+        if obj.type != 'MESH':
+            continue
+        original = obj.name
+        obj['tloukit_mesh'] = original
+        obj['tloukit_part'] = part
+        name = object_name(part, original, used)
+        used.discard(original)
+        used.add(name)
+        obj.name = name
+        if obj.data is not None:
+            obj.data.name = name
+        renamed += 1
+    return renamed
+
+
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 geometry_reports=[]
@@ -75,6 +106,10 @@ for rec in data['files']:
         coll.objects.link(obj)
     coll.hide_viewport=path.parent.name not in ('LOD0','skeletons')
     coll.hide_render=coll.hide_viewport
+    try:
+        rename_meshes(new, path.stem)
+    except Exception as ex:
+        print('TLOUKIT_BLEND_RENAME_WARNING %s: %s' % (type(ex).__name__, ex))
 
 # 2026-10-30 (owner: "на лице каша из костей, на руках и ногах всё нормально").
 # Measured cause, not a guess: the glTF importer gives EVERY childless bone the
@@ -338,6 +373,15 @@ except Exception as ex:
 # the recorded part NAME (the variants are named in the data); the base parts
 # stay exactly where they were.
 _VARIANT_TOKENS=('-gun-l','-gun-r','-gun-center','-chopped-','-detached-','-pustule')
+# 2026-11-02: a trailing body-region word is a part, never a state of the part
+# before it. Without this guard `ellie-seattle-tshirt-arms` was read as a damage
+# variant of `ellie-seattle-tshirt` and moved into the hidden
+# '[damage variants]' collection — the exported .blend then opened with the arms
+# and legs of the outfit invisible (measured: 5 of 28 meshes, visible_get False).
+_REGION_TAIL={'head','body','arms','arm','legs','leg','hair','hands','hand','feet',
+              'foot','torso','face','eyes','eye','teeth','neck','backpack','jacket',
+              'shirt','tshirt','pants','shorts','shoes','boots','holster','mask',
+              'cloth','belt','hat','glasses'}
 def _is_variant_stem(stem):
     low=stem.lower()
     import re as _re
@@ -359,6 +403,8 @@ def _variant_base(stem, all_stems):
     (ellie-head / ellie-body / ellie-arms) never group: those are regions.
     """
     parts=stem.split('-')
+    if parts[-1].lower() in _REGION_TAIL:
+        return None
     for cut in range(len(parts)-1,0,-1):
         prefix='-'.join(parts[:cut])
         if prefix in all_stems:

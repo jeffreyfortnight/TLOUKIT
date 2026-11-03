@@ -36,7 +36,7 @@ def ui(out,catalog=None,preview=None):
     from PySide6.QtWidgets import QApplication
     from PySide6.QtCore import QTimer
     from ui_main import Main
-    app=QApplication([]);w=Main();w.resize(1720,1000);w.show();w.workspace.setCurrentIndex(1)
+    app=QApplication([]);w=Main();w.resize(1720,1000);w.show();w.open_texture_catalogue()
     tb=w.texture_browser;start=time.monotonic()
     report=dict(frozen=bool(getattr(sys,'frozen',False)),qt_platform=app.platformName(),scale_factor=os.environ.get('QT_SCALE_FACTOR','1'),device_pixel_ratio=w.devicePixelRatioF(),
         restored_workspace=initial.get('workspace'),restored_texture_state=initial.get('texture_browser',{}))

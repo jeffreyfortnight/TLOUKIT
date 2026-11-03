@@ -283,7 +283,7 @@ class TextureBrowser(QWidget):
             self.image.original=None
             self.image.scene().clear()
             self.update_actions()
-        if self.host.workspace.currentIndex() == 1:
+        if self.host.textures_active():
             self.host.status.showMessage(self.status.text())
 
     def select_texture(self):
@@ -344,7 +344,7 @@ class TextureBrowser(QWidget):
         b=self.current_binding()
         if b and not self.restoring:
             self.search.setText(b['key'])
-            if self.host.workspace.currentIndex()==1:
+            if self.host.textures_active():
                 self.host.set_texture_search_from_browser(b['key'])
             self.role.setCurrentText(b['role'] if b['role'] in ('BaseColor','Normal','AO','Roughness') else 'UNASSIGNED')
         self.show_inspector();self.update_actions()
@@ -392,7 +392,7 @@ class TextureBrowser(QWidget):
         for error in res.get('errors',[])[:20]:self.host.log_msg('ERROR',error)
         for warning in res.get('warnings',[])[:20]:self.host.log_msg('WARNING',warning)
         self.host.log_msg('INFO',f'Texture Browser {kind}: {res.get("status","Failed")}')
-        if self.host.workspace.currentIndex() == 1:
+        if self.host.textures_active():
             self.host.status.showMessage(self.status.text())
         if kind=='index':self.refresh_assets();self.query()
         if kind in ('export','preview') and res.get('ok'):

@@ -238,32 +238,35 @@ class Main(QMainWindow):
         tb.setFloatable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.addToolBar(tb)
-        title = QLabel("TLOUKIT")
-        title.setObjectName("title")
-        tb.addWidget(title)
-        tb.addSeparator()
-
+        # 2026-11-02 (owner screenshot): two QWidgetActions side by side were
+        # painted twice — a ghost row of buttons hung above Game/Mods. One
+        # container widget avoids the double paint and reads as a segmented
+        # control instead of two loose buttons.
+        mode_box = QWidget()
+        mode_lay = QHBoxLayout(mode_box)
+        mode_lay.setContentsMargins(0, 0, 0, 0)
+        mode_lay.setSpacing(4)
         self.btn_game = QPushButton()
         self.btn_game.setCheckable(True)
         self.btn_game.setObjectName("modeButton")
         self.btn_game.clicked.connect(lambda: self.set_mode("Game"))
-        tb.addWidget(self.btn_game)
+        mode_lay.addWidget(self.btn_game)
         self.btn_mods = QPushButton()
         self.btn_mods.setCheckable(True)
         self.btn_mods.setObjectName("modeButton")
         self.btn_mods.clicked.connect(lambda: self.set_mode("Mods"))
-        tb.addWidget(self.btn_mods)
+        mode_lay.addWidget(self.btn_mods)
+        tb.addWidget(mode_box)
 
+        # 2026-11-02 (owner request): the path string plus a "…" button read as
+        # clutter. One button says what it does; the path lives in the tooltip
+        # and in the Sources panel.
         self.lbl_game = QLabel()
-        self.lbl_game.setObjectName("hint")
-        self.lbl_game.setMaximumWidth(280)
-        self.lbl_game.setToolTip("Detected game root")
-        tb.addWidget(self.lbl_game)
-        btn_browse = QPushButton("…")
-        btn_browse.setToolTip("Browse game folder")
-        btn_browse.setMinimumWidth(34)
-        btn_browse.clicked.connect(self.browse)
-        tb.addWidget(btn_browse)
+        self.lbl_game.setVisible(False)
+        self.btn_game_path = QPushButton("Game Path")
+        self.btn_game_path.setToolTip("Choose the game folder")
+        self.btn_game_path.clicked.connect(self.browse)
+        tb.addWidget(self.btn_game_path)
         tb.addSeparator()
 
         self.btn_refresh = QPushButton()
@@ -279,10 +282,12 @@ class Main(QMainWindow):
         self.search.setMaximumWidth(520)
         self.search.setPlaceholderText("Search by name or path…")
         self.search.textChanged.connect(self._on_global_search_changed)
-        tb.addWidget(self.search)
+        # Keep the QWidgetAction so a workspace that owns its own search field
+        # (Characters) can hide the toolbar one instead of leaving a dead input.
+        self._search_action = tb.addWidget(self.search)
         self.lbl_index = QLabel()
         self.lbl_index.setObjectName("hint")
-        tb.addWidget(self.lbl_index)
+        self.lbl_index.setVisible(False)  # index state lives in the status bar
         self.btn_build_index = QPushButton()
         self.btn_build_index.clicked.connect(self.build_index)
         self.btn_build_index.setVisible(False)
@@ -290,7 +295,8 @@ class Main(QMainWindow):
         tb.addSeparator()
 
         self.btn_window = QToolButton()
-        self.btn_window.setText("Window")
+        self.btn_window.setText("\u22ef")
+        self.btn_window.setToolTip("Columns and maintenance")
         self.btn_window.setPopupMode(QToolButton.InstantPopup)
         self.window_menu = QMenu(self)
         self.window_actions = []
@@ -304,33 +310,62 @@ class Main(QMainWindow):
             self.window_actions.append(act)
         self.window_menu.addSeparator()
         self.window_menu.addAction("Reset columns", self.reset_columns)
+        self.window_menu.addSeparator()
+        self.window_menu.addAction("Texture catalogue\u2026", self.open_texture_catalogue)
+        self.window_menu.addAction("Cache\u2026", self.cache_dialog)
         self.btn_window.setMenu(self.window_menu)
         tb.addWidget(self.btn_window)
-
-        self.btn_cache = QPushButton("Cache")
-        self.btn_cache.clicked.connect(self.cache_dialog)
-        tb.addWidget(self.btn_cache)
 
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
         root.setContentsMargins(8, 8, 8, 8)
         root.setSpacing(6)
+        # 2026-11-02 (owner request): the permanent "Geometry repack: NOT
+        # SUPPORTED" note read as a defect notice on every screen. Kept as a
+        # hidden object so existing code that writes into it does not break.
         self.lbl_risk = QLabel()
         self.lbl_risk.setObjectName("hint")
         self.lbl_risk.setWordWrap(True)
-        root.addWidget(self.lbl_risk)
+        self.lbl_risk.setVisible(False)
 
         self.split = QSplitter(Qt.Horizontal)
         self.split.setObjectName("mainSplitter")
         self.workspace = QTabWidget()
-        self.workspace.addTab(self.split, 'Assets')
+        # 2026-11-02: Archives gets the same header strip as the other
+        # workspaces — title, counts, and what this section is actually for.
+        self.assets_page = QWidget()
+        _ap = QVBoxLayout(self.assets_page)
+        _ap.setContentsMargins(0, 0, 0, 0)
+        _ap.setSpacing(6)
+        _head = QHBoxLayout()
+        _head.setSpacing(10)
+        self.assets_title = QLabel("Archives")
+        self.assets_title.setObjectName("panelTitle")
+        _head.addWidget(self.assets_title)
+        self.assets_sub = QLabel("")
+        self.assets_sub.setObjectName("hint")
+        _head.addWidget(self.assets_sub)
+        _head.addStretch(1)
+        self.assets_hint = QLabel("Browse and extract source archives, or export selected PAK resources")
+        self.assets_hint.setObjectName("hint")
+        _head.addWidget(self.assets_hint)
+        _ap.addLayout(_head)
+        _ap.addWidget(self.split, 1)
+        self.workspace.addTab(self.assets_page, 'Archives')
         root.addWidget(self.workspace, 1)
 
         left = QWidget()
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
         lv.setSpacing(6)
+        # 2026-11-02 (owner request): the asset search belongs in the panel, in
+        # the same place as the Characters search — not in the global toolbar.
+        self.assets_search = QLineEdit()
+        self.assets_search.setPlaceholderText("Search assets by name or path…")
+        self.assets_search.setClearButtonEnabled(True)
+        self.assets_search.textChanged.connect(self.search.setText)
+        lv.addWidget(self.assets_search)
         gb_src = QGroupBox("Sources")
         gl = QVBoxLayout(gb_src)
         self.lbl_sources = QLabel()
@@ -351,28 +386,19 @@ class Main(QMainWindow):
         # 2026-10-28 (owner request): the catalog now holds ~54 game looks, so a
         # character filter sits above it — pick a character and the preset list
         # shows only that character's looks instead of one long dropdown.
+        # 2026-11-02: the character/preset pickers moved to the Characters
+        # workspace. The widgets stay as the shared state the Characters view
+        # writes into, but they are not part of this panel any more.
         self.lbl_char = QLabel("Character")
-        self.lbl_char.setObjectName("hint")
-        gf.addWidget(self.lbl_char)
+        self.lbl_char.setVisible(False)
         self.cmb_character = QComboBox()
-        self.cmb_character.setToolTip("Filter the preset list by character.")
+        self.cmb_character.setVisible(False)
         self.cmb_character.currentTextChanged.connect(self._on_character_filter_changed)
-        gf.addWidget(self.cmb_character)
         self.lbl_variant = QLabel("Preset")
-        self.lbl_variant.setObjectName("hint")
-        gf.addWidget(self.lbl_variant)
+        self.lbl_variant.setVisible(False)
         self.cmb_variant = QComboBox()
-        self.cmb_variant.setToolTip(
-            "Check every PAK of a render-verified character variant.\n"
-            "Selecting another variant first unchecks ALL PAKs of the previous "
-            "variant, including ones you ticked by hand. Every unrelated manual "
-            "check stays untouched.")
+        self.cmb_variant.setVisible(False)
         self.cmb_variant.currentTextChanged.connect(self.on_variant_selected)
-        gf.addWidget(self.cmb_variant)
-        self.lbl_variant.setVisible(self.mode == "Game")
-        self.cmb_variant.setVisible(self.mode == "Game")
-        self.lbl_char.setVisible(self.mode == "Game")
-        self.cmb_character.setVisible(self.mode == "Game")
         frow = QHBoxLayout()
         self.btn_preset_all = QPushButton()
         self.btn_preset_all.clicked.connect(self.preset_all)
@@ -399,6 +425,7 @@ class Main(QMainWindow):
         self.tree.setExpandsOnDoubleClick(True)
         for _column, _width in enumerate((420, 76, 108, 82, 280, 125)):
             self.tree.setColumnWidth(_column, _width)
+        self.tree.setColumnHidden(3, True)  # "Children" is empty for every archive
         self.tree.itemChanged.connect(self.on_item_changed)
         self.tree.itemExpanded.connect(self.on_expand)
         self.tree.itemCollapsed.connect(self.on_collapse)
@@ -522,16 +549,70 @@ class Main(QMainWindow):
         root.addWidget(self.bot)
         self.status = QStatusBar()
         self.setStatusBar(self.status)
+        # 2026-11-02: the global texture catalogue is no longer a workspace —
+        # Outfits covers the daily flow (export -> part -> texture). The old
+        # browser stays available from the ⋯ menu for whole-game lookups.
         from texture_browser import TextureBrowser
         self.texture_browser = TextureBrowser(self)
-        self.workspace.addTab(self.texture_browser, 'Texture Browser')
-        self.workspace.setCurrentIndex(1 if self.cfg.get('workspace') == 'textures' else 0)
+        # A child widget without a layout is shown with its parent: the browser
+        # sat at (0,0) of the window and its tab bar painted over Game/Mods.
+        # It is only ever shown inside its own dialog.
+        self.texture_browser.hide()
+        self._texture_dialog = None
+        # 2026-11-02: the character is the object, not the archive. The new
+        # workspace reads the game's own look table and drives the same export
+        # path as the dialog, so there is still exactly one export engine.
+        from characters_view import CharactersView
+        self.characters_view = CharactersView(self)
+        self.workspace.insertTab(0, self.characters_view, 'Characters')
+        # 2026-11-02: Outfits replaces the old Texture Browser workflow —
+        # exported outfit -> part -> mesh -> texture, extract/replace.
+        from outfits_view import OutfitsView
+        self.outfits_view = OutfitsView(self)
+        self.workspace.insertTab(1, self.outfits_view, 'Outfits')
+        _saved_ws = self.cfg.get('workspace') or 'characters'
+        if not self.cfg.get('characters_seen'):
+            # First run after the workspace landed: show it once, then respect
+            # whatever the user picks next.
+            _saved_ws = 'characters'
+            self.cfg['characters_seen'] = True
+        _ws_index = {'characters': 0, 'outfits': 1, 'assets': 2}.get(_saved_ws, 2)
+        self.workspace.setCurrentIndex(_ws_index)
         self.workspace.currentChanged.connect(self.workspace_changed)
         self.workspace_changed(self.workspace.currentIndex())
 
+    def open_texture_catalogue(self):
+        """Whole-game texture lookup in its own window (legacy browser)."""
+        from PySide6.QtWidgets import QDialog, QVBoxLayout
+        if self._texture_dialog is None:
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Texture catalogue")
+            dlg.resize(1500, 900)
+            lay = QVBoxLayout(dlg)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.addWidget(self.texture_browser)
+            self._texture_dialog = dlg
+        self.texture_browser.show()
+        self.texture_browser.show()
+        self._texture_dialog.show()
+        self._texture_dialog.raise_()
+        self._texture_dialog.activateWindow()
+
+    def textures_active(self):
+        """True when the Texture Browser tab is the visible workspace.
+
+        Identity, not an index: the Characters workspace was inserted at 0 on
+        2026-11-02, and three call sites used to hard-code index 1.
+        """
+        try:
+            return (self.workspace.widget(self.workspace.currentIndex())
+                    is getattr(self, "texture_browser", None))
+        except Exception:
+            return False
+
     def _on_global_search_changed(self, text):
         """Route the single toolbar search to the active workspace."""
-        if hasattr(self, "workspace") and self.workspace.currentIndex() == 1 and hasattr(self, "texture_browser"):
+        if hasattr(self, "workspace") and self.textures_active() and hasattr(self, "texture_browser"):
             self.cfg["texture_search_query"] = str(text or "")
             self.texture_browser.set_search(text)
             self._save_timer.start()
@@ -550,14 +631,51 @@ class Main(QMainWindow):
         self._save_timer.start()
 
     def workspace_changed(self, index):
-        is_textures = index == 1
-        self.bot.setVisible((not is_textures) and self.btn_log_toggle.isChecked())
-        self.lbl_risk.setVisible(not is_textures)
+        widget = self.workspace.widget(index) if hasattr(self, "workspace") else None
+        is_textures = widget is getattr(self, "texture_browser", None)
+        is_characters = widget is getattr(self, "characters_view", None)
+        is_outfits = widget is getattr(self, "outfits_view", None)
+        is_archives = widget is getattr(self, "assets_page", None)
+        chrome = not (is_textures or is_characters or is_outfits)
+        self.bot.setVisible(chrome and self.btn_log_toggle.isChecked())
+        self.lbl_risk.setVisible(False)
         # One toolbar search serves the active view. This avoids the old failure
         # mode where users typed 'ellie' into the asset search while the texture
         # catalogue remained unchanged under a second, separate search field.
-        self.search.setVisible(True)
-        self.btn_window.setVisible(not is_textures)
+        # 2026-11-02: the Characters workspace owns its own search field.
+        self.search.setVisible(not (is_characters or is_outfits or is_archives))
+        try:
+            self._search_action.setVisible(not (is_characters or is_outfits or is_archives))
+        except Exception:
+            pass
+        self.btn_window.setVisible(chrome)
+        # The log drawer is hidden in Characters/Textures, so its toggle must be
+        # hidden with it instead of sitting there doing nothing.
+        self.btn_log_toggle.setVisible(chrome)
+        if is_archives:
+            try:
+                blocker = QSignalBlocker(self.assets_search)
+                self.assets_search.setText(self.cfg.get("search_query", "") or "")
+                del blocker
+            except Exception:
+                pass
+            self.cfg["workspace"] = "assets"
+            self.status.showMessage("Archives · browse and extract raw PSARC/PAK")
+            self._save_timer.start()
+            return
+        if is_characters or is_outfits:
+            self.cfg["workspace"] = "characters" if is_characters else "outfits"
+            self.status.showMessage("Characters · pick an outfit, then export" if is_characters
+                                    else "Outfits · exported outfits, parts, textures")
+            try:
+                if is_characters:
+                    self.characters_view.on_workspace_shown()
+                else:
+                    self.outfits_view.on_workspace_shown()
+            except Exception:
+                pass
+            self._save_timer.start()
+            return
         target = (self.texture_browser.search.text() if is_textures and hasattr(self, "texture_browser")
                   else self.cfg.get("search_query", ""))
         placeholder = ("Search textures, paths, keys, materials, slots…" if is_textures
@@ -622,7 +740,7 @@ class Main(QMainWindow):
         self.btn_export.setToolTip(I.t("export_unsupported", L))
         self.btn_open_out.setText(I.t("open_output", L))
         self.btn_cancel.setText(I.t("cancel", L))
-        self.btn_window.setText("Window")
+        self.btn_window.setText("\u22ef")
         self.search.setPlaceholderText(I.t("search_ph", L))
         self.lbl_risk.setText(I.t("repack_risk", L))
         self.lbl_level.setText("Log level:")
@@ -1008,8 +1126,23 @@ class Main(QMainWindow):
         self.cfg["mode"] = m; S.save_settings(self.cfg)
         # 2026-10-24 agent3: variant recipes reference game archives only
         try:
-            self.lbl_variant.setVisible(m == "Game")
-            self.cmb_variant.setVisible(m == "Game")
+            # Preset pickers are not part of this panel any more (see _build);
+            # the Characters workspace owns them.
+            self.lbl_variant.setVisible(False)
+            self.cmb_variant.setVisible(False)
+        except Exception:
+            pass
+        # 2026-11-02 (owner: "жму Mods и ничего не происходит"): the Characters
+        # workspace is game-only, so Mods has to move to the archive tree and
+        # take the game tabs out of the way instead of silently doing nothing.
+        try:
+            is_mods = (m == "Mods")
+            for _idx in (0, 1):                      # Characters, Outfits
+                self.workspace.setTabEnabled(_idx, not is_mods)
+                self.workspace.setTabToolTip(
+                    _idx, "Game content only — switch back to Game" if is_mods else "")
+            if is_mods:
+                self.workspace.setCurrentWidget(self.assets_page)
         except Exception:
             pass
         self._apply_lang(); self.reload_tree()
@@ -1076,6 +1209,10 @@ class Main(QMainWindow):
         self._prune_stale_selection()
         self.log_msg('INFO',f"Scan: {len(self.archives)} archives, {result['excluded']} mod archives excluded")
         self._load_game_preset_catalog()
+        try:
+            self.characters_view.on_catalog_ready()
+        except Exception as ex:
+            self.log_msg("WARNING", f"characters workspace: {type(ex).__name__}: {ex}")
         self._fill_filter_combos()
         self.reload_tree()
         try:
@@ -1153,11 +1290,21 @@ class Main(QMainWindow):
         v = self.verinfo.get("version", "unknown")
         vs = I.t("version_unknown", self.lang) if v == "unknown" else v
         self.lbl_game.setText(f"{r} | {vs}")
+        try:
+            self.btn_game_path.setToolTip(f"{r}\n{vs}\nClick to choose another folder")
+        except Exception:
+            pass
 
     def refresh_sources_label(self):
         self.lbl_sources.setText(f"Game: {len(self.archives)} PSARC (mods excluded)\n"
                                  f"Mods: {len(self.mods_files)} files\n"
                                  f"Index: {len(self._index_cache)} archives cached")
+        try:
+            self.assets_sub.setText(f"{len(self.archives)} archives · "
+                                    f"{len(self._index_cache)} indexed · "
+                                    f"{len(self.mods_files)} mod files")
+        except Exception:
+            pass
 
     # ================= content index =================
     def index_fresh(self):
@@ -1207,6 +1354,13 @@ class Main(QMainWindow):
             self.lbl_index.setText(f"index: {n} archives OK")
         else:
             self.lbl_index.setText("index stale")
+        # The toolbar no longer carries an index chip; keep the state visible
+        # without stealing the row (status bar is the right place for it).
+        try:
+            if self.lbl_index.text():
+                self.status.showMessage(self.lbl_index.text(), 4000)
+        except Exception:
+            pass
         self.btn_build_index.setVisible(bool(self.archives) and not self.index_fresh())
 
     # ================= tree =================
@@ -2076,6 +2230,10 @@ class Main(QMainWindow):
                 self._run_mods_copy(list(then_copy))
         elif kind == "export":
             self._finish_export_assets(res)
+        elif kind == "build_mod":
+            self._set_actions_loading(False)
+            self.btn_cancel.setEnabled(False)
+            self.outfits_view.on_build_finished(res)
         elif kind == "preexport":
             for e in res.get("errors", []):
                 self.log_msg("ERROR", e)
@@ -2203,7 +2361,7 @@ class Main(QMainWindow):
                 scan_job.cancel()
             except Exception:
                 pass
-        self.log_msg("INFO", "cancel requested (safe boundary, tmp cleaned)")
+        self.log_msg("INFO", "cancel requested (worker stops at its next safe checkpoint)")
 
     # ================= selection & extract =================
     def _collect(self):
@@ -2492,6 +2650,14 @@ class Main(QMainWindow):
             self.log_msg("ERROR", str(e))
         for r in reports[:10]:
             self.log_msg("INFO", f"Export result folder: {r}")
+        # 2026-11-02: the worker collapsed identical textures into hard links;
+        # report what it saved (or why it could not).
+        _d = res.get("dedupe") or {}
+        if _d.get("linked"):
+            self.log_msg("INFO", f"Dedupe: {_d['linked']} identical file(s) hard-linked, "
+                                 f"{_d['saved'] / 2 ** 20:.0f} MB saved")
+        elif _d.get("error"):
+            self.log_msg("WARNING", f"dedupe skipped: {_d['error']}")
 
         # Always give the user a visible terminal result, including total failure.
         # In particular, never close the dialog and silently leave Output unchanged.
@@ -3798,6 +3964,13 @@ class Main(QMainWindow):
             # 2026-11-01 (audit): this file is the user-facing job summary; a
             # silent write failure left no trace anywhere.
             warnings.append(f"job.json was not written: {type(ex).__name__}: {ex}")
+        # 2026-11-02: after every file is published, collapse identical textures
+        # (per-PAK, character set, BlenderTextures) into hard links. Never fatal.
+        try:
+            import dedupe as _DD
+            _dedupe_stats = _DD.hardlink_duplicates(job_root)
+        except Exception as _ex:
+            _dedupe_stats = {"error": f"{type(_ex).__name__}: {_ex}"}
         return {"ok": ok_files,
                 "skipped": max(paks_skipped, len(whole_pak_skips)),
                 "paks_requested": len(requested_names),
@@ -3817,7 +3990,7 @@ class Main(QMainWindow):
                 "glb_files": int(ok_files) or len([g for g in exp.get("glbs", [])
                                                    if self._glb_ok(g, validations)]),
                 "cancelled": False, "reports": reports, "per_archive": per_archive_status,
-                "output_root": str(job_root),
+                "output_root": str(job_root), "dedupe": _dedupe_stats,
                 "job_id": jobid, "mode": mode, "export": True,
                 "result_status": ("Failed" if ok_files == 0 else ("Partial" if errors or skipped_items or warnings or n_ok_req < n_requested else "Success"))}
 
@@ -5166,6 +5339,11 @@ class Main(QMainWindow):
     # ================= state =================
     def _restore_state(self):
         try:
+            self.characters_view.apply_state(self.cfg.get('characters_view') or {})
+            self.outfits_view.apply_state(self.cfg.get('outfits_view') or {})
+        except Exception:
+            pass
+        try:
             lf = self.cfg.get("log_filter", "ALL")
             if lf in ("ALL", "INFO", "SUCCESS", "WARNING", "ERROR"):
                 self._log_filter = lf
@@ -5190,6 +5368,9 @@ class Main(QMainWindow):
             hs = self.cfg.get("header")
             if hs:
                 self.tree.header().restoreState(bytes.fromhex(hs))
+            # restoreState() brings back every column, including the ones the
+            # layout hides on purpose ("Children" is empty for archives).
+            self.tree.setColumnHidden(3, True)
             sc = self.cfg.get("sort_col")
             if sc is not None:
                 try:
@@ -5200,7 +5381,7 @@ class Main(QMainWindow):
             pass
         try:
             self._expanded_paths = set(self.cfg.get("expanded_paths", [])[:EXPAND_PERSIST_CAP])
-            query = (self.texture_browser.search.text() if self.workspace.currentIndex() == 1
+            query = (self.texture_browser.search.text() if self.textures_active()
                      else self.cfg.get("search_query", ""))
             blocker = QSignalBlocker(self.search)
             self.search.setText(query or "")
@@ -5214,7 +5395,20 @@ class Main(QMainWindow):
 
     def _save_state(self):
         self.cfg['texture_browser'] = self.texture_browser.state()
-        self.cfg['workspace'] = 'textures' if self.workspace.currentIndex() == 1 else 'assets'
+        try:
+            self.cfg['characters_view'] = self.characters_view.state()
+            self.cfg['outfits_view'] = self.outfits_view.state()
+        except Exception:
+            pass
+        _ws = self.workspace.widget(self.workspace.currentIndex())
+        if _ws is getattr(self, "texture_browser", None):
+            self.cfg['workspace'] = 'textures'
+        elif _ws is getattr(self, "characters_view", None):
+            self.cfg['workspace'] = 'characters'
+        elif _ws is getattr(self, "outfits_view", None):
+            self.cfg['workspace'] = 'outfits'
+        else:
+            self.cfg['workspace'] = 'assets'
         self.cfg["mode"] = self.mode
         self.cfg["window"] = {"w": self.width(), "h": self.height()}
         try:

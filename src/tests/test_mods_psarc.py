@@ -346,7 +346,8 @@ def test_texture_browser_scope_labels(monkeypatch, tmp_path):
     w = make_main(monkeypatch, tmp_path)
     try:
         w.show()  # visibility flags need a shown top-level window (no-op offscreen)
-        w.workspace.setCurrentIndex(1)  # Texture Browser tab must be active
+        # 2026-11-02: the catalogue is its own window now, not a workspace tab.
+        w.open_texture_catalogue()
         for _ in range(10):
             app.processEvents()
         tb = w.texture_browser

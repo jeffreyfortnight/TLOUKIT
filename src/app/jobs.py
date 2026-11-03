@@ -6,6 +6,10 @@ import threading
 import uuid
 from PySide6.QtCore import QObject, Signal
 
+class JobCancelled(Exception):
+    """Raised by a worker at a safe cancellation boundary."""
+
+
 class JobSignals(QObject):
     progress = Signal(int, int, str)   # done, total, current name
     message = Signal(str, str)         # level, text
@@ -36,13 +40,17 @@ class Job:
                 res = self.fn(*self.args, progress=prog,
                               cancel=self.cancelled, log=self._log, **self.kwargs)
                 res = dict(res or {})
+            except JobCancelled as ex:
+                res = {"ok": 0, "skipped": 0, "errors": [],
+                       "cancelled": True, "cancel_reason": str(ex),
+                       "bytes": 0, "files": 0}
             except Exception as ex:
                 import traceback
                 res = {"ok": 0, "skipped": 0,
                        "errors": [f"FATAL {type(ex).__name__}: {ex}\n{traceback.format_exc(limit=5)}"],
                        "bytes": 0, "files": 0}
             res["job_id"] = self.job_id
-            res["cancelled"] = self.cancelled()
+            res["cancelled"] = bool(res.get("cancelled") or self.cancelled())
             self._result = res
             self._done.set()
             try:

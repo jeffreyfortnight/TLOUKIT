@@ -12,7 +12,7 @@ STR = {
     "refresh": "Refresh",
     "extract_archive": "Extract Archive",
     "extract_selected": "Extract Selected Files",
-    "export_assets": "Export Assets",
+    "export_assets": "Export selected PAK…",
     "open_output": "Open Output",
     "cancel": "Cancel",
     "search_ph": "Search: name, path, ext, archive…",

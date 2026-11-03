@@ -63,6 +63,43 @@ TLOUKIT — **универсальный инструмент моддинга T
 отдаёт на ревью. Она должна быть **самодостаточной**: исходники, тесты, спека
 сборки, документация. Без `.venv`, без `build/`, без выходных данных.
 
+### Как обновляется (команда, проверенная 03.11.2026)
+
+```powershell
+# исходники: всё, кроме окружения, сборок и кэшей
+robocopy "src" "Latest source code\src" /MIR /XD .venv __pycache__ .pytest_cache `
+  .work TLOUKIT_Data "build_*" "dist_*" node_modules /NFL /NDL /NP
+
+# документация: всё, кроме распакованных игровых данных и рендеров
+robocopy "docs" "Latest source code\docs" /MIR `
+  /XD "docs\analysis\ui_review\data" "docs\analysis\pak_roundtrip\out" `
+      "docs\analysis\model_replacer_936\work" `
+      "docs\analysis\model_replacer_936\work_tex" `
+      "docs\analysis\model_replacer_936\work_mod" `
+      "docs\analysis\model_replacer_936\cache" `
+      "docs\analysis\model_replacer_936\extracted" `
+      "docs\analysis\model_replacer_936\extracted_tex" `
+      "frozen_check*" "__pycache__" tmp `
+  /XF *.pak *.psarc *.exe *.zip dump.txt "probe_*.png" "tail_*.png" /NFL /NDL /NP
+
+# корневые документы
+copy CHANGELOG.md README.md THIRD_PARTY_NOTICES.md TLOUKIT_SESSION_CONTEXT.md `
+     RUN_TLOUKIT.bat "Latest source code\"
+```
+
+Два правила, иначе снимок тихо развалится:
+
+* **`/XD` не удаляет исключённые каталоги** — старые `__pycache__` останутся в
+  снимке. После прогона чистить их руками.
+* **`vanilla_body.pak` — исключение из `*.pak`.** Это фикстура
+  `tests/test_pak_texture.py`; без неё 17 тестов уходят в skip. Класть её в
+  `docs\analysis\pak_roundtrip\` после каждого прогона. Остальные `.pak` из
+  анализа не нужны.
+
+Проверка после обновления: `diff` списков файлов (должны совпадать) и прогон
+`pytest tests\ -q` **из снимка** — он должен дать те же числа, что рабочее
+дерево, минус тесты, которым нужны отсутствующие фикстуры.
+
 ## 7. Как общаться
 
 * По-русски, конкретно, без теории.

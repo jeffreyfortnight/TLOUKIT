@@ -36,7 +36,10 @@ class ExportDispatchTests(unittest.TestCase):
         dlg = ED.ExportDialog(None, [("a.psarc", "x/y.pak", "lbl")], "en")
         QTimer.singleShot(200, dlg.accept)
         self.assertEqual(dlg.exec(), QDialog.Accepted)
-        self.assertEqual(dlg.lod_policy, "all")
+        # 2026-11-02: the dialog now opens on the "Blender scene" recipe
+        # (LOD0 + materials), which is the owner's daily output.
+        self.assertEqual(dlg.lod_policy, "lod0")
+        self.assertTrue(dlg.materials)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

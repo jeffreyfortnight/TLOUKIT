@@ -248,9 +248,16 @@ class ExportDialogMaterialsOptionTests(unittest.TestCase):
         import os
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         app = QApplication.instance() or QApplication([])
+        import export_dialog as ED
         from export_dialog import ExportDialog
         dlg = ExportDialog(None, [(r"C:\g\a.psarc", "actor97/x.pak", "a > actor97/x.pak")])
         try:
+            # 2026-11-02: the dialog opens on a recipe (Blender scene = LOD0 +
+            # materials). Switch to Custom to exercise the raw LOD/materials rules.
+            dlg.cmb_recipe.setCurrentIndex(len(ED.RECIPES) - 1)
+            dlg.g_lod.button(0).setChecked(True)
+            dlg.cb_materials.setChecked(False)
+            dlg.cb_materials.setChecked(False)
             self.assertFalse(dlg.cb_materials.isEnabled())
             self.assertFalse(dlg.materials)
             lod0 = dlg.g_lod.button(1)

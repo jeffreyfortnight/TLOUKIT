@@ -6,6 +6,7 @@ a=Analysis([str(root/'app/main.py')],pathex=[str(root/'app'),str(root/'app/vendo
     (str(root/'app/vendor/gltf-validator'),'vendor/gltf-validator'),
     (str(root/'app/vendor/validate_glb_file.cjs'),'vendor'),
     (str(root/'app/resources/glb_position_validation.py'),'resources'),
+    (str(root/'app/resources/name_contract.py'),'resources'),
     (str(root/'app/resources/blender_materials.py'),'resources'),
     # 2026-10-28: blender_materials.py imports material_map; inside Blender the
     # module has to exist as a real file beside the script (Blender's Python
@@ -13,7 +14,7 @@ a=Analysis([str(root/'app/main.py')],pathex=[str(root/'app'),str(root/'app/vendo
     (str(root/'app/material_map.py'),'resources'),
     (str(root/'tests/blender_import_smoke.py'),'tests'),
     (str(root/'app/resources/glb_position_validation.py'),'tests')],
-    hiddenimports=['psarc_low','texture2ddecoder','PIL.PngImagePlugin','PySide6.QtOpenGL','PySide6.QtOpenGLWidgets','material_params','material_map','look_database'],
+    hiddenimports=['psarc_low','texture2ddecoder','PIL.PngImagePlugin','PySide6.QtOpenGL','PySide6.QtOpenGLWidgets','material_params','material_map','look_database','dedupe','pak_streams','pak_edit','psarc_write','game_mod','pak_texture','bc_codec','mesh_lod','materials_dialog'],
     excludes=['PySide6.QtWebEngineCore','PySide6.QtWebEngineWidgets','PySide6.QtQml','PySide6.QtQuick','tkinter','pytest'],
     noarchive=False,optimize=0)
 # Qt 6.11 uses the ICU API supplied by Windows 11. Do not shadow it with a

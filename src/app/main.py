@@ -74,6 +74,144 @@ def main(argv):
         result = export_blend(blender, manifest, fmt="blend")
         print(json.dumps(result, indent=1))
         return 0 if result.get("ok") else 1
+    if "--build-mod" in (argv or []):
+        # Headless mod build: GLB from the Blender add-on -> .psarc for the mods
+        # folder. usage: --build-mod <selection.glb> <out.psarc>
+        #            [--texture color=<png>] [--texture normal=<png>]
+        #            [--texture ao=<png>] [--material <name>] [--size N]
+        import json
+        try:
+            i = argv.index("--build-mod")
+            glb, out = argv[i + 1], argv[i + 2]
+        except IndexError:
+            print(json.dumps({"ok": False, "error":
+                              "usage: --build-mod <selection.glb> <out.psarc> "
+                              "[--texture role=<png>] [--material <name>] [--size N]"}))
+            return 2
+        textures = {}
+        for j, a in enumerate(argv):
+            if a == "--texture" and j + 1 < len(argv):
+                role, _, path = argv[j + 1].partition("=")
+                if not path:
+                    print(json.dumps({"ok": False, "error":
+                                      "--texture wants role=<png>, e.g. color=shoe.png"}))
+                    return 2
+                textures[role.strip().lower()] = path
+        material = None
+        if "--material" in argv:
+            k = argv.index("--material")
+            material = argv[k + 1] if len(argv) > k + 1 else None
+        size = None
+        if "--size" in argv:
+            try:
+                size = int(argv[argv.index("--size") + 1].lower().split("x")[0])
+            except (IndexError, ValueError):
+                print(json.dumps({"ok": False, "error": "--size wants a number, e.g. 1024"}))
+                return 2
+        import game_locator as GL
+        from game_mod import build_mod
+        try:
+            root, _detail = GL.detect_root("")
+            stats = build_mod(glb, out, root, log=lambda m: print("[build]", m),
+                              textures=textures or None, material=material,
+                              size=size, lods="--lods" in argv)
+            print(json.dumps(dict(ok=True, **stats), indent=1, ensure_ascii=False))
+            return 0
+        except Exception as ex:
+            print(json.dumps({"ok": False, "error": "%s: %s" % (type(ex).__name__, ex)}))
+            return 1
+    if "--swap-texture" in (argv or []):
+        # Headless texture swap: put a PNG into one texture slot of a pak and
+        # ship the result as a mod. usage:
+        #   --swap-texture <pak-name> <texture-substring> <in.png> <out.psarc>
+        #        [--size WxH]
+        import json
+        try:
+            i = argv.index("--swap-texture")
+            pak_name, texture, png, out = argv[i + 1], argv[i + 2], argv[i + 3], argv[i + 4]
+        except IndexError:
+            print(json.dumps({"ok": False, "error":
+                              "usage: --swap-texture <pak-name> <texture-substring> "
+                              "<in.png> <out.psarc> [--size WxH]"}))
+            return 2
+        width = height = None
+        if "--size" in argv:
+            try:
+                spec = argv[argv.index("--size") + 1]
+                width, height = (int(v) for v in spec.lower().split("x"))
+            except (IndexError, ValueError):
+                print(json.dumps({"ok": False, "error": "--size wants WxH, e.g. 256x256"}))
+                return 2
+        import game_locator as GL
+        from game_mod import swap_texture
+        rekey = "--new-key" in argv
+        try:
+            root, _detail = GL.detect_root("")
+            stats = swap_texture(pak_name, texture, png, out, root,
+                                 width=width, height=height, rekey=rekey,
+                                 log=lambda m: print("[texture]", m))
+            print(json.dumps(dict(ok=True, **stats), indent=1, ensure_ascii=False))
+            return 0
+        except Exception as ex:
+            print(json.dumps({"ok": False, "error": "%s: %s" % (type(ex).__name__, ex)}))
+            return 1
+    if "--materials" in (argv or []):
+        # Every texture slot of a pak's materials, in plain language, with what
+        # the guided build would do with it. usage:
+        #   --materials <pak-name> [material-substring]
+        import json
+        try:
+            i = argv.index("--materials")
+            pak_name = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"ok": False, "error":
+                              "usage: --materials <pak-name> [material-substring]"}))
+            return 2
+        needle = argv[i + 2] if len(argv) > i + 2 else None
+        import game_locator as GL
+        from game_mod import find_pak
+        import pak_texture as PT
+        try:
+            root, _detail = GL.detect_root("")
+            pak_path, pak_data = find_pak(root, pak_name)
+            rows = PT.material_report(pak_data, needle)
+            for line in PT.describe_material(pak_data, needle):
+                print(line)
+            print(json.dumps(dict(ok=True, pak=pak_path, slots=len(rows),
+                                  rows=rows), indent=1, ensure_ascii=False))
+            return 0
+        except Exception as ex:
+            print(json.dumps({"ok": False, "error": "%s: %s" % (type(ex).__name__, ex)}))
+            return 1
+    if "--list-textures" in (argv or []):
+        # Which textures a pak carries, with their offsets and sizes.
+        # usage: --list-textures <pak-name> [substring]
+        import json
+        try:
+            i = argv.index("--list-textures")
+            pak_name = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"ok": False, "error": "usage: --list-textures <pak-name> [substring]"}))
+            return 2
+        needle = argv[i + 2] if len(argv) > i + 2 else ""
+        import game_locator as GL
+        from game_mod import find_pak
+        import pak_texture as PT
+        try:
+            root, _detail = GL.detect_root("")
+            pak_path, pak_data = find_pak(root, pak_name)
+            rows = [dict(format=r.format_name, width=r.width, height=r.height,
+                         mips=r.mips, offset=r.offset, size=r.size,
+                         size_ok=r.fmt not in PT.BLOCK_BYTES or r.size == r.expected_size(),
+                         path=r.path)
+                    for r in PT.read_records(pak_data)
+                    if needle.lower() in r.path.lower()]
+            print(json.dumps(dict(ok=True, pak=pak_path, count=len(rows),
+                                  textures=rows), indent=1, ensure_ascii=False))
+            return 0
+        except Exception as ex:
+            print(json.dumps({"ok": False, "error": "%s: %s" % (type(ex).__name__, ex)}))
+            return 1
     if "--export-smoke" in (argv or []):
         # Headless frozen-bundle check (no Qt): export + validate, JSON to stdout.
         from export_smoke import main as smoke_main
