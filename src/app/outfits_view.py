@@ -14,13 +14,13 @@ import json
 import os
 import pathlib
 import shutil
+import time
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
-                               QLabel, QLineEdit, QPushButton, QSplitter,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout,
-                               QWidget, QProgressBar)
+from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+                               QPushButton, QSplitter, QTreeWidget,
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
 
 def _read_glb_json(path):
@@ -65,23 +65,16 @@ def _image_size(path):
     return (pm.width(), pm.height()) if not pm.isNull() else (0, 0)
 
 
+def _bold(item):
+    font = item.font(0)
+    font.setBold(True)
+    item.setFont(0, font)
+
+
 def _pretty(material):
     head = str(material or "").split(",", 1)[0].split(":", 1)[0]
     parts = [p for p in head.split("/") if p]
     return " / ".join(parts[-2:]) if len(parts) >= 2 else (parts[-1] if parts else head)
-
-
-def _build_mod_job(glb, out, slot_plan=None, lods=False,
-                   progress=None, cancel=None, log=None):
-    """Job worker: no Qt widgets or mutable UI state are touched here."""
-    import game_locator as GL
-    from game_mod import build_mod
-    root, _detail = GL.detect_root("")
-    return build_mod(
-        glb, out, root,
-        log=(lambda message: log("INFO", message)) if log else (lambda _message: None),
-        slot_plan=slot_plan, lods=lods,
-        progress=progress, cancel=cancel)
 
 
 class OutfitsView(QWidget):
@@ -94,8 +87,6 @@ class OutfitsView(QWidget):
         self._current_glb = None
         self._current_mesh = None
         self._current_part = None
-        self._build_busy = False
-        self._build_job = None
         self._build()
         self.reload()
 
@@ -113,27 +104,6 @@ class OutfitsView(QWidget):
         self.subtitle.setObjectName("hint")
         head.addWidget(self.subtitle)
         head.addStretch(1)
-        self.btn_build_mod = QPushButton("Build mod…")
-        self.btn_build_mod.setObjectName("primaryAction")
-        self.btn_build_mod.setToolTip(
-            "Turn the exported GLB into a .psarc the game can load\n"
-            "(replaces the game submesh named in the GLB)")
-        self.btn_build_mod.clicked.connect(self._build_mod)
-        head.addWidget(self.btn_build_mod)
-        self.btn_materials = QPushButton("Materials…")
-        self.btn_materials.setToolTip(
-            "See every texture slot the replaced part's material samples, and\n"
-            "choose what to do with each one. Shared slots are locked, because\n"
-            "the same texture is bound by another material.")
-        self.btn_materials.clicked.connect(self._open_materials)
-        head.addWidget(self.btn_materials)
-        self.chk_lods = QCheckBox("LODs")
-        self.chk_lods.setToolTip(
-            "Also replace LOD1-3 with meshes generated from yours.\n"
-            "Without it the original part reappears as soon as the camera\n"
-            "pulls back.")
-        self.chk_lods.setChecked(bool(self.main.cfg.get("build_lods", True)))
-        head.addWidget(self.chk_lods)
         self.btn_refresh = QPushButton("Refresh")
         self.btn_refresh.clicked.connect(self.reload)
         head.addWidget(self.btn_refresh)
@@ -142,25 +112,6 @@ class OutfitsView(QWidget):
         head.addWidget(self.btn_open_output)
         root.addLayout(head)
 
-        self.job_row = QWidget()
-        job_layout = QHBoxLayout(self.job_row)
-        job_layout.setContentsMargins(2, 0, 2, 0)
-        job_layout.setSpacing(8)
-        self.job_status = QLabel("Building mod…")
-        self.job_status.setObjectName("hint")
-        self.build_progress = QProgressBar()
-        self.build_progress.setObjectName("operationProgress")
-        self.build_progress.setRange(0, 100)
-        self.build_progress.setValue(0)
-        self.build_progress.setTextVisible(False)
-        self.build_progress.setMinimumWidth(120)
-        self.btn_cancel_build = QPushButton("Cancel")
-        self.btn_cancel_build.clicked.connect(self._cancel_build)
-        job_layout.addWidget(self.job_status, 2)
-        job_layout.addWidget(self.build_progress, 3)
-        job_layout.addWidget(self.btn_cancel_build)
-        root.addWidget(self.job_row)
-        self.job_row.hide()
 
         split = QSplitter(Qt.Horizontal)
         self.split = split
@@ -180,11 +131,13 @@ class OutfitsView(QWidget):
         self.list.setHeaderLabels(["Outfit", "Kind", "When"])
         self.list.setRootIsDecorated(False)
         self.list.setAlternatingRowColors(True)
-        self.list.setColumnWidth(0, 150)
-        self.list.setColumnWidth(1, 80)
-        self.list.setColumnWidth(2, 95)
+        self.list.setColumnWidth(0, 190)
+        self.list.setColumnWidth(1, 70)
+        self.list.setColumnWidth(2, 90)
         self.list.itemClicked.connect(self._pick_outfit)
         lv.addWidget(self.list, 1)
+        left.setMinimumWidth(280)
+        left.setMaximumWidth(460)
         split.addWidget(left)
 
         middle = QWidget()
@@ -258,6 +211,8 @@ class OutfitsView(QWidget):
         self.note.setObjectName("hint")
         self.note.setWordWrap(True)
         rv.addWidget(self.note)
+        right.setMinimumWidth(340)
+        right.setMaximumWidth(560)
         split.addWidget(right)
         split.setSizes([340, 420, 400])
         split.setStretchFactor(1, 1)
@@ -274,327 +229,17 @@ class OutfitsView(QWidget):
         try:
             sizes = (data or {}).get("split")
             if sizes and len(sizes) == 3:
-                self.split.setSizes([int(x) for x in sizes])
+                # A saved 56-pixel browser column is unusable; keep every pane
+                # above the width its own header needs.
+                self.split.setSizes([max(260, int(sizes[0])),
+                                     max(320, int(sizes[1])),
+                                     max(360, int(sizes[2]))])
             cols = (data or {}).get("cols")
             if cols and len(cols) == 3:
                 for i, width in enumerate(cols):
                     self.list.setColumnWidth(i, int(width))
         except Exception:
             pass
-
-
-    # ------------------------------------------------------------- build mod
-    def _game_mods_dir(self):
-        """<game>/mods when it exists, otherwise the game root."""
-        try:
-            import game_locator as GL
-            root, _detail = GL.detect_root("")
-            game = pathlib.Path(root).parents[2]      # build/pc/main -> game root
-            mods = game / "mods"
-            return mods if mods.is_dir() else game
-        except Exception:
-            return pathlib.Path(self.main.paths.get("output_game") or ".")
-
-    @staticmethod
-    def _bridge_target(path):
-        """Return the sole target identity in an edited Bridge GLB.
-
-        Source part GLBs under parts/LOD0 and multi-target assembly previews
-        are not safe replacement inputs.
-        """
-        try:
-            path = pathlib.Path(path)
-            parts = tuple(part.casefold() for part in path.parts)
-            if any(parts[i:i + 2] == ("parts", "lod0") for i in range(len(parts) - 1)):
-                return None
-            j = _read_glb_json(path)
-            targets = []
-            for node in j.get("nodes", []):
-                if node.get("mesh") is None:
-                    continue
-                extras = node.get("extras") or {}
-                pak = extras.get("source_pak")
-                submesh = extras.get("source_submesh")
-                if pak is not None and submesh is not None:
-                    targets.append((str(pak).casefold(), int(submesh)))
-            # The Bridge's selection export is one node. Multiple nodes remain
-            # ambiguous even if they happen to carry identical extras: the
-            # builder currently consumes one mesh node, not a node group.
-            return targets[0] if len(targets) == 1 else None
-        except Exception:
-            return None
-
-    def _default_glb(self):
-        """Return a single-target Bridge GLB, never an assembly preview GLB."""
-        candidates = []
-        last = (self.main.cfg or {}).get("last_mod_glb")
-        if last:
-            candidates.append(pathlib.Path(last))
-        base = pathlib.Path(self.main.paths.get("output_game") or "")
-        if base.is_dir():
-            candidates.extend(base.glob("**/selection.glb"))
-        valid = []
-        seen = set()
-        for path in candidates:
-            try:
-                key = str(path.resolve())
-                if key in seen or not path.is_file():
-                    continue
-                seen.add(key)
-                if self._bridge_target(path) is not None:
-                    valid.append(path)
-            except OSError:
-                continue
-        return max(valid, key=lambda p: p.stat().st_mtime) if valid else None
-
-    def _selected_part_source(self):
-        """(part GLB, mesh name) for the selected Outfits tree mesh."""
-        if not (self._current_glb and self._current_part and self._current_mesh):
-            return None
-        assets = self._current_glb.parent.parent.parent
-        part_glb = assets / "GLB" / "parts" / "LOD0" / (self._current_part + ".glb")
-        if not part_glb.is_file():
-            return None
-        return part_glb, self._current_mesh
-
-    @staticmethod
-    def _same_mod_target(candidate, source_extras):
-        """Whether a single-target Bridge GLB targets the exact PAK submesh."""
-        target = OutfitsView._bridge_target(candidate)
-        if target is None:
-            return False
-        try:
-            expected = (str(source_extras.get("source_pak", "")).casefold(),
-                       int(source_extras.get("source_submesh", -1)))
-            return target == expected
-        except (TypeError, ValueError):
-            return False
-
-    def _matching_bridge_glb(self, source_extras):
-        """Find the newest Bridge export matching a part's exact identity."""
-        candidates = []
-        last = (self.main.cfg or {}).get("last_mod_glb")
-        if last:
-            candidates.append(pathlib.Path(last))
-        base = pathlib.Path(self.main.paths.get("output_game") or "")
-        if base.is_dir():
-            candidates.extend(base.glob("**/selection.glb"))
-        valid = []
-        seen = set()
-        for path in candidates:
-            try:
-                key = str(path.resolve())
-                if key in seen or not path.is_file():
-                    continue
-                seen.add(key)
-                if self._same_mod_target(path, source_extras):
-                    valid.append(path)
-            except OSError:
-                continue
-        return max(valid, key=lambda p: p.stat().st_mtime) if valid else None
-
-    def _open_materials(self):
-        """Inspect the selected part's source material, then build from Bridge GLB."""
-        from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
-        import game_mod as GM
-        import game_locator as GL
-        from materials_dialog import MaterialSlotsDialog
-
-        selected = self._selected_part_source()
-        mesh_name = None
-        contextual_part = bool(selected)
-        if selected:
-            source_glb, mesh_name = selected
-        elif self._current_mesh:
-            QMessageBox.warning(
-                self, "Materials",
-                "The selected part GLB was not found under parts/LOD0. "
-                "Re-export this outfit, then select the mesh again.")
-            return
-        else:
-            default_glb = self._default_glb()
-            source, _ = QFileDialog.getOpenFileName(
-                self, "Choose a TLOUKIT Bridge GLB", str(default_glb) if default_glb else "",
-                "glTF binary (*.glb)")
-            if not source:
-                return
-            source_glb = pathlib.Path(source)
-
-        try:
-            mesh = GM.read_glb_mesh(source_glb, mesh_name=mesh_name,
-                                     require_target=not contextual_part)
-            source_extras = mesh["extras"] or {}
-            pak_name = source_extras.get("source_pak")
-            if not pak_name:
-                raise ValueError("the GLB has no source_pak extra")
-            if not contextual_part and self._bridge_target(source_glb) is None:
-                raise ValueError("choose a single-target TLOUKIT Bridge GLB, not an assembly preview")
-            root, _detail = GL.detect_root("")
-            # find_pak logs one string; Main.log_msg wants (level, text). Passing
-            # the bound method raised TypeError on the first successful lookup,
-            # so Materials... never reached the dialog.
-            pak_path, pak_data = GM.find_pak(
-                root, pak_name, log=lambda message: self.main.log_msg("INFO", message))
-            submesh = int(source_extras.get("source_submesh", 0))
-            material = GM._material_of_submesh(pak_data, submesh)
-        except Exception as ex:
-            QMessageBox.warning(self, "Materials", "%s: %s" % (type(ex).__name__, ex))
-            return
-
-        dlg = MaterialSlotsDialog(self, pak_path, pak_data, material)
-        if dlg.exec() != QDialog.Accepted:
-            return
-
-        # The part GLB above identifies the vanilla material only. Building a
-        # mod from it would restore the unedited geometry. Use a matching Bridge
-        # export; if one is absent, ask for it and validate its source identity.
-        bridge_glb = (self._matching_bridge_glb(source_extras)
-                      if contextual_part else pathlib.Path(source_glb))
-        if bridge_glb is None:
-            chosen, _ = QFileDialog.getOpenFileName(
-                self, "Choose edited Bridge GLB for this part",
-                str(self._default_glb() or ""), "glTF binary (*.glb)")
-            if not chosen:
-                return
-            bridge_glb = pathlib.Path(chosen)
-            if not self._same_mod_target(bridge_glb, source_extras):
-                QMessageBox.warning(
-                    self, "Materials",
-                    "This Bridge GLB targets a different PAK/submesh. "
-                    "Choose an edited export for the selected part.")
-                return
-
-        out, _ = QFileDialog.getSaveFileName(
-            self, "Save mod",
-            str(self._game_mods_dir() / (bridge_glb.stem + ".psarc")),
-            "PSARC (*.psarc)")
-        if not out:
-            return
-        self._run_build(bridge_glb, out, slot_plan=dlg.plan())
-
-    def _build_mod(self):
-        from PySide6.QtWidgets import QFileDialog
-        default_glb = self._default_glb()
-        glb, _ = QFileDialog.getOpenFileName(
-            self, "GLB exported by the TLOUKIT Bridge add-on",
-            str(default_glb) if default_glb else "",
-            "glTF binary (*.glb)")
-        if not glb:
-            return
-        if self._bridge_target(glb) is None:
-            from PySide6.QtWidgets import QMessageBox
-            QMessageBox.warning(
-                self, "Build mod",
-                "Choose a single-target GLB exported by the TLOUKIT Bridge add-on. "
-                "An assembled outfit preview is not a safe replacement input.")
-            return
-        out, _ = QFileDialog.getSaveFileName(
-            self, "Save mod", str(self._game_mods_dir() / (pathlib.Path(glb).stem + ".psarc")),
-            "PSARC (*.psarc)")
-        if not out:
-            return
-        self._run_build(glb, out)
-
-    def _run_build(self, glb, out, slot_plan=None):
-        """Run the mod builder as a normal app Job (progress + cancellation)."""
-        from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QMessageBox
-        from jobs import Job
-
-        if getattr(self.main, "job", None) is not None:
-            QMessageBox.information(self, "Build mod", "Another operation is already running.")
-            return
-        if self._bridge_target(glb) is None:
-            QMessageBox.warning(
-                self, "Build mod",
-                "This is not a single-target TLOUKIT Bridge GLB. "
-                "Choose an edited part export, not the assembled outfit preview.")
-            return
-        lods = bool(self.chk_lods.isChecked())  # snapshot on the UI thread
-        self.main.cfg["build_lods"] = lods
-        try:
-            self.main._save_timer.start()
-        except Exception:
-            pass
-
-        self._active_build_glb = str(glb)
-        job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods)
-        self._build_job = job
-        self.main.job = job
-        self.main._register_job(job, "build_mod", "")
-        self.main.btn_cancel.setEnabled(True)
-        self.main._set_actions_loading(True)
-        self._set_build_busy(True)
-        self.job_status.setText("Starting mod build…")
-        self.build_progress.setRange(0, 0)
-        self.job_row.show()
-        job.signals.progress.connect(self._on_build_progress, Qt.QueuedConnection)
-        job.start()
-
-    def _cancel_build(self):
-        """Cancel only this build, not unrelated background jobs."""
-        job = self._build_job
-        if job is None:
-            return
-        job.cancel()
-        self.btn_cancel_build.setEnabled(False)
-        self.job_status.setText("Cancelling at the next safe checkpoint…")
-        self.main.log_msg("INFO", "Build mod cancellation requested.")
-
-    def _set_build_busy(self, busy):
-        self._build_busy = bool(busy)
-        for widget in (self.btn_build_mod, self.btn_materials,
-                       self.btn_refresh, self.chk_lods):
-            widget.setEnabled(not self._build_busy)
-        self.btn_cancel_build.setEnabled(self._build_busy)
-
-    def _on_build_progress(self, done, total, name):
-        self.job_status.setText(str(name or "Building mod…"))
-        if total <= 0:
-            self.build_progress.setRange(0, 0)
-        else:
-            self.build_progress.setRange(0, int(total))
-            self.build_progress.setValue(max(0, min(int(done), int(total))))
-
-    def on_build_finished(self, result):
-        """UI-thread completion handler called by Main._on_job_finished."""
-        from PySide6.QtWidgets import QMessageBox
-        self._build_job = None
-        self._set_build_busy(False)
-        self.job_row.hide()
-        errors = result.get("errors") or []
-        # If the cancellation request arrived after the builder's atomic
-        # publish checkpoint, a complete mod path is authoritative success.
-        if result.get("cancelled") and not result.get("mod"):
-            self.main.log_msg("INFO", "Mod build cancelled; no partial output was published.")
-            return
-        if errors:
-            detail = "\n".join(str(x) for x in errors[:8])
-            QMessageBox.warning(self, "Build mod", detail or "The mod could not be built.")
-            return
-        stats = result
-        mod_path = stats.get("mod")
-        if not mod_path or not pathlib.Path(mod_path).is_file():
-            QMessageBox.warning(self, "Build mod", "The builder finished without producing a mod file.")
-            return
-        # Persist settings on the UI thread only.
-        self.main.cfg["last_mod_glb"] = str(getattr(self, "_active_build_glb", "") or "")
-        try:
-            if not self.main.cfg["last_mod_glb"]:
-                self.main.cfg.pop("last_mod_glb", None)
-            self.main._save_timer.start()
-        except Exception:
-            pass
-        siblings = stats.get("siblings") or []
-        extra = ("\n\nNot replaced: %d other LOD submesh(es) of the same part\n"
-                 "(they still show the original geometry at distance)."
-                 % len(siblings)) if siblings else ""
-        QMessageBox.information(
-            self, "Build mod",
-            "Mod written:\n%s\n\n%s\n%d verts, %d indices, %.1f MB%s" % (
-                mod_path, stats.get("submesh", ""), stats.get("nv", 0),
-                stats.get("ni", 0), stats.get("mod_bytes", 0) / 2 ** 20, extra))
-        self.reload()
 
     # ---------------------------------------------------------------- data
     def _output_base(self):
@@ -607,32 +252,42 @@ class OutfitsView(QWidget):
         recipes (GLB only, .blend scene, Standard scene). Collapsing them by
         name hid that, so each job is listed with its kind and time.
         """
-        base = self._output_base()
+        bases = [self._output_base()]
+        try:
+            import project_store as PS
+            for entry in PS.list_projects(self.main.paths):
+                bases.append(PS.folders(entry["path"])["source"])
+        except Exception:
+            pass
         found = {}
-        if not base.is_dir():
-            return []
-        for glb in list(base.glob("*/characters/*/assets/GLB/models/*.glb")) + \
-                list(base.glob("*/archives/*/assets/GLB/models/*.glb")):
-            st = glb.stat()
-            assets = glb.parent.parent.parent
-            kinds = []
-            if (assets / "scene.blend").is_file():
-                kinds.append("blend")
-            if (assets / "Standard" / glb.stem).is_dir():
-                kinds.append("standard")
-            if not kinds:
-                kinds.append("glb")
-            job = glb.parents[5].name if len(glb.parents) > 5 else ""
-            key = (glb.stem, str(glb.parent))
-            found[key] = {"name": glb.stem, "glb": glb, "mtime": st.st_mtime,
-                          "size": st.st_size, "kind": " + ".join(kinds),
-                          "job": job}
+        for base in bases:
+            if not base.is_dir():
+                continue
+            for glb in list(base.glob("*/characters/*/assets/GLB/models/*.glb")) + \
+                    list(base.glob("*/archives/*/assets/GLB/models/*.glb")):
+                st = glb.stat()
+                assets = glb.parent.parent.parent
+                kinds = []
+                if (assets / "scene.blend").is_file():
+                    kinds.append("blend")
+                if (assets / "Standard" / glb.stem).is_dir():
+                    kinds.append("standard")
+                if not kinds:
+                    kinds.append("glb")
+                job = glb.parents[5].name if len(glb.parents) > 5 else ""
+                key = (glb.stem, str(glb.parent))
+                found[key] = {"name": glb.stem, "glb": glb, "mtime": st.st_mtime,
+                              "size": st.st_size, "kind": " + ".join(kinds),
+                              "job": job}
         return sorted(found.values(), key=lambda x: x["mtime"], reverse=True)
 
     def reload(self):
+        """Full disk rescan (Refresh button, first show)."""
         self._outfits = self.scan()
+        self._last_scan_at = time.monotonic()
         self._fill_outfits(force_reload=True)
-        self.subtitle.setText(f"{len(self._outfits)} exported outfit(s) on disk")
+        self.subtitle.setText("%d exported outfit(s) on disk · mods live in Mod Build"
+                              % len(self._outfits))
 
     def _fill_outfits(self, *_, force_reload=False):
         selected_path = str(self._current_glb) if self._current_glb else ""
@@ -842,7 +497,14 @@ class OutfitsView(QWidget):
                                                 "PNG image (*.png)")
         if not target:
             return
-        shutil.copy2(src, target)
+        try:
+            shutil.copy2(src, target)
+        except OSError as ex:
+            # a PNG opened in an editor is write-locked on Windows; the slot
+            # must report instead of raising unhandled
+            self.note.setText(f"Save failed: {ex}")
+            self.main.log_msg("ERROR", f"save PNG: {ex}")
+            return
         self.note.setText(f"Saved {target}")
 
     def _replace(self):
@@ -859,9 +521,16 @@ class OutfitsView(QWidget):
         # would change too.
         try:
             os.unlink(path)
-        except OSError:
-            pass
-        shutil.copy2(src, path)
+        except OSError as ex:
+            self.note.setText(f"Replace failed: the file is locked (open in an editor?): {ex}")
+            self.main.log_msg("ERROR", f"replace PNG: {ex}")
+            return
+        try:
+            shutil.copy2(src, path)
+        except OSError as ex:
+            self.note.setText(f"Replace failed: {ex}")
+            self.main.log_msg("ERROR", f"replace PNG: {ex}")
+            return
         self.note.setText("Replaced in the export. Re-export or rebuild the GLB to "
                           "refresh the 3D preview.")
         self.main.log_msg("INFO", f"texture replaced: {path}")
@@ -876,4 +545,10 @@ class OutfitsView(QWidget):
 
     # -------------------------------------------------------------- hooks
     def on_workspace_shown(self):
+        # 2026-11-05 (review): every tab switch did a full disk rescan; within
+        # two seconds the cached list is as honest as a fresh one, and the
+        # Refresh button still forces a real rescan
+        if time.monotonic() - getattr(self, "_last_scan_at", 0.0) < 2.0:
+            self._fill_outfits()
+            return
         self.reload()

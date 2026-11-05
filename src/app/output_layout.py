@@ -15,8 +15,13 @@ def job_dir(output_root: pathlib.Path, archive_name: str, stable_id: str) -> pat
 def _write_atomic(path: pathlib.Path, text: str) -> None:
     # 2026-11-01 (audit): the docstring promised atomic writes, but plain
     # write_text could leave a truncated report after a crash mid-write.
-    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
-    tmp.write_text(text, encoding="utf-8")
+    # 2026-11-05 (review): fsync added — the same durability guarantee the
+    # settings writer gives for files of the same class.
+    tmp = path.with_name(path.name + f".tmp-{os.getpid()}-{time.time_ns()}")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
     tmp.replace(path)
 
 def write_reports(d: pathlib.Path, manifest: dict, validation: dict, log_lines: list,

@@ -207,6 +207,27 @@ class Canvas(QOpenGLWidget):
         self.pitch = 0.
         self.pan = QVector3D()
         self.last = None
+        # 2026-11-05 (review): the canvas was mouse-only; arrow keys orbit,
+        # +/- zoom, R/Home reset (keyPressEvent below)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def keyPressEvent(self, e):
+        key = e.key()
+        if key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down):
+            self.yaw += -4.0 if key == Qt.Key_Left else 4.0 if key == Qt.Key_Right else 0.0
+            self.pitch = max(-89.0, min(89.0, self.pitch
+                                        + (4.0 if key == Qt.Key_Up else -4.0)))
+        elif key in (Qt.Key_Plus, Qt.Key_Equal):
+            self.zoom(120)
+        elif key in (Qt.Key_Minus, Qt.Key_Underscore):
+            self.zoom(-120)
+        elif key in (Qt.Key_R, Qt.Key_Home):
+            self.reset_view()
+        else:
+            super().keyPressEvent(e)
+            return
+        e.accept()
+        self.update()
 
     def initializeGL(self):
         try:
@@ -421,10 +442,14 @@ class Canvas(QOpenGLWidget):
             self.pan += QVector3D(-d.x() * math.cos(yaw), d.y(), d.x() * math.sin(yaw)) * scale
         self.update()
 
-    def wheelEvent(self, e):
+    def zoom(self, delta_y):
+        """Zoom by wheel-like delta; shared by the wheel and the +/- keys."""
         self.distance = max(self.radius * .1, min(self.radius * 50,
-                                                  self.distance * math.exp(-e.angleDelta().y() / 1000)))
+                                                  self.distance * math.exp(-delta_y / 1000)))
         self.update()
+
+    def wheelEvent(self, e):
+        self.zoom(e.angleDelta().y())
         e.accept()
 
     def mouseDoubleClickEvent(self, e):

@@ -14,7 +14,7 @@ import sys
 import time
 
 from PySide6.QtCore import Qt, QTimer, Slot, QUrl, QSignalBlocker
-from PySide6.QtGui import QAction, QDesktopServices
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel,
     QLineEdit, QMainWindow, QMessageBox, QMenu, QPushButton, QSplitter, QTreeWidget,
@@ -42,58 +42,119 @@ COLS = ["name", "type", "size", "children", "source", "status"]
 COL_H_EN = {"name": "Name", "type": "Type", "size": "Size", "children": "Children",
             "source": "Source", "status": "Status"}
 SEARCH_CAP = 200       # matched children shown per archive
+
+
+def _size_bytes(size):
+    """Human-readable size for tree cells and the Details pane."""
+    size = int(size or 0)
+    if size >= 2 ** 30:
+        return "%.2f GB" % (size / 2 ** 30)
+    if size >= 2 ** 20:
+        return "%.1f MB" % (size / 2 ** 20)
+    return "%d KB" % max(1, size // 1024)
 CHILD_CAP = 10000      # one PSARC in this game has 8004 TOC entries; show the full known archive
 EXPAND_PERSIST_CAP = 200
 CHECK_PERSIST_CAP = 100000
 
 QSS = """
-QWidget { background: #1d1f22; color: #e6e8eb; font-family: "Segoe UI"; }
-QTableWidget { background:#202226; alternate-background-color:#25282c; color:#e1e4e8; gridline-color:#30343b; selection-background-color:#424b58; }
-QTabWidget::pane { border:1px solid #353b43; }
-QTabBar::tab { background:#25282d; color:#9da7b4; padding:10px 18px; border-bottom:2px solid transparent; }
-QTabBar::tab:selected { background:#30353d; color:#f4f6f8; border-bottom:2px solid #91a6bd; }
-QTextEdit { background:#191c20; color:#c9d0d9; border:1px solid #353b43; }
-QMainWindow { background: #1d1f22; color: #e6e8eb; font-family: "Segoe UI"; font-size: 12px; }
-QToolBar#mainToolbar { background: #242629; border: none; border-bottom: 1px solid #383b40; spacing: 6px; padding: 7px 9px; }
-QLabel { color: #cbd0d6; }
-QLabel#title { color: #f0f1f2; font-size: 16px; font-weight: 650; padding: 0 7px 0 2px; }
-QLabel#panelTitle { color: #eef0f2; font-size: 13px; font-weight: 600; padding: 3px 1px; }
-QLabel#hint { color: #9299a3; font-size: 11px; }
-QTreeWidget#assetTree { background: #202226; color: #e1e4e8; border: 1px solid #363a40; alternate-background-color: #24262a; font-size: 12px; outline: 0; }
-QTreeWidget#assetTree::item { padding: 4px 3px; border: none; }
-QTreeWidget#assetTree::item:hover { background: #2c3035; }
-QTreeWidget#assetTree::item:selected { background: #3a4149; color: #ffffff; }
-QTreeWidget#assetTree::item:selected:active { background: #424a54; }
-QHeaderView::section { background: #282b2f; color: #bfc5cd; border: none; border-right: 1px solid #383b40; border-bottom: 1px solid #383b40; padding: 7px 8px; font-size: 11px; font-weight: 600; }
-QLineEdit { background: #191b1e; color: #edf0f2; border: 1px solid #3a3e44; border-radius: 5px; padding: 7px 9px; selection-background-color: #48515c; }
-QLineEdit:focus { border: 1px solid #7a838f; background: #1b1d20; }
-QTextEdit#detailsPane, QTextEdit#activityLog { background: #191b1e; color: #d8dce1; border: 1px solid #363a40; border-radius: 5px; padding: 6px; selection-background-color: #48515c; }
-QComboBox { background: #282b2f; color: #e4e7eb; border: 1px solid #3c4046; border-radius: 5px; padding: 6px 8px; min-height: 20px; }
-QComboBox:hover { border-color: #555b64; }
-QComboBox:focus { border-color: #7a838f; }
-QComboBox QAbstractItemView { background: #25272b; color: #e8eaed; selection-background-color: #3d444d; border: 1px solid #3c4046; }
-QPushButton { background: #2b2e33; color: #e4e7eb; border: 1px solid #41464e; border-radius: 5px; padding: 7px 10px; min-height: 18px; font-size: 12px; }
-QPushButton:hover { background: #363a41; border-color: #5a626d; }
-QPushButton:pressed { background: #202226; border-color: #737c88; padding-top: 8px; padding-bottom: 6px; }
-QPushButton:focus { border: 1px solid #8993a0; }
-QPushButton:disabled { background: #25272a; color: #686f78; border-color: #32353a; }
-QPushButton:checked, QPushButton#modeButton:checked { background: #3a4048; color: #ffffff; border-color: #6a7380; }
-QPushButton#primaryAction { background: #444b54; border-color: #68717d; color: #ffffff; font-weight: 600; }
-QPushButton#primaryAction:hover { background: #505964; border-color: #818b98; }
-QPushButton#primaryAction:pressed { background: #30353c; }
-QToolButton { background: transparent; color: #d2d6dc; border: 1px solid transparent; border-radius: 5px; padding: 6px 9px; }
-QToolButton:hover { background: #303338; border-color: #41464e; }
-QToolButton:pressed, QToolButton:checked { background: #3b4047; border-color: #555d68; }
-QProgressBar { background: #191b1e; border: 1px solid #3b3f46; border-radius: 4px; text-align: center; color: #e6e8eb; height: 17px; }
-QProgressBar::chunk { background: #697381; border-radius: 3px; }
-QSplitter::handle { background: #33373d; }
-QSplitter::handle:hover { background: #515862; }
-QGroupBox { color: #cbd0d6; border: 1px solid #373b41; border-radius: 6px; margin-top: 10px; padding-top: 8px; font-size: 11px; }
-QGroupBox::title { subcontrol-origin: margin; left: 9px; padding: 0 4px; color: #a2a9b3; }
-QStatusBar { background: #242629; color: #9ca3ad; border-top: 1px solid #35383e; }
-QMenu { background: #25272b; color: #e8eaed; border: 1px solid #41464e; padding: 4px; }
-QMenu::item { padding: 6px 24px 6px 10px; }
-QMenu::item:selected { background: #3a4149; border-radius: 3px; }
+/* TLOUKIT theme — one neutral surface scale, one steel-blue accent.
+   Rules of the system: hairline borders, generous padding, one accent
+   reserved for the primary action and the active tab/selection. */
+
+QWidget { background: #17191c; color: #e8ebee; font-family: "Segoe UI"; font-size: 12px; }
+QMainWindow, QDialog { background: #17191c; }
+
+/* ---- surfaces ---- */
+QToolBar#mainToolbar { background: #1c1f23; border: none; border-bottom: 1px solid #2b3036; spacing: 6px; padding: 8px 10px; }
+QStatusBar { background: #1c1f23; color: #9aa2ac; border-top: 1px solid #2b3036; }
+QTabWidget::pane { border: 1px solid #2b3036; border-radius: 0 0 4px 4px; top: -1px; }
+QTabBar { qproperty-drawBase: 0; }
+QTabBar::tab { background: transparent; color: #9aa2ac; padding: 10px 20px; border-bottom: 2px solid transparent; font-weight: 600; }
+QTabBar::tab:hover { color: #cfd5dc; }
+QTabBar::tab:selected { color: #f2f5f8; border-bottom: 2px solid #6f8fb2; }
+
+/* ---- text ---- */
+QLabel { color: #c9cfd7; background: transparent; }
+QLabel#title { color: #f2f4f7; font-size: 16px; font-weight: 650; padding: 0 7px 0 2px; }
+QLabel#panelTitle { color: #eef0f3; font-size: 13px; font-weight: 600; padding: 3px 1px; }
+QLabel#hint { color: #8a919b; font-size: 11px; }
+
+/* ---- inputs ---- */
+QLineEdit { background: #121417; color: #edf0f3; border: 1px solid #30353c; border-radius: 5px; padding: 7px 10px; selection-background-color: #3d4a5a; }
+QLineEdit:hover { border-color: #3d444c; }
+QLineEdit:focus { border: 1px solid #6f8fb2; }
+QTextEdit, QPlainTextEdit { background: #121417; color: #d3d8de; border: 1px solid #2b3036; border-radius: 5px; padding: 6px; selection-background-color: #3d4a5a; }
+QTextEdit#detailsPane, QTextEdit#activityLog { background: #121417; color: #d8dce1; border: 1px solid #2b3036; }
+QComboBox { background: #23272c; color: #e6e9ed; border: 1px solid #31363d; border-radius: 5px; padding: 6px 10px; min-height: 20px; }
+QComboBox:hover { border-color: #3d444c; }
+QComboBox:focus { border-color: #6f8fb2; }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox::down-arrow { image: none; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #8a919b; margin-right: 8px; }
+QComboBox QAbstractItemView { background: #1e2126; color: #e8eaed; selection-background-color: #35414f; selection-color: #ffffff; border: 1px solid #31363d; outline: 0; }
+
+/* ---- buttons ---- */
+QPushButton { background: #26292e; color: #e6e9ed; border: 1px solid #3a3f46; border-radius: 5px; padding: 7px 12px; min-height: 18px; }
+QPushButton:hover { background: #2f333a; border-color: #4d545d; }
+QPushButton:pressed { background: #1e2125; border-color: #6f8fb2; }
+QPushButton:focus { border: 1px solid #6f8fb2; }
+QPushButton:disabled { background: #1f2125; color: #6d747d; border-color: #2b2f34; }
+QPushButton:checked, QPushButton#modeButton:checked { background: #2f3a47; color: #ffffff; border-color: #52687f; }
+QPushButton#primaryAction { background: #3f5878; border-color: #55708f; color: #ffffff; font-weight: 600; }
+QPushButton#primaryAction:hover { background: #4a6689; border-color: #6f8fb2; }
+QPushButton#primaryAction:pressed { background: #3a5070; }
+QPushButton#primaryAction:disabled { background: #242a31; color: #6d747d; border-color: #2b3036; }
+QToolButton { background: transparent; color: #d3d8de; border: 1px solid transparent; border-radius: 5px; padding: 6px 10px; }
+QToolButton:hover { background: #262a2f; border-color: #3a3f46; }
+QToolButton:pressed, QToolButton:checked { background: #2f3a47; border-color: #52687f; }
+QToolButton#activityToggle { border: 1px solid #31363d; border-radius: 4px; padding: 2px 8px; color: #d3d8de; background: #1c1f23; }
+
+/* ---- check boxes and radio buttons (dark theme needs explicit indicators) ---- */
+QCheckBox, QRadioButton { color: #c9cfd7; spacing: 8px; background: transparent; }
+QCheckBox::indicator, QRadioButton::indicator { width: 16px; height: 16px; border: 1px solid #4a515a; background: #121417; }
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:unchecked:hover { border-color: #6f8fb2; background: #1a1e23; }
+QCheckBox::indicator:checked { background: #4f6b8f; border-color: #6f8fb2; image: none; }
+QRadioButton::indicator:checked { background: #4f6b8f; border: 3px solid #6f8fb2; }
+QCheckBox::indicator:checked:hover, QRadioButton::indicator:checked:hover { border-color: #8aa5c4; }
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { border-color: #2b2f34; background: #1c1f23; }
+
+/* ---- item views ---- */
+QTreeWidget, QTreeView, QListWidget { background: #1b1e22; color: #e3e7eb; border: 1px solid #2b3036; alternate-background-color: #1f2226; outline: 0; }
+QTreeWidget::item, QTreeView::item { padding: 4px 3px; border: none; }
+QTreeWidget::item:hover, QTreeView::item:hover { background: #262b31; }
+QTreeWidget::item:selected, QTreeView::item:selected { background: #35414f; color: #ffffff; }
+QTreeWidget#assetTree { font-size: 12px; }
+QTableWidget { background: #1b1e22; alternate-background-color: #1f2226; color: #e3e7eb; gridline-color: #2b3036; selection-background-color: #35414f; selection-color: #ffffff; border: 1px solid #2b3036; }
+QHeaderView { background: #20242a; }
+QHeaderView::section { background: #20242a; color: #b9c0c9; border: none; border-right: 1px solid #2b3036; border-bottom: 1px solid #2b3036; padding: 7px 9px; font-size: 11px; font-weight: 600; }
+
+/* ---- scrollbars: slim, out of the way ---- */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px 3px 2px 1px; }
+QScrollBar::handle:vertical { background: #33383f; border-radius: 4px; min-height: 32px; }
+QScrollBar::handle:vertical:hover { background: #454c55; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 1px 2px 3px 2px; }
+QScrollBar::handle:horizontal { background: #33383f; border-radius: 4px; min-width: 32px; }
+QScrollBar::handle:horizontal:hover { background: #454c55; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* ---- progress, splitters, groups ---- */
+QProgressBar { background: #121417; border: 1px solid #2b3036; border-radius: 4px; text-align: center; color: #e6e8eb; height: 17px; }
+QProgressBar::chunk { background: #4f6b8f; border-radius: 3px; }
+QSplitter::handle { background: #262a2f; }
+QSplitter::handle:hover { background: #3d4a5a; }
+QGroupBox { color: #c9cfd7; border: 1px solid #2b3036; border-radius: 6px; margin-top: 12px; padding: 10px 8px 8px 8px; font-weight: 600; }
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; color: #9aa2ac; }
+
+/* ---- menus, tooltips, messages ---- */
+QMenu { background: #1e2126; color: #e8eaed; border: 1px solid #31363d; padding: 5px; }
+QMenu::item { padding: 7px 26px 7px 12px; border-radius: 4px; }
+QMenu::item:selected { background: #35414f; }
+QMenu::separator { height: 1px; background: #2b3036; margin: 5px 8px; }
+QToolTip { background: #22262b; color: #e6e9ed; border: 1px solid #3a3f46; padding: 6px 8px; font-size: 11px; }
+QMessageBox { background: #1d2024; }
+QMessageBox QLabel { color: #dde2e8; }
 """
 
 
@@ -260,9 +321,8 @@ class Main(QMainWindow):
 
         # 2026-11-02 (owner request): the path string plus a "…" button read as
         # clutter. One button says what it does; the path lives in the tooltip
-        # and in the Sources panel.
-        self.lbl_game = QLabel()
-        self.lbl_game.setVisible(False)
+        # and in the Sources panel. 2026-11-05: the hidden lbl_game chip is gone
+        # entirely — the tooltip and the Sources panel carry the same data.
         self.btn_game_path = QPushButton("Game Path")
         self.btn_game_path.setToolTip("Choose the game folder")
         self.btn_game_path.clicked.connect(self.browse)
@@ -276,18 +336,12 @@ class Main(QMainWindow):
         self.btn_rescan.clicked.connect(lambda: self.initial_scan(full=True))
         tb.addWidget(self.btn_rescan)
 
-        self.search = QLineEdit()
-        self.search.setClearButtonEnabled(True)
-        self.search.setMinimumWidth(220)
-        self.search.setMaximumWidth(520)
-        self.search.setPlaceholderText("Search by name or path…")
-        self.search.textChanged.connect(self._on_global_search_changed)
-        # Keep the QWidgetAction so a workspace that owns its own search field
-        # (Characters) can hide the toolbar one instead of leaving a dead input.
-        self._search_action = tb.addWidget(self.search)
-        self.lbl_index = QLabel()
-        self.lbl_index.setObjectName("hint")
-        self.lbl_index.setVisible(False)  # index state lives in the status bar
+        # 2026-11-05 (owner decision): the toolbar search is gone for good —
+        # every workspace owns its own search field where the results are.
+        self.btn_refresh.setToolTip(
+            "Re-read the archives, keeping cached indexes (fast)")
+        self.btn_rescan.setToolTip(
+            "Full re-index from scratch (slow; use when the cache looks wrong)")
         self.btn_build_index = QPushButton()
         self.btn_build_index.clicked.connect(self.build_index)
         self.btn_build_index.setVisible(False)
@@ -302,6 +356,11 @@ class Main(QMainWindow):
         self.window_actions = []
         hdrs = COL_H_EN
         for i, c in enumerate(COLS):
+            if c == "children":
+                # the column is hard-hidden at restore (always empty); a menu
+                # item that switches on a permanently empty column is noise
+                self.window_actions.append(None)
+                continue
             act = QAction(hdrs[c], self)
             act.setCheckable(True)
             act.setChecked(True)
@@ -311,7 +370,6 @@ class Main(QMainWindow):
         self.window_menu.addSeparator()
         self.window_menu.addAction("Reset columns", self.reset_columns)
         self.window_menu.addSeparator()
-        self.window_menu.addAction("Texture catalogue\u2026", self.open_texture_catalogue)
         self.window_menu.addAction("Cache\u2026", self.cache_dialog)
         self.btn_window.setMenu(self.window_menu)
         tb.addWidget(self.btn_window)
@@ -364,7 +422,7 @@ class Main(QMainWindow):
         self.assets_search = QLineEdit()
         self.assets_search.setPlaceholderText("Search assets by name or path…")
         self.assets_search.setClearButtonEnabled(True)
-        self.assets_search.textChanged.connect(self.search.setText)
+        self.assets_search.textChanged.connect(self._on_assets_search_changed)
         lv.addWidget(self.assets_search)
         gb_src = QGroupBox("Sources")
         gl = QVBoxLayout(gb_src)
@@ -399,14 +457,13 @@ class Main(QMainWindow):
         self.cmb_variant = QComboBox()
         self.cmb_variant.setVisible(False)
         self.cmb_variant.currentTextChanged.connect(self.on_variant_selected)
-        frow = QHBoxLayout()
-        self.btn_preset_all = QPushButton()
-        self.btn_preset_all.clicked.connect(self.preset_all)
-        frow.addWidget(self.btn_preset_all)
-        self.btn_preset_sel = QPushButton()
-        self.btn_preset_sel.clicked.connect(self.preset_selected)
-        frow.addWidget(self.btn_preset_sel)
-        gf.addLayout(frow)
+        # 2026-11-05 (owner decision): "All archives"/"With selection" were
+        # leftovers of an old preset system whose labels promised something
+        # the handlers never did. One honest button remains.
+        self.btn_reset_filters = QPushButton()
+        self.btn_reset_filters.clicked.connect(self.reset_filters)
+        self.btn_reset_filters.setToolTip("Clear the search box and the type/status filters")
+        gf.addWidget(self.btn_reset_filters)
         lv.addWidget(gb_f)
         lv.addStretch(1)
         self.split.addWidget(left)
@@ -460,7 +517,11 @@ class Main(QMainWindow):
         self.btn_log_toggle.setObjectName("activityToggle")
         self.btn_log_toggle.setCheckable(True)
         self.btn_log_toggle.setChecked(True)
+        # text + arrow: a bare QToolButton arrow paints over setText, so the
+        # "Activity log" label never showed
+        self.btn_log_toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.btn_log_toggle.setArrowType(Qt.DownArrow)
+        self.btn_log_toggle.setText("Activity log")
         self.btn_log_toggle.clicked.connect(self.toggle_log_panel)
         root.addWidget(self.btn_log_toggle)
 
@@ -549,16 +610,9 @@ class Main(QMainWindow):
         root.addWidget(self.bot)
         self.status = QStatusBar()
         self.setStatusBar(self.status)
-        # 2026-11-02: the global texture catalogue is no longer a workspace —
-        # Outfits covers the daily flow (export -> part -> texture). The old
-        # browser stays available from the ⋯ menu for whole-game lookups.
-        from texture_browser import TextureBrowser
-        self.texture_browser = TextureBrowser(self)
-        # A child widget without a layout is shown with its parent: the browser
-        # sat at (0,0) of the window and its tab bar painted over Game/Mods.
-        # It is only ever shown inside its own dialog.
-        self.texture_browser.hide()
-        self._texture_dialog = None
+        # 2026-11-05 (owner decision): the legacy Texture catalogue window is
+        # removed — Outfits covers the daily flow and the Archives workspace
+        # covers whole-archive lookups; the browser module is gone.
         # 2026-11-02: the character is the object, not the archive. The new
         # workspace reads the game's own look table and drives the same export
         # path as the dialog, so there is still exactly one export engine.
@@ -570,86 +624,60 @@ class Main(QMainWindow):
         from outfits_view import OutfitsView
         self.outfits_view = OutfitsView(self)
         self.workspace.insertTab(1, self.outfits_view, 'Outfits')
+        # 2026-11-04: everything that TURNS something into a mod (build,
+        # materials, texture edits of a finished mod) lives in its own
+        # workspace; Outfits stays the export browser.
+        from mod_build_view import ModBuildView
+        self.mod_build_view = ModBuildView(self)
+        self.workspace.insertTab(2, self.mod_build_view, 'Mod Build')
         _saved_ws = self.cfg.get('workspace') or 'characters'
         if not self.cfg.get('characters_seen'):
             # First run after the workspace landed: show it once, then respect
             # whatever the user picks next.
             _saved_ws = 'characters'
             self.cfg['characters_seen'] = True
-        _ws_index = {'characters': 0, 'outfits': 1, 'assets': 2}.get(_saved_ws, 2)
+        _ws_index = {'characters': 0, 'outfits': 1, 'modbuild': 2,
+                     'assets': 3}.get(_saved_ws, 3)
         self.workspace.setCurrentIndex(_ws_index)
         self.workspace.currentChanged.connect(self.workspace_changed)
         self.workspace_changed(self.workspace.currentIndex())
+        # 2026-11-05 (review): the app had no keyboard access at all; two
+        # shortcuts cover the everyday loop (refresh, jump to search)
+        QShortcut(QKeySequence(Qt.Key_F5), self, self.initial_scan)
+        QShortcut(QKeySequence("Ctrl+F"), self, self._focus_search)
 
-    def open_texture_catalogue(self):
-        """Whole-game texture lookup in its own window (legacy browser)."""
-        from PySide6.QtWidgets import QDialog, QVBoxLayout
-        if self._texture_dialog is None:
-            dlg = QDialog(self)
-            dlg.setWindowTitle("Texture catalogue")
-            dlg.resize(1500, 900)
-            lay = QVBoxLayout(dlg)
-            lay.setContentsMargins(0, 0, 0, 0)
-            lay.addWidget(self.texture_browser)
-            self._texture_dialog = dlg
-        self.texture_browser.show()
-        self.texture_browser.show()
-        self._texture_dialog.show()
-        self._texture_dialog.raise_()
-        self._texture_dialog.activateWindow()
-
-    def textures_active(self):
-        """True when the Texture Browser tab is the visible workspace.
-
-        Identity, not an index: the Characters workspace was inserted at 0 on
-        2026-11-02, and three call sites used to hard-code index 1.
-        """
+    def _focus_search(self):
+        """Ctrl+F: put the cursor into the active workspace's own search."""
+        widget = self.workspace.widget(self.workspace.currentIndex())
         try:
-            return (self.workspace.widget(self.workspace.currentIndex())
-                    is getattr(self, "texture_browser", None))
+            if widget is self.characters_view:
+                self.characters_view.search.setFocus()
+            elif widget is self.outfits_view:
+                self.outfits_view.filter.setFocus()
+            elif widget is self.mod_build_view:
+                self.mod_build_view.slot_filter.setFocus()
+            else:  # Archives
+                self.assets_search.setFocus()
         except Exception:
-            return False
+            pass
 
-    def _on_global_search_changed(self, text):
-        """Route the single toolbar search to the active workspace."""
-        if hasattr(self, "workspace") and self.textures_active() and hasattr(self, "texture_browser"):
-            self.cfg["texture_search_query"] = str(text or "")
-            self.texture_browser.set_search(text)
-            self._save_timer.start()
-            return
+    def _on_assets_search_changed(self, text):
+        """The Archives panel search: the panel owns its query."""
         self.cfg["search_query"] = str(text or "")
         self._search_timer.start()
         self._save_timer.start()
 
-    def set_texture_search_from_browser(self, text):
-        """Mirror a binding/slot query into the shared toolbar without recursion."""
-        text = str(text or "")
-        blocker = QSignalBlocker(self.search)
-        self.search.setText(text)
-        del blocker
-        self.cfg["texture_search_query"] = text
-        self._save_timer.start()
-
     def workspace_changed(self, index):
         widget = self.workspace.widget(index) if hasattr(self, "workspace") else None
-        is_textures = widget is getattr(self, "texture_browser", None)
         is_characters = widget is getattr(self, "characters_view", None)
         is_outfits = widget is getattr(self, "outfits_view", None)
+        is_mod_build = widget is getattr(self, "mod_build_view", None)
         is_archives = widget is getattr(self, "assets_page", None)
-        chrome = not (is_textures or is_characters or is_outfits)
+        chrome = not (is_characters or is_outfits or is_mod_build)
         self.bot.setVisible(chrome and self.btn_log_toggle.isChecked())
         self.lbl_risk.setVisible(False)
-        # One toolbar search serves the active view. This avoids the old failure
-        # mode where users typed 'ellie' into the asset search while the texture
-        # catalogue remained unchanged under a second, separate search field.
-        # 2026-11-02: the Characters workspace owns its own search field.
-        self.search.setVisible(not (is_characters or is_outfits or is_archives))
-        try:
-            self._search_action.setVisible(not (is_characters or is_outfits or is_archives))
-        except Exception:
-            pass
         self.btn_window.setVisible(chrome)
-        # The log drawer is hidden in Characters/Textures, so its toggle must be
+        # The log drawer is hidden in Characters, so its toggle must be
         # hidden with it instead of sitting there doing nothing.
         self.btn_log_toggle.setVisible(chrome)
         if is_archives:
@@ -676,21 +704,16 @@ class Main(QMainWindow):
                 pass
             self._save_timer.start()
             return
-        target = (self.texture_browser.search.text() if is_textures and hasattr(self, "texture_browser")
-                  else self.cfg.get("search_query", ""))
-        placeholder = ("Search textures, paths, keys, materials, slots…" if is_textures
-                       else "Search assets by name or path…")
-        blocker = QSignalBlocker(self.search)
-        self.search.setPlaceholderText(placeholder)
-        self.search.setText(target or "")
-        del blocker
-        self.cfg["workspace"] = "textures" if is_textures else "assets"
-        if not is_textures:
-            self._search_timer.start()
-        else:
-            # Avoid showing a stale asset-tree search summary while the user is
-            # looking at the Texture Browser. Its own status/count are authoritative.
-            self.status.showMessage("Texture Browser · search and result count are shown in the active texture view.")
+        if is_mod_build:
+            self.cfg["workspace"] = "modbuild"
+            self.status.showMessage("Mod Build · open a built mod or build one from an add-on export")
+            try:
+                self.mod_build_view.on_workspace_shown()
+            except Exception:
+                pass
+            self._save_timer.start()
+            return
+        self.cfg["workspace"] = "assets"
         self._save_timer.start()
 
     def _set_column_visible(self, index, visible):
@@ -698,7 +721,7 @@ class Main(QMainWindow):
             return
         if index == 0 and not visible:
             visible = True
-            if index < len(self.window_actions):
+            if index < len(self.window_actions) and self.window_actions[index]:
                 self.window_actions[index].blockSignals(True)
                 self.window_actions[index].setChecked(True)
                 self.window_actions[index].blockSignals(False)
@@ -716,6 +739,8 @@ class Main(QMainWindow):
             return
         for i, col in enumerate(COLS):
             act = self.window_actions[i]
+            if act is None:      # the always-empty Children column has no item
+                continue
             act.setText(hdrs[col])
             act.blockSignals(True)
             act.setChecked(not self.tree.isColumnHidden(i))
@@ -741,12 +766,10 @@ class Main(QMainWindow):
         self.btn_open_out.setText(I.t("open_output", L))
         self.btn_cancel.setText(I.t("cancel", L))
         self.btn_window.setText("\u22ef")
-        self.search.setPlaceholderText(I.t("search_ph", L))
         self.lbl_risk.setText(I.t("repack_risk", L))
         self.lbl_level.setText("Log level:")
         self.btn_log_toggle.setText("Activity log")
-        self.btn_preset_all.setText("All archives")
-        self.btn_preset_sel.setText("With selection")
+        self.btn_reset_filters.setText("Reset filters")
         self.btn_build_index.setText("Build index")
         self.tree.setHeaderLabels([COL_H_EN[c] for c in COLS])
         self._sync_window_menu()
@@ -1137,10 +1160,12 @@ class Main(QMainWindow):
         # take the game tabs out of the way instead of silently doing nothing.
         try:
             is_mods = (m == "Mods")
-            for _idx in (0, 1):                      # Characters, Outfits
-                self.workspace.setTabEnabled(_idx, not is_mods)
-                self.workspace.setTabToolTip(
-                    _idx, "Game content only — switch back to Game" if is_mods else "")
+            # Characters is game-only. Outfits now lists built mods as well, so
+            # it stays available in Mods mode (it is the browser; Mod Build is
+            # the editor).
+            self.workspace.setTabEnabled(0, not is_mods)
+            self.workspace.setTabToolTip(
+                0, "Game content only — switch back to Game" if is_mods else "")
             if is_mods:
                 self.workspace.setCurrentWidget(self.assets_page)
         except Exception:
@@ -1160,6 +1185,12 @@ class Main(QMainWindow):
             self.initial_scan()
 
     def initial_scan(self, full=False):
+        # The toolbar Refresh/Rescan is the one refresh button of the app; the
+        # project workspace follows it instead of shipping a second button.
+        try:
+            self.mod_build_view.refresh_all()
+        except Exception:
+            pass
         if full:
             # Rescan: drop cached TOC/index/tree states (sources themselves untouched)
             self._tree_state.clear()
@@ -1289,7 +1320,6 @@ class Main(QMainWindow):
         r = str(self.game_root) if self.game_root else "—"
         v = self.verinfo.get("version", "unknown")
         vs = I.t("version_unknown", self.lang) if v == "unknown" else v
-        self.lbl_game.setText(f"{r} | {vs}")
         try:
             self.btn_game_path.setToolTip(f"{r}\n{vs}\nClick to choose another folder")
         except Exception:
@@ -1325,7 +1355,7 @@ class Main(QMainWindow):
             if not auto:
                 self.log_msg("WARNING", "Job already running.")
             return
-        job = Job(self._index_worker, self.archives, dict(self._index_cache))
+        job = Job(self._index_worker, self.archives, dict(self._index_cache), label='index build')
         self._register_job(job, "index", "")
         self.btn_cancel.setEnabled(True)
         self.job = job
@@ -1348,19 +1378,16 @@ class Main(QMainWindow):
 
     def _update_index_label(self):
         n = len(self._index_cache)
+        # 2026-11-05: the hidden toolbar chip is gone; index state lives in the
+        # status bar only
         if not self.archives:
-            self.lbl_index.setText("")
+            state = ""
         elif self.index_fresh():
-            self.lbl_index.setText(f"index: {n} archives OK")
+            state = f"index: {n} archives OK"
         else:
-            self.lbl_index.setText("index stale")
-        # The toolbar no longer carries an index chip; keep the state visible
-        # without stealing the row (status bar is the right place for it).
-        try:
-            if self.lbl_index.text():
-                self.status.showMessage(self.lbl_index.text(), 4000)
-        except Exception:
-            pass
+            state = "index stale"
+        if state:
+            self.status.showMessage(state, 4000)
         self.btn_build_index.setVisible(bool(self.archives) and not self.index_fresh())
 
     # ================= tree =================
@@ -1369,11 +1396,11 @@ class Main(QMainWindow):
 
     def _passes_filters(self, e, status):
         tf = self.cmb_type.currentText()
-        if tf and tf not in ("All types", "Все типы / All"):
+        if tf and tf != "All types":
             if pathlib.Path(e["path"]).suffix.lower() != tf:
                 return False
         sf = self.cmb_status.currentText()
-        if sf and sf not in ("All statuses", "Все статусы / All"):
+        if sf and sf != "All statuses":
             if status != sf:
                 return False
         return True
@@ -1403,7 +1430,7 @@ class Main(QMainWindow):
         # without building a selection index for every collapsed PSARC.
         self._checked_prefix_archives = {str(k).split("\n", 1)[0] for k in self._checked
                                          if "\n" in str(k)}
-        q = self.search.text().strip()
+        q = (self.cfg.get("search_query") or "").strip()
         if self.mode == "Mods":
             # Mods mode lists loose files directly and exposes every mod PSARC
             # as a lazy expandable container (PSARC -> folder -> PAK/file),
@@ -1489,31 +1516,49 @@ class Main(QMainWindow):
 
     # ================= Mods PSARC index/tree =================
     def _refresh_mods_index(self):
-        """Synchronous TOC-only refresh of mod PSARC entries (cached fast path).
+        """TOC-only refresh of mod PSARC entries in a background Job.
 
         Fresh entries (size + mtime match) cost one stat call; only new or
-        changed containers are read, TOC/manifest bytes only. One bad container
-        becomes a per-file error: it is logged and the row stays usable, the
-        app never crashes.
+        changed containers are read, TOC/manifest bytes only. Reading the TOC
+        of every fresh container used to freeze the window when entering Mods
+        mode; now the tree paints with the previous index and repaints when
+        the job lands. One bad container becomes a per-file error: it is
+        logged and the row stays usable, the app never crashes.
         """
-        try:
-            new = MI.build(self.mods_files, self._mods_index)
-        except Exception as ex:
-            self.log_msg("ERROR", f"mods index failed: {type(ex).__name__}: {ex}")
-            return
-        if new == self._mods_index:
-            return
-        for arch, info in new.items():
-            old_err = (self._mods_index.get(arch) or {}).get("error")
-            if info.get("error") and info.get("error") != old_err:
-                self.log_msg("ERROR", f"mod archive {pathlib.Path(arch).name}: "
-                                      f"{info['error']} (container skipped, app continues)")
-        self._mods_index = new
-        self._selection_indexes.clear()
-        try:
-            MI.save(self.paths["cache"], self._mods_index)
-        except Exception as ex:
-            self.log_msg("ERROR", f"mods index save failed: {ex}")
+        if getattr(self, "_mods_index_job", None) is not None:
+            return                      # a refresh is already reading
+        from jobs import Job
+        job = Job(lambda progress=None, cancel=None, log=None:
+                  {"result": MI.build(self.mods_files, self._mods_index)},
+                  label="mods index")
+        self._mods_index_job = job
+        self._register_job(job, "mods_index", "")
+
+        def _done(res):
+            self._mods_index_job = None
+            if res.get("cancelled"):
+                return
+            new = res.get("result")
+            if not isinstance(new, dict) or new == self._mods_index:
+                return
+            for arch, info in new.items():
+                old_err = (self._mods_index.get(arch) or {}).get("error")
+                if info.get("error") and info.get("error") != old_err:
+                    self.log_msg("ERROR", f"mod archive {pathlib.Path(arch).name}: "
+                                          f"{info['error']} (container skipped, app continues)")
+            self._mods_index = new
+            self._selection_indexes.clear()
+            try:
+                MI.save(self.paths["cache"], self._mods_index)
+            except Exception as ex:
+                self.log_msg("ERROR", f"mods index save failed: {ex}")
+            # repaint only when something actually changed (this keeps the
+            # refresh-once loop from re-arming itself on every keystroke)
+            if self.mode == "Mods":
+                self.reload_tree()
+
+        job.signals.finished.connect(_done, Qt.QueuedConnection)
+        job.start()
 
     def _mods_index_error(self, arch):
         return (self._mods_index.get(arch) or {}).get("error")
@@ -1559,7 +1604,7 @@ class Main(QMainWindow):
     def _top_item(self, e, status):
         p = pathlib.Path(e["path"])
         is_psarc = p.suffix.lower() == ".psarc"
-        it = QTreeWidgetItem([p.name, p.suffix or "file", str(e["bytes"]),
+        it = QTreeWidgetItem([p.name, p.suffix or "file", _size_bytes(e.get("bytes")),
                               "…" if is_psarc else "", e["path"], status])
         # Manual tri-state (no ItemIsAutoTristate): parent checkbox is independent;
         # whole-archive selection lives in _checked_archives and survives child loads.
@@ -1974,18 +2019,11 @@ class Main(QMainWindow):
         finally:
             self.tree.blockSignals(previous_block)
 
-    def preset_all(self):
-        self.search.clear()
-        self.cmb_type.setCurrentIndex(0); self.cmb_status.setCurrentIndex(0)
+    def reset_filters(self):
+        self.assets_search.clear()
+        self.cmb_type.setCurrentIndex(0)
+        self.cmb_status.setCurrentIndex(0)
         self.reload_tree()
-
-    def preset_selected(self):
-        self.tree.blockSignals(True)
-        for i in reversed(range(self.tree.topLevelItemCount())):
-            it = self.tree.topLevelItem(i)
-            if it.checkState(0) == Qt.Unchecked:
-                self.tree.takeTopLevelItem(i)
-        self.tree.blockSignals(False)
 
     def on_item_changed(self, item, col):
         if col != 0:
@@ -2101,7 +2139,7 @@ class Main(QMainWindow):
     def reset_columns(self):
         hdr = self.tree.header()
         for i, width in enumerate((420, 76, 108, 82, 280, 125)):
-            hdr.setSectionHidden(i, False)
+            hdr.setSectionHidden(i, i == 3)   # Children is always empty
             hdr.resizeSection(i, width)
         self._sync_window_menu()
         try:
@@ -2156,7 +2194,7 @@ class Main(QMainWindow):
         busy = QTreeWidgetItem(["…", "", "", "", "", "loading…"])
         busy.setFlags(Qt.ItemIsEnabled); busy.setDisabled(True)
         item.addChild(busy)
-        job = Job(self._list_children, arch)
+        job = Job(self._list_children, arch, label='expand archive')
         self._register_job(job, "expand", arch)
         job.start()
 
@@ -2233,7 +2271,7 @@ class Main(QMainWindow):
         elif kind == "build_mod":
             self._set_actions_loading(False)
             self.btn_cancel.setEnabled(False)
-            self.outfits_view.on_build_finished(res)
+            self.mod_build_view.on_build_finished(res)
         elif kind == "preexport":
             for e in res.get("errors", []):
                 self.log_msg("ERROR", e)
@@ -2343,7 +2381,7 @@ class Main(QMainWindow):
         if not errs and not res.get("cancelled"):
             self.log_msg("SUCCESS", f"content index ready: {len(self._index_cache)} archives")
         # reload search view if query active
-        if self.search.text().strip():
+        if (self.cfg.get("search_query") or "").strip():
             self.reload_tree()
 
     def cancel_job(self):
@@ -2500,7 +2538,7 @@ class Main(QMainWindow):
         self.progress.setRange(0, 100); self.progress.setValue(0)
         self._set_actions_loading(True)
         self.log_msg("INFO", f"Mods {title}: {len(wanted)} containers")
-        job = Job(self._do_extract, wanted, out_root, title)
+        job = Job(self._do_extract, wanted, out_root, title, label=title or 'extract')
         self.job = job
         self._register_job(job, "extract", "", {"then_copy": list(then_copy)} if then_copy else None)
         job.start()
@@ -2516,7 +2554,7 @@ class Main(QMainWindow):
         self.progress.setRange(0, 100); self.progress.setValue(0)
         self._set_actions_loading(True)
         self.log_msg("INFO", f"{title}: {len(wanted)} archives")
-        job = Job(self._do_extract, wanted, out_root, title)
+        job = Job(self._do_extract, wanted, out_root, title, label=title or 'extract')
         self.job = job
         self._register_job(job, "extract", "")
         job.start()
@@ -2600,6 +2638,41 @@ class Main(QMainWindow):
         for r in (res.get("reports") or [])[:5]:
             self.log_msg("INFO", f"report: {r}")
 
+    def _register_export_project(self, status):
+        """A finished export becomes a project: one folder, standard layout.
+
+        The export itself stays where it was published (moving gigabytes on
+        every run is not a feature); the project records the path and drops a
+        marker next to the scene so the Blender add-on can find the project
+        and send its exports into <project>/blender.
+        """
+        if status not in ("Success", "Partial"):
+            return
+        root = getattr(self, "_last_export_root", "") or ""
+        if not root or not pathlib.Path(root).is_dir():
+            return
+        ctx = getattr(self, "_export_context", None) or {}
+        character = str(ctx.get("character") or "")
+        outfit = str(ctx.get("outfit") or "")
+        name = "_".join(x for x in (character, outfit) if x) or pathlib.Path(root).name
+        try:
+            import project_store as PS
+            chosen = str(ctx.get("project") or "")
+            if chosen and pathlib.Path(chosen).is_dir():
+                folder = pathlib.Path(chosen)
+            else:
+                folder = PS.create(self.paths, name, character=character, outfit=outfit)
+            PS.register_export(folder, root, recipe=str(ctx.get("recipe") or ""),
+                               character=character, outfit=outfit)
+            (pathlib.Path(root) / "tloukit_project.json").write_text(
+                json.dumps({"schema": "tloukit-project-link/1",
+                            "project": str(folder)}, indent=1, ensure_ascii=False),
+                encoding="utf-8")
+            self.log_msg("INFO", f"Project: {folder} (source export {pathlib.Path(root).name})")
+            self.mod_build_view.refresh_all()
+        except Exception as ex:
+            self.log_msg("WARNING", f"project: {type(ex).__name__}: {ex}")
+
     def _finish_export_assets(self, res):
         self._set_actions_loading(False)
         self._refresh_export_button()
@@ -2626,6 +2699,7 @@ class Main(QMainWindow):
         skip_count = int(res.get("skipped", 0) or 0)
         reports = list(res.get("reports") or [])
         self._last_export_root = res.get("output_root") or ""
+        self._register_export_project(status)
 
         if res.get("cancelled"):
             self.log_msg("WARNING", f"Export Cancelled: {ok_count} GLB kept; temporary staging cleaned.")
@@ -2697,7 +2771,9 @@ class Main(QMainWindow):
                 extra = f"\n…and {len(skipped_items) - 3} more. Use Show Details or Open results for the full report." if len(skipped_items) > 3 else "\nOpen results contains the full export manifest."
                 informative = "Skipped PAK reasons: " + "\n".join(preview_skips) + extra
             else:
-                informative = "No PAK was skipped according to the export result."
+                # 2026-11-05 (review): a "nothing was skipped" line is noise;
+                # silence means nothing to explain
+                informative = ""
             if skipped_assemblies and glb_files:
                 first = skipped_assemblies[0]
                 informative += ("\n\nCharacter assembly note: the selection is an INCOMPLETE character set "
@@ -2756,16 +2832,16 @@ class Main(QMainWindow):
                         detail_lines.append(f"\nBlender import check: {blender_info.get('status', 'Unknown')} — {blender_info.get('reason', blender_info.get('blender', 'see validation.json'))}")
                         for check in blender_info.get("checks", []) or []:
                             result = check.get("result") if isinstance(check.get("result"), dict) else check
+                            # 2026-11-05 (review): the ten-field dump per file is
+                            # report material (validation.json); the dialog needs
+                            # pass/fail only
+                            problem = check.get("error") or (
+                                "" if (check.get("ok") and result.get("geometry_position_ok"))
+                                else "geometry not verified")
                             detail_lines.append(
                                 f"• {check.get('source_pak', '')} / {check.get('file')}: "
-                                f"ok={check.get('ok')} meshes={result.get('meshes', '?')} "
-                                f"vertices={result.get('vertices', '?')} polygons={result.get('polygons', '?')} "
-                                f"UV layers={result.get('uv_layers', '?')} "
-                                f"vertex groups={result.get('vertex_groups', '?')} "
-                                f"bones={result.get('armature_bones', '?')} "
-                                f"position_ok={result.get('geometry_position_ok', 'UNVERIFIED')} "
-                                f"max_neutral_error={result.get('max_neutral_error', '?')} "
-                                f"error={check.get('error', '')}")
+                                f"{'ok' if check.get('ok') else 'FAILED'}"
+                                + (f" — {problem}" if problem else ""))
                     except Exception as ex:
                         detail_lines.append(f"\nCould not read {validation_path}: {ex}")
                 if manifest_path.is_file():
@@ -2932,7 +3008,7 @@ class Main(QMainWindow):
                    if not (self._index_cache.get(a) or {}).get("names")]
         if missing:
             self.log_msg("INFO", f"indexing {len(missing)} archives for export planning…")
-            job = Job(self._ensure_index_worker, missing)
+            job = Job(self._ensure_index_worker, missing, label='pre-export index')
             self.job = job
             self._register_job(job, "preexport", "", {"then": self._continue_prepare_export})
             self.btn_cancel.setEnabled(True)
@@ -3129,7 +3205,8 @@ class Main(QMainWindow):
                                            if hasattr(dlg, 'cmb_scene') else 'none'))
 
     def _run_export_assets(self, pak_jobs, lod_policy, blender_path=None, materials=False,
-                           tex_cap=None, explicit_paks=None, scene_fmt='none'):
+                           tex_cap=None, explicit_paks=None, scene_fmt='none',
+                           out_root=None):
         if self.job is not None:
             self.log_msg("WARNING", "Job already running.")
             return
@@ -3181,14 +3258,15 @@ class Main(QMainWindow):
                              + (f", texture cap={tex_cap}" if tex_cap else ", textures=max"))
         job = Job(self._do_export_assets, pak_jobs, lod_policy, self.mode, materials,
                   tex_cap=tex_cap, explicit_paks=explicit_paks, scene_fmt=scene_fmt,
-                  blender_path=blender_path)
+                  blender_path=blender_path, out_root=out_root, label="asset export")
         self.job = job
         self._register_job(job, "export", "")
         job.start()
 
     def _do_export_assets(self, pak_jobs, lod_policy, mode, materials=False,
                           progress=None, cancel=None, log=None, explicit_paks=None,
-                          tex_cap=None, scene_fmt='none', blender_path=None):
+                          tex_cap=None, scene_fmt='none', blender_path=None,
+                          out_root=None):
         import hashlib
         import shutil
         import time as _time
@@ -3550,9 +3628,11 @@ class Main(QMainWindow):
         #       job.json
         #       archives/<psarc>/assets/...     per-archive parts
         #       characters/<Look>/assets/...    assembled set + scene.blend
-        job_root = ((self.paths["output_mods"] if mode == "Mods"
-                     else self.paths["output_game"])
-                    / f"{time.strftime('%Y-%m-%d_%H%M%S')}_{jobid}")
+        # A Characters export can be published straight into its project
+        # (<project>/source); Archives exports keep the global Output root.
+        base_root = pathlib.Path(out_root) if out_root else (
+            self.paths["output_mods"] if mode == "Mods" else self.paths["output_game"])
+        job_root = base_root / f"{time.strftime('%Y-%m-%d_%H%M%S')}_{jobid}"
         part_targets = []   # 2026-10-25 agent3: (published LOD0 glb, archive)
         # 2026-10-29: which staged PAK each published GLB came from. The skin
         # material overrides are addressed to ONE exact PAK (the game alias
@@ -5134,15 +5214,13 @@ class Main(QMainWindow):
     # ================= details =================
     def on_select(self, item, col):
         d = item.data(0, Qt.UserRole) or {}
-        if str(d.get('path','')).lower().endswith('.pak') and not d.get('is_dir'):
-            self.texture_browser.link_asset(d.get('archive'), d['path'])
         if self.mode == "Game" and item.parent() is None and d.get("bytes") is not None:
             try:
                 key = d["path"]
                 cached = self._index_cache.get(key, {})
                 s = {'entries': len(cached.get('names', [])), 'psarc_blocks': 'not read'}
                 st = ES.status_for(self._extract_cache, key, d["bytes"], d["mtime"])
-                self.details.setText(f"Path: {key}\nSize: {d['bytes']} B\n"
+                self.details.setText(f"Path: {key}\nSize: {_size_bytes(d.get('bytes'))}\n"
                                      f"TOC: entries={s['entries']} blocks={s['psarc_blocks']}\n"
                                      f"Status: {st}\n\n"
                                      "Full textures may live in texturedict3/*.pak inside "
@@ -5159,7 +5237,7 @@ class Main(QMainWindow):
                     err = idx.get("error")
                     n = len(idx.get("names", []))
                     self.details.setText(
-                        f"Mod container: {key}\nSize: {d['bytes']} B\n"
+                        f"Mod container: {key}\nSize: {_size_bytes(d.get('bytes'))}\n"
                         f"TOC entries: {n}\nStatus: {st}\n"
                         + (f"Index error: {err}\n" if err else "") +
                         "\nExpand to browse inside (PSARC -> folder -> PAK/file).\n"
@@ -5169,7 +5247,7 @@ class Main(QMainWindow):
                         "skeleton is resolved and bone-count verified before binding.")
                 else:
                     self.details.setText(
-                        f"Loose mod file: {key}\nSize: {d['bytes']} B\nStatus: {st}\n\n"
+                        f"Loose mod file: {key}\nSize: {_size_bytes(d.get('bytes'))}\nStatus: {st}\n\n"
                         "Loose files are copied to Output/Mods/manual--copy/raw "
                         "(Copy, not Extract).\n"
                         "Loose .pak files can be exported directly with Export Assets.")
@@ -5284,7 +5362,7 @@ class Main(QMainWindow):
         st, si = CO.dir_size(t), CO.dir_size(c)
         box = QMessageBox(self)
         box.setWindowTitle("Cache")
-        box.setText(f"Temp: {st} B\nCache(index): {si} B\n"
+        box.setText(f"Temp: {_size_bytes(st)}\nCache(index): {_size_bytes(si)}\n"
                     "Clears ONLY regenerable Cache/Temp data.\n"
                     "Settings, State/history, Output, Mods, Source, game and ASTRA are NEVER deleted here.")
         b_tmp = box.addButton("Clear temporary files", QMessageBox.ActionRole)
@@ -5293,19 +5371,35 @@ class Main(QMainWindow):
         box.addButton(QMessageBox.Cancel)
         box.exec()
         clicked = box.clickedButton()
-        if clicked in (b_tmp, b_idx, b_all) and (self.job is not None or self._pending or self.texture_browser.busy()):
+        if clicked in (b_tmp, b_idx, b_all) and (self.job is not None or self._pending):
             self.log_msg("WARNING", "cache clear refused: a job is running (cancel it first)")
             return
+        if clicked == b_all:
+            # the one button whose effect is not instantly reversible in feel:
+            # ask once more before wiping everything regenerable
+            again = QMessageBox.question(
+                self, "Clear all cache",
+                "Delete every cached index and preview?\n"
+                "Nothing user-made is touched, but the next scan is slow.")
+            if again != QMessageBox.Yes:
+                return
         try:
             root = S.data_dir()
+            def _note_errors(rep):
+                for line in (rep.get("errors") or []):
+                    self.log_msg("WARNING", f"cache clear left one item: {line}")
             if clicked == b_tmp:
                 rep = self._clear_temp()
+                _note_errors(rep)
                 self.log_msg("SUCCESS", f"temp cleared ({rep['removed_files']} files, {rep['bytes']} B)")
             elif clicked == b_idx:
                 rep = self._clear_indexes()
+                _note_errors(rep)
                 self.log_msg("SUCCESS", f"indexes cleared ({rep['removed_files']} files; next scan slower)")
             elif clicked == b_all:
                 rep_t, rep_c = self._clear_all_cache()
+                _note_errors(rep_t)
+                _note_errors(rep_c)
                 self.log_msg("SUCCESS", f"all cache cleared (temp {rep_t['removed_files']} files, "
                                         f"cache {rep_c['removed_files']} files; settings/state untouched)")
         except Exception as ex:
@@ -5341,6 +5435,7 @@ class Main(QMainWindow):
         try:
             self.characters_view.apply_state(self.cfg.get('characters_view') or {})
             self.outfits_view.apply_state(self.cfg.get('outfits_view') or {})
+            self.mod_build_view.apply_state(self.cfg.get('mod_build_view') or {})
         except Exception:
             pass
         try:
@@ -5381,11 +5476,12 @@ class Main(QMainWindow):
             pass
         try:
             self._expanded_paths = set(self.cfg.get("expanded_paths", [])[:EXPAND_PERSIST_CAP])
-            query = (self.texture_browser.search.text() if self.textures_active()
-                     else self.cfg.get("search_query", ""))
-            blocker = QSignalBlocker(self.search)
-            self.search.setText(query or "")
-            del blocker
+            try:
+                blocker = QSignalBlocker(self.assets_search)
+                self.assets_search.setText(self.cfg.get("search_query", "") or "")
+                del blocker
+            except Exception:
+                pass
             self.btn_log_toggle.setChecked(bool(self.cfg.get("activity_visible", True)))
             self.activity_split.widget(0).setVisible(self.btn_log_toggle.isChecked())
             self.btn_log_toggle.setArrowType(Qt.DownArrow if self.btn_log_toggle.isChecked() else Qt.RightArrow)
@@ -5394,19 +5490,19 @@ class Main(QMainWindow):
             self._expanded_paths = set()
 
     def _save_state(self):
-        self.cfg['texture_browser'] = self.texture_browser.state()
         try:
             self.cfg['characters_view'] = self.characters_view.state()
             self.cfg['outfits_view'] = self.outfits_view.state()
+            self.cfg['mod_build_view'] = self.mod_build_view.state()
         except Exception:
             pass
         _ws = self.workspace.widget(self.workspace.currentIndex())
-        if _ws is getattr(self, "texture_browser", None):
-            self.cfg['workspace'] = 'textures'
-        elif _ws is getattr(self, "characters_view", None):
+        if _ws is getattr(self, "characters_view", None):
             self.cfg['workspace'] = 'characters'
         elif _ws is getattr(self, "outfits_view", None):
             self.cfg['workspace'] = 'outfits'
+        elif _ws is getattr(self, "mod_build_view", None):
+            self.cfg['workspace'] = 'modbuild'
         else:
             self.cfg['workspace'] = 'assets'
         self.cfg["mode"] = self.mode
@@ -5449,10 +5545,7 @@ class Main(QMainWindow):
                     exp.append(e["path"])
             self.cfg["expanded"] = sorted(self._expanded | set(exp))[:EXPAND_PERSIST_CAP]
             self.cfg["expanded_paths"] = sorted(self._expanded_paths)[:EXPAND_PERSIST_CAP]
-            if self.workspace.currentIndex() == 0:
-                self.cfg["search_query"] = self.search.text()
-            else:
-                self.cfg["texture_search_query"] = self.texture_browser.search.text()
+            self.cfg["search_query"] = self.assets_search.text()
             self.cfg["type_filter"] = self.cmb_type.currentText()
             self.cfg["status_filter"] = self.cmb_status.currentText()
             self.cfg["activity_visible"] = self.btn_log_toggle.isChecked()
@@ -5472,7 +5565,6 @@ class Main(QMainWindow):
         """
         import time as _time
         self._closing = True
-        self.texture_browser.shutdown()
         if getattr(self, "_scan_job", None):
             self._scan_job.cancel()
         self.cancel_job()
@@ -5489,7 +5581,7 @@ class Main(QMainWindow):
                 info["job"].wait(timeout=2)
             except Exception:
                 pass
-        busy = bool(self._pending) or self.texture_browser.busy() or getattr(self, "_scan_job", None)
+        busy = bool(self._pending) or getattr(self, "_scan_job", None)
         if busy and _time.monotonic() < self._close_deadline:
             self.status.showMessage('Finishing background operations…')
             ev.ignore()

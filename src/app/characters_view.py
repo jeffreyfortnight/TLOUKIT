@@ -93,7 +93,8 @@ class CharactersView(QWidget):
         self.tree.setHeaderHidden(True)
         self.tree.setUniformRowHeights(True)
         self.tree.setAlternatingRowColors(True)
-        self.tree.itemClicked.connect(self._on_item)
+        # currentItemChanged alone drives selection (keyboard included);
+        # itemClicked duplicated every click into two full rebuilds
         self.tree.currentItemChanged.connect(lambda cur, prev: self._on_item(cur))
         lv.addWidget(self.tree, 1)
         split.addWidget(left)
@@ -226,6 +227,13 @@ class CharactersView(QWidget):
         self.recipe = QComboBox()
         for name, _scene, _mats, _lod, note in RECIPES:
             self.recipe.addItem(f"{name} — {note}")
+        # Standard scene is the everyday recipe (owner, 04.11); the last choice
+        # is remembered, so a deliberate switch is not undone on every start.
+        try:
+            self.recipe.setCurrentIndex(int(self.main.cfg.get("export_recipe",
+                                                              STANDARD_RECIPE)))
+        except (TypeError, ValueError):
+            self.recipe.setCurrentIndex(STANDARD_RECIPE)
         self.recipe.setMinimumWidth(200)
         bar.addWidget(self.recipe, 0, 0, 1, 2)
         self.summary = QLabel("")
@@ -299,8 +307,15 @@ class CharactersView(QWidget):
         self._variants = variants
         self._exported = self._scan_exported()
         if not variants:
-            self.title.setText("Indexing the game's look table…")
-            self.subtitle.setText("Presets come from bin.psarc :: dc1/look2/characters.bin")
+            # distinguish "still loading" from "there is nothing to load":
+            # a machine without the game must not loop an indexing message forever
+            if self.main.game_root:
+                self.title.setText("Indexing the game's look table…")
+                self.subtitle.setText("Presets come from bin.psarc :: dc1/look2/characters.bin")
+            else:
+                self.title.setText("Game not found")
+                self.subtitle.setText("Set the game folder with the Game Path button "
+                                      "in the toolbar, then press Refresh.")
             return
         self._fill_tree()
         saved = self.main.cfg.get("variant_selected") or ""
@@ -458,12 +473,19 @@ class CharactersView(QWidget):
         ``archives/<archive>/assets/GLB/models/``. Looking only in the first
         place made a perfectly good export invisible in the preview.
         """
-        base = pathlib.Path(self.main.paths.get("output_game") or "")
-        if not base.is_dir():
-            return None, None
+        bases = [pathlib.Path(self.main.paths.get("output_game") or "")]
+        try:
+            import project_store as PS
+            for entry in PS.list_projects(self.main.paths):
+                bases.append(PS.folders(entry["path"])["source"])
+        except Exception:
+            pass
         hits = []
-        hits += list(base.glob(f"*/characters/{v.assembly}/assets/GLB/models/{v.assembly}.glb"))
-        hits += list(base.glob(f"*/archives/*/assets/GLB/models/{v.assembly}.glb"))
+        for base in bases:
+            if not base.is_dir():
+                continue
+            hits += list(base.glob(f"*/characters/{v.assembly}/assets/GLB/models/{v.assembly}.glb"))
+            hits += list(base.glob(f"*/archives/*/assets/GLB/models/{v.assembly}.glb"))
         if not hits:
             return None, None
         glb = max(hits, key=lambda p: p.stat().st_mtime)
@@ -579,44 +601,82 @@ class CharactersView(QWidget):
         Model Replacer ships exactly this shape (glb + textures + manifest), and
         it is the easiest thing to hand to another tool or a person. The rich
         per-material folders stay where they are; this is a copy, not a move.
+        Runs in a background Job: hundreds of copied and sha1-hashed PNGs froze
+        the UI thread right after the export finished.
         """
-        import hashlib
-        import shutil
+        from jobs import Job, JobCancelled
         glb, _mats = self._export_paths(v)
         if not glb:
             return
         assets = glb.parent.parent.parent          # .../assets
-        out = assets / "Standard" / v.assembly
-        tex_out = out / "textures"
-        tex_out.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(glb, out / glb.name)
-        entries = []
-        tex_root = assets / "GLB" / "Textures"
-        for png in sorted(tex_root.rglob("*.png")) if tex_root.is_dir() else []:
-            rel = png.relative_to(tex_root)
-            flat = "__".join(rel.parts).replace(" ", "_")
-            target = tex_out / flat
-            shutil.copy2(png, target)
-            entries.append({"file": f"textures/{flat}",
-                            "source": str(rel.parent).replace("\\", "/"),
-                            "bytes": target.stat().st_size,
-                            "sha1": hashlib.sha1(target.read_bytes()).hexdigest()[:16]})
-        manifest = {
-            "schema": "tloukit-standard-scene/1",
-            "tool": "TLOUKIT",
+        meta = {
+            "glb": str(glb),
+            "out": str(assets / "Standard" / v.assembly),
+            "tex_root": str(assets / "GLB" / "Textures"),
             "outfit": v.label,
             "assembly": v.assembly,
-            "glb": glb.name,
             "skeleton": next((p.path.rsplit("/", 1)[-1] for p in v.paks
                               if p.role == "skeleton"), ""),
             "paks": [p.path for p in v.paks],
-            "textures": entries,
-            "note": ("Flat interchange copy. The GLB keeps its embedded materials; "
-                     "textures/ is a plain PNG mirror with readable names."),
         }
-        (out / "manifest.json").write_text(
-            json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
-        self.main.log_msg("INFO", f"Standard scene: {out} ({len(entries)} textures)")
+
+        def work(progress=None, cancel=None, log=None):
+            import hashlib
+            import shutil
+            if cancel():
+                raise JobCancelled("standard layout cancelled")
+            out = pathlib.Path(meta["out"])
+            tex_out = out / "textures"
+            tex_out.mkdir(parents=True, exist_ok=True)
+            glb_p = pathlib.Path(meta["glb"])
+            shutil.copy2(glb_p, out / glb_p.name)
+            entries = []
+            tex_root = pathlib.Path(meta["tex_root"])
+            pngs = sorted(tex_root.rglob("*.png")) if tex_root.is_dir() else []
+            for i, png in enumerate(pngs):
+                rel = png.relative_to(tex_root)
+                flat = "__".join(rel.parts).replace(" ", "_")
+                target = tex_out / flat
+                shutil.copy2(png, target)
+                entries.append({"file": f"textures/{flat}",
+                                "source": str(rel.parent).replace("\\", "/"),
+                                "bytes": target.stat().st_size,
+                                "sha1": hashlib.sha1(target.read_bytes()).hexdigest()[:16]})
+                if progress and i % 16 == 0:
+                    progress(i + 1, max(len(pngs), 1), "Copying textures")
+            manifest = {
+                "schema": "tloukit-standard-scene/1",
+                "tool": "TLOUKIT",
+                "outfit": meta["outfit"],
+                "assembly": meta["assembly"],
+                "glb": glb_p.name,
+                "skeleton": meta["skeleton"],
+                "paks": meta["paks"],
+                "textures": entries,
+                "note": ("Flat interchange copy. The GLB keeps its embedded materials; "
+                         "textures/ is a plain PNG mirror with readable names."),
+            }
+            (out / "manifest.json").write_text(
+                json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
+            return {"result": {"out": str(out), "textures": len(entries)}}
+
+        job = Job(work, label='standard scene copy')
+        self.main._register_job(job, "standard_scene", "")
+
+        def _done(res):
+            if res.get("cancelled"):
+                return
+            err = (res.get("errors") or [None])[0]
+            if err:
+                self.main.log_msg("WARNING", f"standard layout: {err.splitlines()[0]}")
+                return
+            info = res.get("result") or {}
+            self.main.log_msg("INFO", f"Standard scene: {info.get('out')} "
+                                      f"({info.get('textures')} textures)")
+            self._dedupe_job(v)
+
+        job.signals.finished.connect(_done, Qt.QueuedConnection)
+        job.start()
 
     def _scan_part_meshes(self, assembly_glb):
         """{part pak stem: [mesh names]} from the per-part GLBs beside the assembly."""
@@ -776,7 +836,20 @@ class CharactersView(QWidget):
             self.main.log_msg("WARNING", "No PAK of this outfit is present in the scanned archives.")
             return
         idx = max(0, self.recipe.currentIndex())
+        self.main.cfg["export_recipe"] = idx
         _name, scene_fmt, materials, lod, _note = self._recipe()
+        # The export becomes a project (Mod Build): one folder with a known
+        # layout, and the files land in <project>/source instead of a date
+        # folder nobody can find later.
+        project = None
+        try:
+            import project_store as PS
+            project = PS.create(self.main.paths, "%s_%s" % (v.character, v.label),
+                                character=v.character, outfit=v.label)
+            self.main._export_context = {"character": v.character, "outfit": v.label,
+                                         "recipe": _name, "project": str(project)}
+        except Exception as ex:
+            self.main.log_msg("WARNING", f"project: {type(ex).__name__}: {ex}")
         self._standard_pending = (idx == STANDARD_RECIPE)
         blender = ""
         if scene_fmt == "blend":
@@ -800,7 +873,8 @@ class CharactersView(QWidget):
         self.progress.setRange(0, 0)
         self.progress.setFormat("preparing…")
         self.main._run_export_assets(jobs, lod, blender_path=blender or None,
-                                     materials=materials, scene_fmt=scene_fmt)
+                                     materials=materials, scene_fmt=scene_fmt,
+                                     out_root=(project / "source") if project else None)
         self._pending_refresh = True
         self._refresh_timer.start()
 
@@ -816,8 +890,10 @@ class CharactersView(QWidget):
             if getattr(self, "_standard_pending", False) and self._current is not None:
                 self._standard_pending = False
                 try:
+                    # 2026-11-05: copying a full texture set (each PNG sha1-hashed
+                    # for the manifest) froze the window right after the export;
+                    # the whole standard layout now runs in a background Job
                     self._write_standard(self._current)
-                    self._dedupe_job(self._current)
                 except Exception as ex:
                     self.main.log_msg("WARNING", f"standard layout: {type(ex).__name__}: {ex}")
             self._exported = self._scan_exported()

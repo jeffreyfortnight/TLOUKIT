@@ -38,26 +38,11 @@ class ExportDialog(QDialog):
         self.lang = "en"
         self.setWindowTitle("Export Assets")
         self.setMinimumWidth(560)
-        self.setStyleSheet("""
-            QRadioButton { color: #e5e8ec; spacing: 10px; padding: 5px 2px; }
-            QRadioButton::indicator {
-                width: 17px; height: 17px; border-radius: 9px;
-                border: 2px solid #9aa4b0; background: #191b1e;
-            }
-            QRadioButton::indicator:unchecked:hover {
-                border-color: #e0e5eb; background: #2d3238;
-            }
-            QRadioButton::indicator:checked {
-                border: 2px solid #d7e0e9; background: #9eafc2;
-            }
-            QRadioButton:focus { color: #ffffff; }
-            QLabel { color: #d2d7de; }
-            QTextEdit { background: #191b1e; color: #d9dee5; border: 1px solid #3a3e44; }
-            QToolButton#activityToggle { border: 1px solid #3a3e44; border-radius: 4px;
-                                         padding: 1px 5px; color: #d9dee5; }
-        """)
         self.lod_policy = "all"
         self.blender_path = ""
+        # set_blender() runs right after construction; the fresh-install
+        # default below uses whatever the parent already knows
+        self.blender_found = bool(getattr(parent, "cfg", {}).get("blender_found", False))
         self._saved = dict(getattr(parent, "cfg", {}).get("export_state") or {})
         lv = QVBoxLayout(self)
         names = [label for _a, _i, label in pak_jobs]
@@ -237,10 +222,17 @@ class ExportDialog(QDialog):
         return len(RECIPES) - 1
 
     def set_blender(self, path: str):
+        was = self.blender_found
         self.blender_path = path or ""
+        self.blender_found = bool(path)
         self.lbl_blender.setText(
             f"Blender: {path} (import test will run)" if path
             else "Blender: not found — scene step will be skipped")
+        if not self._saved and self.blender_found != was:
+            # adjust the fresh-install default to the machine that actually runs
+            scene = "blend" if self.blender_found else "none"
+            self.cmb_recipe.setCurrentIndex(self._recipe_for("lod0", True, scene))
+            self._recipe_changed(self.cmb_recipe.currentIndex())
 
     @property
     def materials(self) -> bool:
@@ -282,7 +274,10 @@ class ExportDialog(QDialog):
             lod = "lod0" if self.lod_policy == "lod0" else "all"
             mats = bool(self.materials)
             if not st:
-                scene, lod, mats = "blend", "lod0", True
+                # 2026-11-05 (review): on a machine without Blender the fresh
+                # default must not be the one recipe that silently skips its
+                # scene step — pick the game-ready GLB instead
+                scene, lod, mats = ("blend" if self.blender_found else "none"), "lod0", True
             self.cmb_recipe.setCurrentIndex(self._recipe_for(lod, mats, scene))
             self._recipe_changed(self.cmb_recipe.currentIndex())
         except Exception:
@@ -299,6 +294,6 @@ class ExportDialog(QDialog):
                 "scene": scene or "none"}
 
     def pick_blender(self):
-        p, _ = QFileDialog.getOpenFileName(self, "blender.exe", "", "blender (blender.exe)")
+        p, _ = QFileDialog.getOpenFileName(self, "blender.exe", "", "Blender (blender.exe)")
         if p:
             self.set_blender(p)
