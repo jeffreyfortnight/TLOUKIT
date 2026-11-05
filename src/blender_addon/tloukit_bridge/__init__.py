@@ -1535,6 +1535,81 @@ class _Base:
     bl_category = "TLOUKIT"
 
 
+class TLOUKIT_OT_split_axes(Operator):
+    bl_idname = "tloukit.split_axes"
+    bl_label = "Split along axes"
+    bl_description = ("Cut every selected mesh in half along each chosen axis "
+                      "(the cut plane is the bounding-box middle). Heavy meshes "
+                      "must stay under 65 535 vertices per piece: the game's "
+                      "index buffer is uint16, and the weight pool adds its own "
+                      "page limit (~32k verts at 8 influences per vertex)")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        import bmesh
+        # the axes come from the scene checkboxes drawn in the panel
+        scene = context.scene
+        axes = [i for i, on in enumerate((scene.tloukit_split_x,
+                                          scene.tloukit_split_y,
+                                          scene.tloukit_split_z)) if on]
+        if not axes:
+            self.report({"WARNING"}, "tick at least one axis")
+            return {"CANCELLED"}
+        objs = [o for o in context.selected_objects if o.type == "MESH"]
+        if not objs:
+            self.report({"WARNING"}, "select mesh(es) to split")
+            return {"CANCELLED"}
+        letters = "XYZ"
+        lines, over_limit = [], []
+        for ob in objs:
+            medians = []
+            for k in axes:
+                coords = [v.co[k] for v in ob.data.vertices]
+                medians.append((coords and (min(coords) + max(coords)) / 2.0) or 0.0)
+            for piece_i in range(2 ** len(axes)):
+                piece = ob.copy()
+                piece.data = ob.data.copy()
+                context.collection.objects.link(piece)
+                bm = bmesh.new()
+                bm.from_mesh(piece.data)
+                doomed = []
+                for f in bm.faces:
+                    c = f.calc_center_median()
+                    for slot, k in enumerate(axes):
+                        high = (piece_i >> slot) & 1
+                        if (c[k] >= medians[slot]) != bool(high):
+                            doomed.append(f)
+                            break
+                if doomed:
+                    bmesh.ops.delete(bm, geom=doomed, context="FACES")
+                bm.to_mesh(piece.data)
+                bm.free()
+                piece.data.update()
+                if not piece.data.polygons:
+                    bpy.data.objects.remove(piece, do_unlink=True)
+                    continue
+                tag = "".join(letters[k] + ("+" if (piece_i >> s) & 1 else "-")
+                              for s, k in enumerate(axes))
+                piece.name = "%s_%s" % (ob.name[:52], tag)
+                nv = len(piece.data.vertices)
+                results_line = "%s: %d verts" % (piece.name[:60], nv)
+                if nv > 65535:
+                    over_limit.append(piece.name)
+                    results_line += "  — OVER the 65 535 index limit, split further"
+                lines.append(results_line)
+            lines.append("%s: original kept — hide or delete it before exporting"
+                         % ob.name[:56])
+        _set_report(context.scene, "split\n" + "\n".join(lines[:12]))
+        if over_limit:
+            self.report({"WARNING"},
+                        "split done, %d piece(s) still over 65 535 verts: %s"
+                        % (len(over_limit), ", ".join(n[:30] for n in over_limit[:4])))
+        else:
+            self.report({"INFO"}, "split %d mesh(es) into %d piece(s)"
+                                  % (len(objs), len(lines) - len(objs)))
+        return {"FINISHED"}
+
+
 class TLOUKIT_PT_outfit(_Base, Panel):
     bl_idname = "TLOUKIT_PT_outfit"
     bl_label = "Outfit"
@@ -1558,6 +1633,14 @@ class TLOUKIT_PT_outfit(_Base, Panel):
         row = layout.row(align=True)
         row.operator("tloukit.show_all", icon="HIDE_OFF")
         row.operator("tloukit.toggle_variants", icon="MOD_MASK")
+        layout.separator()
+        box = layout.box()
+        box.label(text="Split heavy meshes", icon="MOD_SPLIT")
+        row = box.row(align=True)
+        row.prop(scene, "tloukit_split_x")
+        row.prop(scene, "tloukit_split_y")
+        row.prop(scene, "tloukit_split_z")
+        box.operator("tloukit.split_axes", icon="MOD_SPLIT")
 
 
 class TLOUKIT_OT_merge_slots(Operator):
@@ -1799,7 +1882,7 @@ class TLOUKIT_PT_build(_Base, Panel):
 # ------------------------------------------------------------------- register
 classes = (TLOUKIT_OT_isolate_part, TLOUKIT_OT_show_all, TLOUKIT_OT_toggle_variants,
            TLOUKIT_OT_select_material_users, TLOUKIT_OT_check_weights,
-           TLOUKIT_OT_merge_slots,
+           TLOUKIT_OT_merge_slots, TLOUKIT_OT_split_axes,
            TLOUKIT_OT_limit_influences, TLOUKIT_OT_transfer_weights,
            TLOUKIT_OT_pair_target, TLOUKIT_OT_auto_pair, TLOUKIT_OT_clear_pairing,
            TLOUKIT_OT_use_project_dir,
@@ -1848,6 +1931,9 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.tloukit_out_dir = StringProperty(
         name="Output", subtype="DIR_PATH", default="//tloukit_export")
+    bpy.types.Scene.tloukit_split_x = BoolProperty(name="Split X")
+    bpy.types.Scene.tloukit_split_y = BoolProperty(name="Split Y")
+    bpy.types.Scene.tloukit_split_z = BoolProperty(name="Split Z")
     bpy.types.Scene.tloukit_export_name = StringProperty(
         name="File name", default="selection",
         description="File name for Export and Export raw, without the "
@@ -1900,6 +1986,7 @@ def unregister():
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
     for prop in ("tloukit_out_dir", "tloukit_export_name",
+                 "tloukit_split_x", "tloukit_split_y", "tloukit_split_z",
                  "tloukit_apply_modifiers", "tloukit_report",
                  "tloukit_bone",
                  "tloukit_use_donor_material",
