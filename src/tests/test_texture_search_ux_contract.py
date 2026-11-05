@@ -6,25 +6,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_main_toolbar_routes_search_to_texture_browser_when_active():
+def test_single_search_contract_is_retired():
+    """2026-11-05: the shared toolbar search and the Texture catalogue
+    were removed by owner decision; every workspace owns its search.
+    """
     source = (ROOT / "app" / "ui_main.py").read_text(encoding="utf-8")
-    assert "self.search.textChanged.connect(self._on_global_search_changed)" in source
-    assert "self.texture_browser.set_search(text)" in source
-    assert "Search textures, paths, keys, materials, slots" in source
-    assert "QSignalBlocker(self.search)" in source
-
-
-def test_texture_browser_hides_duplicate_search_and_filters_catalog():
-    source = (ROOT / "app" / "texture_browser.py").read_text(encoding="utf-8")
-    assert "self.search.hide()" in source
-    assert "def set_search(self, text):" in source
-    assert "search=self.search.text()" in source
-    assert "self.asset.setVisible(linked)" in source
-    assert "Textures {start:,}–{end:,} of {total:,} · page {page}/{pages}" in source
+    assert "self.search.textChanged" not in source
+    assert "open_texture_catalogue" not in source
+    assert "texture_browser" not in source
 
 
 def test_export_dialog_radio_indicators_are_explicitly_visible():
-    source = (ROOT / "app" / "export_dialog.py").read_text(encoding="utf-8")
+    # 2026-11-05: the per-dialog stylesheet was removed; the global theme in
+    # ui_main owns the radio indicators for every dialog
+    source = (ROOT / "app" / "ui_main.py").read_text(encoding="utf-8")
     assert "QRadioButton::indicator" in source
     assert "QRadioButton::indicator:checked" in source
     assert "QRadioButton::indicator:unchecked:hover" in source

@@ -86,9 +86,15 @@ def test_skeleton_toc_spelling_retained():
     assert find_skeleton_candidates('actor97/ellie-body.pak',[r'Actor97\Ellie-Skel.PAK'])==[r'Actor97\Ellie-Skel.PAK']
 
 def test_decode_known_bc1_and_bc4():
+    # payloads are padded to the real pak mip size (256-byte row floor,
+    # >= 512 B per mip) — exactly what a VRAM_DESC record carries
+    import pak_texture as PT
     red=struct.pack('<HHI',0xf800,0,0)
+    red+=b'\0'*(PT.mip_size(4,4,8)-len(red))
     assert decode(red,4,4,0x47).getpixel((0,0))[:3]==(255,0,0)
-    assert decode(bytes([200,100])+b'\0'*6,4,4,0x50).getpixel((0,0))==200
+    bc4=bytes([200,100])+b'\0'*6
+    bc4+=b'\0'*(PT.mip_size(4,4,8)-len(bc4))
+    assert decode(bc4,4,4,0x50).getpixel((0,0))==200
     with pytest.raises(ValueError):decode(b'bad',1024,1024,0x53)
     with pytest.raises(ValueError):decode(b'\0'*100,4,4,0x1c)
 
@@ -175,7 +181,6 @@ def test_tree_after_search_and_folder_restore(monkeypatch,tmp_path):
     assert top.child(0).isExpanded();w.on_expand(top);assert len(list(w._iter_file_items(top)))==2
     w.tree.header().setSortIndicator(2,Qt.DescendingOrder)
     w._save_state();assert S.load_settings()['sort_order']==1
-    w.texture_browser.shutdown()
     for _ in range(50):app.processEvents()
     w.close()
 

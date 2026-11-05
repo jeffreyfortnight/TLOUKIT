@@ -224,7 +224,7 @@ def phase():
         if w.mode != "Mods":
             w.btn_mods.click()
             return
-        w.search.clear()
+        w.assets_search.clear()
         w._checked.clear()
         w._checked_archives.clear()
         w.reload_tree()
@@ -248,7 +248,7 @@ def phase():
         beat(f"tree leaves visible: {len(got)}")
         RESULTS["tree_leaves"] = len(got)
         screenshot("demo_tree.png")
-        w.search.setText("ellie-intergalactic")  # single set; debounced reload filters
+        w.assets_search.setText("ellie-intergalactic")  # single set; debounced reload filters
         beat("search text set")
         state["phase"] = "wait_search"
         state["t_search"] = time.time()
@@ -263,7 +263,7 @@ def phase():
                     beat(f"search leaves: {len(got)}")
                     RESULTS["search_leaves"] = len(got)
                     screenshot("demo_search.png")
-                    w.search.clear()
+                    w.assets_search.clear()
                     beat("search cleared")
                     state["phase"] = "wait_restore"
                     state["t_phase"] = time.time()
@@ -274,7 +274,7 @@ def phase():
         else:
             heartbeat("search waiting for single top")
     elif ph == "wait_restore":
-        if w.tree.topLevelItemCount() == 1 and not w.search.text().strip():
+        if w.tree.topLevelItemCount() == 1 and not w.assets_search.text().strip():
             if find_top(MOD) is None:
                 return heartbeat("restore waiting for mod row")
             beat("tree restored")

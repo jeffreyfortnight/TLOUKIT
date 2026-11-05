@@ -40,38 +40,28 @@ def test_reload_tree_restores_signal_state_after_a_failure(monkeypatch, tmp_path
             w.reload_tree()
         assert w.tree.signalsBlocked() is False
     finally:
-        w.texture_browser.shutdown()
         for _ in range(20):
             app.processEvents()
         w.close()
 
 
 def test_manual_choice_is_read_without_touching_the_schema(tmp_path):
-    from texture_browser import TextureBrowser
+    """The manual choice now lives in Catalog.assignment (the browser is gone);
+    reading it must not rewrite the database."""
     from texture_catalog import Catalog
 
     db = tmp_path / "catalog.sqlite"
     with closing(Catalog(db)) as c:
         with c.db:
+            c.db.execute("INSERT INTO sources(id, path, inner_path, fingerprint, "
+                         "kind, status, error) VALUES('s1','p.pak','','fp','pak','ok','')")
+            c.db.execute("INSERT INTO textures(id, source, key) VALUES('t1','s1','0x1')")
             c.db.execute("INSERT INTO choices(binding,texture,role,normal_y,alpha) "
                          "VALUES('b1','t1','BaseColor','stored','OPAQUE')")
-    before = db.stat().st_mtime_ns
-
-    # _manual_choice only touches self.db, so an unbound call with a stand-in
-    # avoids constructing a QWidget (which needs a QApplication).
-    browser = SimpleNamespace(db=db)
-    row = TextureBrowser._manual_choice(browser, "b1")
-    assert row is not None and row["texture"] == "t1" and row["role"] == "BaseColor"
-    assert TextureBrowser._manual_choice(browser, "missing") is None
-    assert db.stat().st_mtime_ns == before, "read-only lookup must not rewrite the database"
-
-
-def test_manual_choice_returns_none_when_the_catalog_is_absent(tmp_path):
-    from texture_browser import TextureBrowser
-
-    browser = SimpleNamespace(db=tmp_path / "does-not-exist.sqlite")
-    assert TextureBrowser._manual_choice(browser, "b1") is None
-    assert not (tmp_path / "does-not-exist.sqlite").exists()
+        before = db.stat().st_mtime_ns
+        row = c.assignment({"id": "b1"})
+        assert row is not None and row["texture"]["id"] == "t1" and row["role"] == "BaseColor"
+        assert db.stat().st_mtime_ns == before, "read-only lookup must not rewrite the database"
 
 
 def test_loose_mod_pak_reaches_the_materials_stage(monkeypatch, tmp_path):

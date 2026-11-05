@@ -59,17 +59,6 @@ def test_root_toggle_sync_is_chunked_for_huge_subtrees():
     assert "self._item_check_state(node, arch, idx)" in method
 
 
-def test_texture_link_never_touches_catalog_on_ui_thread():
-    source = (ROOT / "app" / "texture_browser.py").read_text(encoding="utf-8")
-    link = _method_text(source, "link_asset")
-    asset = _method_text(source, "asset_changed")
-    for method in (link, asset):
-        assert "Job(work)" in method
-        assert "with closing(Catalog(self.db))" not in method.split("def work", 1)[0]
-    assert "def _link_done" in source
-    assert "def _asset_done" in source
-
-
 def test_autosave_does_not_walk_every_visible_leaf():
     # 2026-10-30 (review): the no-op _remember_checks stub and its call sites
     # were deleted; autosave stays incremental via on_item_changed, and the

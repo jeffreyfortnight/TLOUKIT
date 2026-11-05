@@ -204,23 +204,42 @@ def make_main(monkeypatch, tmp_path):
 
 
 def close_main(w):
-    try:
-        w.texture_browser.shutdown()
-    except Exception:
-        pass
     w.close()
     for _ in range(20):
         app.processEvents()
 
 
 def pump_until(pred, timeout=60.0):
+    # 2026-11-05: the mods index refreshes in a background job and may rebuild
+    # the tree mid-pump; a pred that touches a deleted item just re-reads next
+    # round instead of crashing the pump
     t0 = time.time()
     while time.time() - t0 < timeout:
         app.processEvents()
         time.sleep(0.05)
-        if pred():
-            return True
-    return bool(pred())
+        try:
+            if pred():
+                return True
+        except RuntimeError:
+            pass
+    try:
+        return bool(pred())
+    except RuntimeError:
+        return False
+
+
+def mod_top(w, path):
+    """The tree item of a mod container, re-resolved on every call: the
+    background index refresh rebuilds the tree, so captured items die."""
+    try:
+        for i in range(w.tree.topLevelItemCount()):
+            it = w.tree.topLevelItem(i)
+            d = it.data(0, Qt.UserRole) or {}
+            if str(d.get("path", "")).casefold() == str(path).casefold():
+                return it
+    except RuntimeError:
+        pass
+    return None
 
 
 def leaves_of(top):
@@ -264,20 +283,24 @@ def test_mods_tree_expandable_nested_and_stable(monkeypatch, tmp_path):
         w.mods_files = [mod_entry(p)]
         w.reload_tree()
         assert w.tree.topLevelItemCount() == 1
-        top = w.tree.topLevelItem(0)
+        top = mod_top(w, p)
         assert top.childCount() == 1, "mod PSARC must show an expand placeholder"
         top.setExpanded(True)
         assert pump_until(lambda: (w._tree_state.get(str(p), {}).get("state") == "loaded")), \
             w._tree_state.get(str(p))
+        top = mod_top(w, p)   # the index job may have rebuilt the tree
         first = sorted(leaves_of(top))
         assert first == ["actor97/a.pak", "actor97/sub/b.pak", "loose.bin"], first
         assert top.childCount() < 4, "inner files must sit in nested folders, not flat"
+        top = mod_top(w, p)
         top.setExpanded(False)
         for _ in range(10):
             app.processEvents()
+        top = mod_top(w, p)
         top.setExpanded(True)
-        assert pump_until(lambda: sorted(leaves_of(top)) == first)
-        assert len(leaves_of(top)) == len(set(leaves_of(top))), "duplicates on re-expand"
+        assert pump_until(lambda: sorted(leaves_of(mod_top(w, p))) == first)
+        fresh = leaves_of(mod_top(w, p))
+        assert len(fresh) == len(set(fresh)), "duplicates on re-expand"
     finally:
         close_main(w)
 
@@ -291,7 +314,9 @@ def test_mods_malformed_container_reports_error_without_crash(monkeypatch, tmp_p
         w.mods_files = [mod_entry(bad)]
         w.reload_tree()  # must not raise
         assert w.tree.topLevelItemCount() == 1
-        assert w._mods_index.get(str(bad), {}).get("error"), "error must be recorded per-file"
+        # 2026-11-05: the index build runs in a background job now — wait for
+        # the per-file error to be recorded instead of reading it immediately
+        assert pump_until(lambda: bool(w._mods_index.get(str(bad), {}).get("error"))),             "error must be recorded per-file"
         assert any("bad.psarc" in line for line in w._log_lines), w._log_lines[-5:]
         top = w.tree.topLevelItem(0)
         top.setExpanded(True)
@@ -313,9 +338,10 @@ def test_mods_selection_inner_vs_whole_and_copy_label(monkeypatch, tmp_path):
     try:
         w.mods_files = [mod_entry(p), mod_entry(loose)]
         w.reload_tree()
-        top = w.tree.topLevelItem(0)
+        top = mod_top(w, p)
         top.setExpanded(True)
         assert pump_until(lambda: (w._tree_state.get(str(p), {}).get("state") == "loaded"))
+        top = mod_top(w, p)
         leaf = find_leaf(top, "actor97/a.pak")
         assert leaf is not None
         leaf.setCheckState(0, Qt.Checked)
@@ -326,12 +352,16 @@ def test_mods_selection_inner_vs_whole_and_copy_label(monkeypatch, tmp_path):
         assert w.btn_export.isEnabled(), "export must enable for an inner mod PAK"
         assert w.btn_ext_sel.text() == "Extract Selected Files"
         # whole container vs inner file stay distinguished
+        top = mod_top(w, p)
+        leaf = find_leaf(top, "actor97/a.pak")
         top.setCheckState(0, Qt.Checked)
         for _ in range(10):
             app.processEvents()
         full2, per2 = w._collect()
         assert full2 == [str(p)] and per2 == {}, (full2, per2)
         # loose-only selection is a Copy, and export still enables for loose .pak
+        top = mod_top(w, p)
+        leaf = find_leaf(top, "actor97/a.pak")
         top.setCheckState(0, Qt.Unchecked)
         leaf.setCheckState(0, Qt.Unchecked)
         for _ in range(10):
@@ -350,42 +380,17 @@ def test_mods_selection_inner_vs_whole_and_copy_label(monkeypatch, tmp_path):
         close_main(w)
 
 
-def test_texture_browser_scope_labels(monkeypatch, tmp_path):
-    w = make_main(monkeypatch, tmp_path)
-    try:
-        w.show()  # visibility flags need a shown top-level window (no-op offscreen)
-        # 2026-11-02: the catalogue is its own window now, not a workspace tab.
-        w.open_texture_catalogue()
-        for _ in range(10):
-            app.processEvents()
-        tb = w.texture_browser
-        tb.mode.setCurrentIndex(0)
-        for _ in range(10):
-            app.processEvents()
-        assert not tb.asset.isVisible(), "asset selector must be hidden in All Textures"
-        assert "Global catalogue" in tb.scope.text(), tb.scope.text()
-        tb.mode.setCurrentIndex(1)
-        for _ in range(10):
-            app.processEvents()
-        assert tb.asset.isVisible(), "asset selector must show in Linked to Asset"
-        assert tb.scope.text().startswith("Linked to Asset"), tb.scope.text()
-    finally:
-        close_main(w)
-
-
-# ---------- real-data tests ----------
-
-@needs_real
 def test_real_mod_tree_search_and_provenance_selection(monkeypatch, tmp_path):
     w = make_main(monkeypatch, tmp_path)
     try:
         w.mods_files = [mod_entry(MOD_PSARC)]
         w.reload_tree()
-        top = w.tree.topLevelItem(0)
+        top = mod_top(w, MOD_PSARC)
         top.setExpanded(True)
         assert pump_until(lambda: (w._tree_state.get(str(MOD_PSARC), {}).get("state") == "loaded"), timeout=120)
+        top = mod_top(w, MOD_PSARC)
         assert len(leaves_of(top)) == 25, len(leaves_of(top))
-        w.search.setText("ellie-intergalactic")
+        w.assets_search.setText("ellie-intergalactic")
         for _ in range(30):
             app.processEvents()
             time.sleep(0.05)
@@ -394,7 +399,7 @@ def test_real_mod_tree_search_and_provenance_selection(monkeypatch, tmp_path):
         got = sorted(leaves_of(stop))
         assert len(got) == 7, got
         assert all("ellie-intergalactic" in g for g in got)
-        w.search.clear()
+        w.assets_search.clear()
         for _ in range(20):
             app.processEvents()
         assert w.tree.topLevelItemCount() == 1, "clearing search restores the full tree"
@@ -497,5 +502,51 @@ def test_real_backpack_exports_once_a_skeleton_is_available(monkeypatch, tmp_pat
                           "export_manifest.json").read_text(encoding="utf-8"))
         assert man["glbs"], man
         assert all(g["vertices"] > 0 for g in man["glbs"])
+    finally:
+        close_main(w)
+
+
+@needs_real
+def test_export_publishes_into_a_project_source_folder(monkeypatch, tmp_path):
+    """Characters exports go to <project>/source, not the global Output root."""
+    w = make_main(monkeypatch, tmp_path)
+    try:
+        w.mods_files = [mod_entry(MOD_PSARC)]
+        cst = GAME_COMMON.stat()
+        w.archives = [dict(path=str(GAME_COMMON), bytes=cst.st_size, mtime=int(cst.st_mtime))]
+        w._index_cache = {str(GAME_COMMON): {"bytes": cst.st_size, "mtime": int(cst.st_mtime),
+                                             "names": ["actor97/ellie-skel.pak"]}}
+        project_source = tmp_path / "Projects" / "Ellie_Test" / "source"
+        jobs = [(str(MOD_PSARC), "actor97/ellie-bandage-bicep-l.pak", "x")]
+        res = w._do_export_assets(jobs, "all", "Game", out_root=project_source)
+        assert res["reports"], res
+        root = Path(res["output_root"]).resolve()
+        assert project_source.resolve() in root.parents, (root, project_source)
+        report = Path(res["reports"][0])
+        assert project_source.resolve() in report.resolve().parents
+        assert (report / "reports" / "export_manifest.json").is_file()
+    finally:
+        close_main(w)
+
+
+@needs_real
+def test_export_publishes_into_a_project_source_folder(monkeypatch, tmp_path):
+    """Characters exports go to <project>/source, not the global Output root."""
+    w = make_main(monkeypatch, tmp_path)
+    try:
+        w.mods_files = [mod_entry(MOD_PSARC)]
+        cst = GAME_COMMON.stat()
+        w.archives = [dict(path=str(GAME_COMMON), bytes=cst.st_size, mtime=int(cst.st_mtime))]
+        w._index_cache = {str(GAME_COMMON): {"bytes": cst.st_size, "mtime": int(cst.st_mtime),
+                                             "names": ["actor97/ellie-skel.pak"]}}
+        project_source = tmp_path / "Projects" / "Ellie_Test" / "source"
+        jobs = [(str(MOD_PSARC), "actor97/ellie-bandage-bicep-l.pak", "x")]
+        res = w._do_export_assets(jobs, "all", "Game", out_root=project_source)
+        assert res["reports"], res
+        root = Path(res["output_root"]).resolve()
+        assert project_source.resolve() in root.parents, (root, project_source)
+        report = Path(res["reports"][0])
+        assert project_source.resolve() in report.resolve().parents
+        assert (report / "reports" / "export_manifest.json").is_file()
     finally:
         close_main(w)
