@@ -215,6 +215,14 @@ def _scene_report(scene):
     return scene.get("tloukit_report", "") or ""
 
 
+def _export_file_name(scene):
+    """User-named export file (no extension); sanitized, 'selection' fallback."""
+    import re
+    name = str(getattr(scene, "tloukit_export_name", "") or "").strip()
+    name = re.sub(r'[<>:"/\|?*\x00-\x1f]', "_", name).strip(" .")
+    return name or "selection"
+
+
 def _set_report(scene, text):
     scene["tloukit_report"] = text
     print("[TLOUKIT] " + text.replace("\n", " | "))
@@ -1214,11 +1222,14 @@ class TLOUKIT_OT_export_selection(Operator):
         # The glTF exporter reads the selection from the evaluated view layer;
         # without this update a background run exports an empty scene.
         context.view_layer.update()
-        glb = out / "selection.glb"
+        glb = out / (_export_file_name(scene) + ".glb")
         # export into a temp file and replace atomically: a failed exporter run
         # must not leave a truncated selection.glb (the builder would happily
         # read it), and the manifest is written only after a real GLB exists
-        glb_tmp = out / ("selection.glb.%d.tmp" % os.getpid())
+        # the glTF exporter appends ".glb" when the path lacks it — the tmp
+        # name must end with .glb or the file lands next to the expected one
+        glb_tmp = out / (_export_file_name(scene) + ".glb.tmp."
+                         + str(os.getpid()) + ".glb")
         try:
             bpy.ops.export_scene.gltf(filepath=str(glb_tmp), export_format="GLB",
                                       use_selection=True, export_yup=True,
@@ -1490,7 +1501,7 @@ class TLOUKIT_OT_export_raw(Operator):
                         + "\n".join(problems))
             self.report({"ERROR"}, problems[0][:200])
             return {"CANCELLED"}
-        target = out / "selection.tloumesh"
+        target = out / (_export_file_name(scene) + ".tloumesh")
         try:
             info = raw_mesh.write_tloumesh(
                 target, records,
@@ -1766,6 +1777,7 @@ class TLOUKIT_PT_build(_Base, Panel):
             row.label(text="Project: " + project.name[:30], icon="FILE_FOLDER")
             row.operator("tloukit.use_project_dir", text="", icon="FILE_REFRESH")
         layout.prop(scene, "tloukit_out_dir", text="")
+        layout.prop(scene, "tloukit_export_name", text="", icon="FILE_NEW")
         layout.prop(scene, "tloukit_apply_modifiers")
         row = layout.row(align=True)
         row.operator("tloukit.mark_for_export", icon="CHECKMARK")
@@ -1836,6 +1848,10 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.tloukit_out_dir = StringProperty(
         name="Output", subtype="DIR_PATH", default="//tloukit_export")
+    bpy.types.Scene.tloukit_export_name = StringProperty(
+        name="File name", default="selection",
+        description="File name for Export and Export raw, without the "
+                    "extension (the manifest keeps its fixed name)")
     bpy.types.Scene.tloukit_apply_modifiers = BoolProperty(
         name="Apply modifiers on export",
         default=False,
@@ -1883,7 +1899,8 @@ def unregister():
         pass
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
-    for prop in ("tloukit_out_dir", "tloukit_apply_modifiers", "tloukit_report",
+    for prop in ("tloukit_out_dir", "tloukit_export_name",
+                 "tloukit_apply_modifiers", "tloukit_report",
                  "tloukit_bone",
                  "tloukit_use_donor_material",
                  "tloukit_bone_display",
