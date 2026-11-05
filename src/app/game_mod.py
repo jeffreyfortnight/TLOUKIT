@@ -742,7 +742,7 @@ def _plan_key(extras):
 def build_mod(glb_path, out_path, game_root, log=print, textures=None,
               material=None, size=None, neutralise=False,
               vertex_colour="nearest", slot_plan=None, lods=False,
-              progress=None, cancel=None):
+              hide_unreplaced=False, progress=None, cancel=None):
     """Bridge export (.glb or .tloumesh) -> mod psarc. Returns a stats dict.
 
     `textures` maps a role ('color', 'normal', 'ao') to a PNG path; each one is
@@ -801,6 +801,7 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     new_paks = {}
     found = {}
     entry_by_key = {}
+    replaced_by_pak = {}
     sorted_paks = sorted(groups)
     for pak_no, pak_name in enumerate(sorted_paks):
         pack = groups[pak_name]
@@ -818,6 +819,7 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
                 report(5 + 60 * (pak_no + done / max(total, 1))
                        / max(len(groups), 1), name)
 
+            replaced_by_pak.setdefault(pak_name, set()).add(submesh)
             new_pak, st = swap_submesh(pak_data, submesh, mesh, mesh["joint_map"],
                                        log=log, vertex_colour=vertex_colour,
                                        cancel=cancel, progress=nearest_progress)
@@ -861,10 +863,31 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
                          siblings=st["siblings"])
             if st.get("lods"):
                 entry["lods"] = st["lods"]
+                replaced_by_pak[pak_name].update(
+                    s[0] if isinstance(s, tuple) else int(s.get("index"))
+                    for s in (st.get("siblings") or []))
             stats["targets"].append(entry)
             entry_by_key[_plan_key(mesh["extras"])] = entry
             if len(targets) == 1:
                 stats.update(st)
+        if hide_unreplaced:
+            # 2026-11-05 (owner brief: the tool must handle "my mesh replaces a
+            # whole region"): the pak's parts the export does NOT cover would
+            # still render and clip through the replacement (hair case: one
+            # replacement mesh, several original hair parts). Zeroing nv/ni is
+            # the proven in-game mechanism (the community mod was built on it).
+            import pak_patch as PP
+            replaced = replaced_by_pak.get(pak_name) or set()
+            subs = PP.list_submeshes_from_bytes(pak_data)
+            hide = [i for (i, _name, nv, _ni) in subs if nv and i not in replaced]
+            if hide:
+                pak_data, _hidden = PP.hide_submeshes_bytes(pak_data, indices=hide)
+                hidden_names = [(i, name) for (i, name, nv, _ni) in subs
+                                if i in set(hide)]
+                stats.setdefault("hidden", {})[pak_name] = hidden_names
+                log("hidden %d unreplaced submesh(es) in %s: %s"
+                    % (len(hide), pak_name,
+                       ", ".join(name[:28] for _i, name in hidden_names[:8])))
         new_paks[pak_path] = pak_data
 
     if textures or per_target_plans:

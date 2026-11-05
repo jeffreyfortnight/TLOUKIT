@@ -195,3 +195,48 @@ def test_multi_target_refuses_duplicates_and_shared_plan(tmp_path):
     with pytest.raises(ValueError, match="bind it per target"):
         GM.build_mod(str(glb2), str(tmp_path / "o.psarc"), str(tmp_path),
                      slot_plan={"replace": {}}, log=lambda m: None)
+
+
+@pytest.mark.skipif(not BODY.is_file(), reason="vanilla_stage fixture not present")
+def test_hide_unreplaced_zeroes_the_paks_other_submeshes(tmp_path):
+    """2026-11-05 (owner brief: universal scenarios): one replacement mesh for
+    a whole region — the pak's OTHER submeshes must go silent instead of
+    clipping through the replacement (the proven hide mechanism)."""
+    from archive_io import Archive
+    import pak_patch as PP
+
+    rng = np.random.default_rng(0)
+    game = tmp_path / "game" / "build" / "pc" / "main"
+    game.mkdir(parents=True)
+    body_bytes = BODY.read_bytes()
+    (game / "sp-common.psarc").write_bytes(W.build_psarc(
+        [("actor97/ellie-body.pak", body_bytes)]))
+    pk, subs = _parse(body_bytes, tmp_path, "body.pak")
+    target = next(s for s in subs if s["nv"] and
+                  PS.read_stream(pk, s["pStream"], 0)["typ"] in (64, 65, 75, 76))
+    pos = _sample_positions(pk, target, 12, rng)
+    indices = np.tile(np.array([0, 1, 2], dtype=np.uint16), 4)
+    glb = tmp_path / "one.glb"
+    write_multitarget_glb(glb, [(
+        "hair_mesh",
+        {"source_pak": "ellie-body.pak", "source_submesh": target["i"],
+         "source_path": "test"},
+        pos, indices)])
+    out = tmp_path / "hide.psarc"
+    stats = GM.build_mod(str(glb), str(out), str(game), lods=False,
+                         vertex_colour="white", hide_unreplaced=True,
+                         log=lambda m: None)
+    a = Archive(str(out))
+    try:
+        pak_out = next(a.entry(n).read(0, a.entry(n).size)
+                       for n in a.names() if n.endswith("ellie-body.pak"))
+    finally:
+        a.close()
+    subs_out = PP.list_submeshes_from_bytes(pak_out)
+    replaced = {target["i"]}
+    hidden = [(i, name) for (i, name, nv, ni) in subs_out
+              if nv == 0 and i not in replaced]
+    assert hidden, "unreplaced submeshes must be zeroed"
+    kept = [(i, name, nv) for (i, name, nv, ni) in subs_out if nv]
+    assert len(kept) >= 1 and kept[0][0] == target["i"], kept
+    assert stats.get("hidden", {}).get("ellie-body.pak"), stats.get("hidden")

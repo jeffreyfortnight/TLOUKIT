@@ -47,7 +47,7 @@ def _safe_name(text, fallback="texture"):
 
 
 def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
-                   textures=None, neutralise=False,
+                   textures=None, neutralise=False, hide_others=False,
                    progress=None, cancel=None, log=None):
     """Job worker: no Qt widgets or mutable UI state are touched here."""
     import game_locator as GL
@@ -56,7 +56,7 @@ def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
     return build_mod(
         glb, out, root,
         log=(lambda message: log("INFO", message)) if log else (lambda _message: None),
-        slot_plan=slot_plan, lods=lods,
+        slot_plan=slot_plan, lods=lods, hide_unreplaced=hide_others,
         vertex_colour="white" if white else "nearest",
         textures=textures, neutralise=neutralise,
         progress=progress, cancel=cancel)
@@ -511,6 +511,16 @@ class ModBuildView(QWidget):
             "stitching) — white removes it.")
         self.chk_white.setChecked(bool(self.main.cfg.get("build_white", True)))
         opts.addWidget(self.chk_white)
+        # 2026-11-05 (owner brief: universal scenarios): one replacement mesh
+        # covering a whole region — the pak's other submeshes must go silent
+        self.chk_hide_others = QCheckBox("Hide the pak's other submeshes")
+        self.chk_hide_others.setToolTip(
+            "Zero out every submesh of the target pak that this export does "
+            "not replace (their LODs included). Use when one mesh replaces a "
+            "whole region - hair, a garment layer - and the original parts "
+            "would clip through it. Scoped to the target pak only.")
+        self.chk_hide_others.setChecked(bool(self.main.cfg.get("build_hide_others", False)))
+        opts.addWidget(self.chk_hide_others)
         opts.addStretch(1)
         v.addLayout(opts)
         self.chk_textures = QCheckBox("Bring the export's textures")
@@ -2032,6 +2042,9 @@ class ModBuildView(QWidget):
         self.main.cfg["build_lods"] = lods
         white = bool(self.chk_white.isChecked())  # snapshot on the UI thread
         self.main.cfg["build_white"] = white
+        # snapshot on the UI thread: the worker must not touch widgets
+        hide_others = bool(self.chk_hide_others.isChecked())
+        self.main.cfg["build_hide_others"] = hide_others
         try:
             self.main._save_timer.start()
         except Exception:
@@ -2040,7 +2053,7 @@ class ModBuildView(QWidget):
         self._active_build_glb = str(glb)
         self._active_build_plan = bool(slot_plan or textures)
         job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods, white,
-                  textures, bool(textures), label='mod build')
+                  textures, bool(textures), hide_others, label='mod build')
         self._build_job = job
         self.main.job = job
         self.main._register_job(job, "build_mod", "")
@@ -2067,7 +2080,8 @@ class ModBuildView(QWidget):
         self._build_busy = bool(busy)
         for widget in (self.btn_build, self.btn_materials,
                        self.btn_new_project, self.chk_lods, self.chk_white,
-                       self.chk_textures, self.btn_build_import):
+                       self.chk_textures, self.chk_hide_others,
+                       self.btn_build_import):
             widget.setEnabled(not self._build_busy)
         self.btn_cancel_build.setEnabled(self._build_busy)
 
