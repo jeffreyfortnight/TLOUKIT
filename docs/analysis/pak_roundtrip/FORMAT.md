@@ -96,6 +96,33 @@ What the five streams of the shoes submesh are:
 | 3 | 75 | 31 | 16/15 | UV1 |
 | 4 | 12 | 32 | — | not decoded yet (only some submeshes) |
 
+**The layout varies per submesh, not per pak** (measured 2026-11-03 on
+`ellie-body.pak` and `ellie-intergalactic-body.pak`, probe:
+`my_projects/first full pipeline/probe_shoe_streams.py`):
+
+- widths and bits-per-vertex differ between LODs of the same part and between
+  paks (positions 46 bits in intergalactic, 26 in ellie-body);
+- stream 4 of the same shoes part is **type 12 (raw 4 B/vertex) on LODShape0/1
+  but bit-packed type 76 (27/23 bits, 2 components) on LODShape2/3** of
+  `ellie-body.pak`; in `ellie-intergalactic-body.pak` all four LODs use
+  type 12. A writer must read the type from the descriptor instead of
+  assuming an index→type map; `swap_submesh` handles 76 since 2026-11-03 by
+  re-encoding the vanilla values at the nearest vertices;
+- **some vanilla paks skip quantisation entirely**: `ellie-arms.pak` stores
+  its streams uncompressed (measured 2026-11-03, submesh 0):
+
+  | j | typ | bytes/vert | content |
+  |---|-----|-----------|---------|
+  | 0 | 0 | 12 | positions f32×3 |
+  | 1 | 1 | 4 | UV0 f16×2 |
+  | 2 | 2 | 4 | vertex colour RGBA8 (vanilla alpha = 0 here) |
+  | 3 | 3 | 4 | per-vertex bytes centred on 128 (normals/tangents) |
+  | 4 | 11 | 4 | UV1 f16×2 |
+
+  `swap_submesh` classifies streams by descriptor type (never by index) and
+  writes f32/f16 back directly; scale/bias stay untouched. Arms skinning is
+  `unknown=0` with up to 8 influences per vertex (66% of vertices carry >4).
+
 Normals are **not** in the streams — they live at `nrmOff`.
 
 The mod's rebuilt meshes use a different, simpler layout: types `0` (f32 ×3
