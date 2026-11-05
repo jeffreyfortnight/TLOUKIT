@@ -1884,7 +1884,7 @@ class TLOUKIT_PT_split(_Base, Panel):
         row.prop(scene, "tloukit_split_x")
         row.prop(scene, "tloukit_split_y")
         row.prop(scene, "tloukit_split_z")
-        layout.operator("tloukit.split_axes", icon="MOD_SPLIT")
+        layout.operator("tloukit.split_axes", icon="MOD_EXPLODE")
         report = scene.get("tloukit_split_report", "") or ""
         if report:
             box = layout.box()
