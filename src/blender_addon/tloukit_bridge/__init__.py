@@ -1599,7 +1599,7 @@ class TLOUKIT_OT_split_axes(Operator):
                 lines.append(results_line)
             lines.append("%s: original kept — hide or delete it before exporting"
                          % ob.name[:56])
-        _set_report(context.scene, "split\n" + "\n".join(lines[:12]))
+        context.scene["tloukit_split_report"] = "split\n" + "\n".join(lines[:12])
         if over_limit:
             self.report({"WARNING"},
                         "split done, %d piece(s) still over 65 535 verts: %s"
@@ -1633,14 +1633,6 @@ class TLOUKIT_PT_outfit(_Base, Panel):
         row = layout.row(align=True)
         row.operator("tloukit.show_all", icon="HIDE_OFF")
         row.operator("tloukit.toggle_variants", icon="MOD_MASK")
-        layout.separator()
-        box = layout.box()
-        box.label(text="Split heavy meshes", icon="MOD_SPLIT")
-        row = box.row(align=True)
-        row.prop(scene, "tloukit_split_x")
-        row.prop(scene, "tloukit_split_y")
-        row.prop(scene, "tloukit_split_z")
-        box.operator("tloukit.split_axes", icon="MOD_SPLIT")
 
 
 class TLOUKIT_OT_merge_slots(Operator):
@@ -1879,6 +1871,27 @@ class TLOUKIT_PT_build(_Base, Panel):
             box.label(text="   %s · submesh %s" % (pak or "no pak", sub if sub is not None else "-"))
 
 
+class TLOUKIT_PT_split(_Base, Panel):
+    bl_idname = "TLOUKIT_PT_split"
+    bl_label = "Split meshes"
+    bl_order = 6
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        row = layout.row(align=True)
+        row.prop(scene, "tloukit_split_x")
+        row.prop(scene, "tloukit_split_y")
+        row.prop(scene, "tloukit_split_z")
+        layout.operator("tloukit.split_axes", icon="MOD_SPLIT")
+        report = scene.get("tloukit_split_report", "") or ""
+        if report:
+            box = layout.box()
+            for line in report.splitlines()[:12]:
+                box.label(text=line[:64])
+
+
 # ------------------------------------------------------------------- register
 classes = (TLOUKIT_OT_isolate_part, TLOUKIT_OT_show_all, TLOUKIT_OT_toggle_variants,
            TLOUKIT_OT_select_material_users, TLOUKIT_OT_check_weights,
@@ -1894,7 +1907,8 @@ classes = (TLOUKIT_OT_isolate_part, TLOUKIT_OT_show_all, TLOUKIT_OT_toggle_varia
            TLOUKIT_OT_mark_for_export, TLOUKIT_OT_export_selection,
            TLOUKIT_OT_export_raw,
            TLOUKIT_PT_outfit, TLOUKIT_PT_materials, TLOUKIT_PT_replace,
-           TLOUKIT_PT_weights, TLOUKIT_PT_bones, TLOUKIT_PT_build)
+           TLOUKIT_PT_weights, TLOUKIT_PT_bones, TLOUKIT_PT_build,
+           TLOUKIT_PT_split)
 
 
 @bpy.app.handlers.persistent
@@ -1934,6 +1948,7 @@ def register():
     bpy.types.Scene.tloukit_split_x = BoolProperty(name="Split X")
     bpy.types.Scene.tloukit_split_y = BoolProperty(name="Split Y")
     bpy.types.Scene.tloukit_split_z = BoolProperty(name="Split Z")
+    bpy.types.Scene.tloukit_split_report = StringProperty(default="")
     bpy.types.Scene.tloukit_export_name = StringProperty(
         name="File name", default="selection",
         description="File name for Export and Export raw, without the "
@@ -1987,6 +2002,7 @@ def unregister():
         bpy.utils.unregister_class(cls)
     for prop in ("tloukit_out_dir", "tloukit_export_name",
                  "tloukit_split_x", "tloukit_split_y", "tloukit_split_z",
+                 "tloukit_split_report",
                  "tloukit_apply_modifiers", "tloukit_report",
                  "tloukit_bone",
                  "tloukit_use_donor_material",
