@@ -723,12 +723,16 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
     # [0.922, 0.882, 0.882], g_specular03 0.7, ...). Exported as data, wired in
     # Blender only where the meaning is unambiguous.
     material_params = []
+    params_read_error = None
     try:
         if subs:
             import material_params as MP
             material_params = MP.params_for_binding(cat, subs[0])
-    except Exception:
+    except Exception as ex:
+        # an unreadable parameter block is not the same as "no parameters":
+        # recording the difference keeps the manifest honest about provenance
         material_params = []
+        params_read_error = "%s: %s" % (type(ex).__name__, ex)
     # 2026-11-01 (audit, Joel Guitar lineup): the folder name is part of every
     # PNG path. With a 70-char stem the longest game material names produced
     # ~265-char absolute paths on a normal install, past the Windows MAX_PATH
@@ -1000,6 +1004,8 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
         'maps': maps,
         'layers': layer_records,
         'params': material_params,
+        **({'params_read_error': params_read_error}
+           if params_read_error else {}),
         'roughness_source': rough_source_note,
         'unresolved': unresolved,
         'conflicts': conflicts,

@@ -196,24 +196,35 @@ class PakView:
 def decode(raw, width, height, fmt, normal_y='stored'):
     """Mip0 only. Return native stored channels; BC5 Z is reconstructed explicitly.
 
-    Observed 64-wide BC1/BC4 layouts use 256-byte block-row pitch.
-    De-pad only the observed 64/128 heights with every padding byte checked.
+    Row layout follows the verified pak_texture model (256-byte row floor):
+    the raw `(width+3)//4` pitch used to decode small textures (32x32 BC1 and
+    friends) into garbage. Below the floor a payload may be floor-padded (the
+    pak layout) or dense at tight pitch — all-zero padding proves the padded
+    layout, anything else means dense rows; the two are never guessed between.
     """
     import texture2ddecoder as td
+    import pak_texture as PT
     bc = FORMATS.get(fmt)
     if bc is None or not (0<width<=16384 and 0<height<=16384) or width*height>67108864:
         raise ValueError(f'Unsupported texture {fmt:#x} {width}x{height}')
-    row = ((width+3)//4)*BLOCK_BYTES[bc]
-    rows = (height+3)//4
-    count = row*rows
-    if len(raw)<count:
+    bb = BLOCK_BYTES[bc]
+    pw, ph = max(4, width), max(4, height)
+    data_row = ((pw + 3) // 4) * bb
+    rows_n = (ph + 3) // 4
+    stored_row = max(data_row, PT.MIN_ROW_BYTES)
+    if len(raw) < rows_n * stored_row:
         raise ValueError('Truncated mip0 payload')
-    if width==64 and height in (64,128) and bc in ('BC1','BC4') and len(raw)>=256*rows:
-        chunks = [raw[i*128:(i+1)*128] for i in range(2*rows)]
-        if all(not any(c) for c in chunks[1::2]) and any(any(c) for c in chunks[::2]):
-            raw = b''.join(chunks[::2])
-    data = getattr(td,'decode_'+bc.lower())(raw[:count],width,height)
-    bgra = np.frombuffer(data,dtype=np.uint8).reshape(height,width,4)
+    if stored_row > data_row:
+        padded = all(
+            not any(raw[i * stored_row + data_row:(i + 1) * stored_row])
+            for i in range(rows_n))
+        data = (b''.join(raw[i * stored_row:i * stored_row + data_row]
+                         for i in range(rows_n))
+                if padded else raw[:rows_n * data_row])
+    else:
+        data = raw[:rows_n * data_row]
+    pixels = getattr(td, 'decode_' + bc.lower())(data, pw, ph)
+    bgra = np.frombuffer(pixels, dtype=np.uint8).reshape(ph, pw, 4)[:height, :width]
     if bc=='BC4':
         return Image.fromarray(bgra[:,:,2].copy(),'L')
     if bc=='BC5':

@@ -2,8 +2,13 @@
 Thin wrapper over settings.load_state/save_state (schema versioned, migrated once
 from legacy Cache/extract_state.json, never overwriting newer State data).
 """
+import threading
 import time
 import settings as _S
+
+# background jobs record statuses concurrently; without the lock two writers
+# did load -> modify -> save and the later one wiped the earlier entry
+_LOCK = threading.Lock()
 
 def _entries():
     return _S.load_state().get("entries", {})
@@ -13,13 +18,14 @@ def load(cache_dir=None) -> dict:
 
 def record(cache_dir, archive: str, status: str, ok: int, files: int,
            src_bytes: int, src_mtime: int) -> dict:
-    st = _S.load_state()
-    st.setdefault("entries", {})[archive] = {
-        "status": status, "ok": ok, "files": files,
-        "time": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "src_bytes": src_bytes, "src_mtime": src_mtime}
-    _S.save_state(st)
-    return st["entries"]
+    with _LOCK:
+        st = _S.load_state()
+        st.setdefault("entries", {})[archive] = {
+            "status": status, "ok": ok, "files": files,
+            "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "src_bytes": src_bytes, "src_mtime": src_mtime}
+        _S.save_state(st)
+        return st["entries"]
 
 def status_for(state: dict, archive: str, cur_bytes: int, cur_mtime: int) -> str:
     entries = state.get("entries", state) if isinstance(state, dict) else {}

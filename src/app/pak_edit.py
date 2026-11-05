@@ -47,7 +47,10 @@ class PakEditor:
         self.fixups = []
         for i in range(self.num_login):
             p1, p2, off = struct.unpack_from('<HHI', self.data, self.do + FIX_ENTRY * i)
-            addr = self.pages[p1][0] + off if p1 < len(self.pages) else off
+            if p1 >= len(self.pages):
+                raise ValueError('fixup %d names page %d of %d — corrupt header'
+                                 % (i, p1, len(self.pages)))
+            addr = self.pages[p1][0] + off
             self.fixups.append([p1, p2, off, addr, self.do + FIX_ENTRY * i])
         self.new_pages = []
         # Bytes 0x20..0x2B: (tail size, 0, unknown). The tail is the data that
@@ -60,7 +63,11 @@ class PakEditor:
             self.tail_start = len(self.data) - self.tail_size
         else:
             self.tail_start = len(self.data)
-        assert self.tail_start >= self.pages_end, (self.tail_start, self.pages_end)
+        if self.tail_start < self.pages_end:
+            # explicit raise, not assert: this guard must survive `python -O`,
+            # it protects the write path against a corrupt header
+            raise ValueError('corrupt pak header: tail (%d) starts before the '
+                             'last page ends (%d)' % (self.tail_start, self.pages_end))
 
     # ------------------------------------------------------------------ pages
     def add_page(self, payload, flag=None):
@@ -142,7 +149,9 @@ class PakEditor:
         # pointer into the newly appended page.
         for p1, p2, off, _addr, _pos in self.fixups:
             out += struct.pack('<HHI', p1, p2, off)
-        assert len(out) == hdr_size, (len(out), hdr_size)
+        if len(out) != hdr_size:
+            raise ValueError('rebuilt header size %d != expected %d'
+                             % (len(out), hdr_size))
 
         # pages (shifted by the header growth), then the new pages, then the
         # untouched tail — which is exactly where the header says it is.
@@ -150,5 +159,7 @@ class PakEditor:
         for payload, _flag in self.new_pages:
             out += payload
         out += self.data[self.tail_start:]
-        assert len(out) == len(self.data) + delta + new_total, (len(out), len(self.data), delta, new_total)
+        if len(out) != len(self.data) + delta + new_total:
+            raise ValueError('rebuilt pak size %d != expected %d'
+                             % (len(out), len(self.data) + delta + new_total))
         return bytes(out)

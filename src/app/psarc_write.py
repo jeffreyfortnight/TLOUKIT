@@ -96,7 +96,10 @@ def build_psarc(files, compress=False, block_size=BLOCK, flags=12):
     for size in blocks:
         out += _be16(size)
     out += payload
-    assert len(out) == toc_len + len(payload), (len(out), toc_len, len(payload))
+    if len(out) != toc_len + len(payload):
+        # explicit raise, not assert: must survive `python -O` on the write path
+        raise ValueError("psarc size %d != toc %d + payload %d"
+                         % (len(out), toc_len, len(payload)))
     return bytes(out)
 
 
@@ -142,15 +145,32 @@ def wrap_dsar(image, codec="lz4", block_size=DSAR_BLOCK, toc_len=None):
     out += PADDING_MARK
     for ro, co, rs, cs, c in table:
         out += struct.pack("<QQIIB", ro, co, rs, cs, c) + b"\0" * 7
-    assert len(out) == header_end, (len(out), header_end)
+    if len(out) != header_end:
+        raise ValueError("dsar header %d != expected %d" % (len(out), header_end))
     out += payload
     return bytes(out)
 
 
 def write_mod(path, files, codec="lz4"):
-    """Build PSARC + DSAR and write it. Returns (psarc_size, file_size)."""
+    """Build PSARC + DSAR and write it. Returns (psarc_size, file_size).
+
+    The destination is written atomically: a failed write must not leave a
+    truncated .psarc (or destroy a previously valid mod at the same path).
+    """
+    import os
+    import pathlib
+    import uuid
     image = build_psarc(files)
     blob = wrap_dsar(image, codec=codec)
-    with open(path, "wb") as f:
-        f.write(blob)
+    target = pathlib.Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+    try:
+        temporary.write_bytes(blob)
+        os.replace(temporary, target)
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
     return len(image), len(blob)

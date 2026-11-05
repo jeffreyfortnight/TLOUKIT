@@ -15,6 +15,9 @@ from pak_low import Pak, read_string_at
 DESC_STRIDE = 192  # KNOWN for Remastered PC (was 176 in fmt v1.53 era)
 
 def parse_submeshes_192(pk: Pak):
+    if not pk.geo:
+        raise ValueError("no GEOMETRY_1 found while scanning the pak — the file "
+                         "is truncated, corrupt, or an unsupported layout")
     off, start = pk.geo
     br = pk.br
     br.seek(off + start + pk.pad + 40)
@@ -31,10 +34,17 @@ def parse_submeshes_192(pk: Pak):
         d = br.read(DESC_STRIDE)
         bbox = struct.unpack('<8f', d[:32])
         def ptr_at(k):
+            # v == 0 is a legitimate "no pointer here"; anything else must
+            # resolve through the fixup page or the pak layout is broken —
+            # returning 0 here used to feed garbage offsets into swaps.
             v = struct.unpack('<q', d[k:k+8])[0]
             pid = pk.pointer_page.get(base + k)
-            if v <= 0 or pid is None:
+            if v == 0:
                 return 0
+            if v < 0 or pid is None:
+                raise ValueError(
+                    f"submesh {i}: pointer field +{k} (raw {v}) has no fixup "
+                    "page — refusing to guess the offset")
             return v + pk.pages[pid][0]
         nameptr = ptr_at(32)
         sname = read_string_at(br, nameptr).split("|")[-1] if nameptr else f"submesh_{i}"

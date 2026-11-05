@@ -87,17 +87,19 @@ def extract_entry(f, entry, blocks, block_size):
             comp = f.read(csize)
             if len(comp) != csize:
                 raise ValueError("short compressed read")
-            data = None
-            # try zlib (header 0x78..); fall back to raw tail
+            # 2026-11-05 (review): same strict rules as archive_io.EntryReader
+            # (the canonical decoder): raw only for the exact-size tail
+            # without a zlib header; a corrupt zlib stream raises instead of
+            # silently becoming raw garbage
+            want = min(block_size, remain)
             if len(comp) >= 2 and comp[0] == 0x78:
-                try:
-                    data = zlib.decompress(comp)
-                except Exception:
-                    data = None
-            if data is None:
-                # raw tail: csize should equal remaining chunk
-                # (verified: manifest 744/744, tails like 58752/58752)
-                data = comp
+                data = zlib.decompress(comp)   # raises on corruption
+            elif csize == want:
+                data = comp                    # raw tail (TLOUKIT mod layout)
+            else:
+                raise ValueError(
+                    f"block {idx}: {csize} B stored, {want} B logical, no zlib "
+                    "header — corrupt block table or data")
             out.extend(data)
         idx += 1
     if len(out) != length:

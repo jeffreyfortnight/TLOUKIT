@@ -1,6 +1,7 @@
 """TLOUKIT entry: portable, offline, no admin fallback message."""
 import pathlib
 import sys
+import time
 import traceback
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -17,7 +18,43 @@ def _install_crash_hook():
         traceback.print_exception(typ, val, tb)
     sys.excepthook = hook
 
+KNOWN_FLAGS = {
+    "--verify-core", "--verify-ui", "--catalog", "--preview",
+    "--preset-list", "--scene-smoke", "--build-mod", "--texture", "--material",
+    "--size", "--lods", "--vertex-colour", "--multi", "--edit-mod",
+    "--swap-texture", "--new-key", "--materials", "--list-textures",
+    "--export-smoke", "--help",
+}
+
+USAGE = """TLOUKIT command line (the GUI needs no arguments):
+  --build-mod <selection.glb> <out.psarc> [--texture role=<png>] [--material <name>]
+              [--size N] [--lods] [--vertex-colour white|nearest] [--multi]
+  --edit-mod <mod.psarc> <out.psarc> --texture needle=<png> [--size N]
+  --swap-texture <pak-name> <texture-substring> <in.png> <out.psarc> [--size WxH] [--new-key]
+  --materials <pak-name> [material-substring]
+  --list-textures <pak-name> [substring]
+  --preset-list
+  --scene-smoke <scene_manifest.json> <blender.exe>
+  --export-smoke <outdir>
+  --verify-core <pak_folder> <report_dir>
+  --verify-ui <report_dir> [--catalog <db>] [--preview <pak>]
+  --help       this text
+Everything prints JSON; exit 0 = ok, 1 = failed run, 2 = bad usage."""
+
+
+def _unknown_flags(argv):
+    """Flags nobody handles: a typo like --hepl used to launch the full GUI."""
+    return [a for a in (argv or [])
+            if a.startswith("--") and a not in KNOWN_FLAGS]
+
+
 def main(argv):
+    unknown = _unknown_flags(argv)
+    if unknown or "--help" in (argv or []):
+        if unknown:
+            print("unknown argument(s): %s" % ", ".join(unknown))
+        print(USAGE)
+        return 2
     if '--verify-core' in argv:
         from diagnostics import core
         i=argv.index('--verify-core')
@@ -29,8 +66,17 @@ def main(argv):
         return core(argv[i+1],argv[i+2])
     if '--verify-ui' in argv:
         from diagnostics import ui
-        def value(flag):return argv[argv.index(flag)+1] if flag in argv else None
-        return ui(value('--verify-ui'),value('--catalog'),value('--preview'))
+        # 2026-11-05 (review): a bare --verify-ui used to raise IndexError from
+        # inside value() — the same class of bug --verify-core already guards.
+        def value(flag):
+            if flag not in argv:
+                return None
+            i = argv.index(flag)
+            return argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("--") else None
+        if value('--verify-ui') is None:
+            print("usage: TLOUKIT.exe --verify-ui <report_dir> [--catalog <db>] [--preview <pak>]")
+            return 2
+        return ui(value('--verify-ui'), value('--catalog'), value('--preview'))
     if "--preset-list" in (argv or []):
         # 2026-10-28: what the character preset list actually is, read from the
         # game's own look table. Prints JSON so it can be diffed between builds.
@@ -79,6 +125,9 @@ def main(argv):
         # folder. usage: --build-mod <selection.glb> <out.psarc>
         #            [--texture color=<png>] [--texture normal=<png>]
         #            [--texture ao=<png>] [--material <name>] [--size N]
+        #            [--lods] [--vertex-colour white|nearest]
+        #            [--multi: a GLB with several Bridge targets replaces
+        #             them all in one mod]
         import json
         try:
             i = argv.index("--build-mod")
@@ -86,7 +135,8 @@ def main(argv):
         except IndexError:
             print(json.dumps({"ok": False, "error":
                               "usage: --build-mod <selection.glb> <out.psarc> "
-                              "[--texture role=<png>] [--material <name>] [--size N]"}))
+                              "[--texture role=<png>] [--material <name>] [--size N] "
+                              "[--lods] [--vertex-colour white|nearest]"}))
             return 2
         textures = {}
         for j, a in enumerate(argv):
@@ -99,8 +149,12 @@ def main(argv):
                 textures[role.strip().lower()] = path
         material = None
         if "--material" in argv:
+            # symmetric with --texture/--size: a bare --material is a usage error
             k = argv.index("--material")
-            material = argv[k + 1] if len(argv) > k + 1 else None
+            if k + 1 >= len(argv):
+                print(json.dumps({"ok": False, "error": "--material wants a name"}))
+                return 2
+            material = argv[k + 1]
         size = None
         if "--size" in argv:
             try:
@@ -108,13 +162,77 @@ def main(argv):
             except (IndexError, ValueError):
                 print(json.dumps({"ok": False, "error": "--size wants a number, e.g. 1024"}))
                 return 2
+        # "white" is the proven default for a foreign replacement mesh: the
+        # vanilla vertex colour is baked occlusion in the original mesh's UV
+        # space and draws a ghost of the old part on a different mesh.
+        vertex_colour = "white"
+        if "--vertex-colour" in argv:
+            k = argv.index("--vertex-colour")
+            vertex_colour = argv[k + 1] if len(argv) > k + 1 else ""
+            if vertex_colour not in ("white", "nearest"):
+                print(json.dumps({"ok": False, "error":
+                                  "--vertex-colour wants white or nearest"}))
+                return 2
         import game_locator as GL
-        from game_mod import build_mod
+        from game_mod import build_mod, read_glb_targets
         try:
             root, _detail = GL.detect_root("")
+            n_targets = len(read_glb_targets(glb))
+            if n_targets > 1 and "--multi" not in argv:
+                print(json.dumps({"ok": False, "error":
+                                  "%d Bridge targets in the GLB — pass --multi "
+                                  "to replace them all in one mod" % n_targets}))
+                return 2
             stats = build_mod(glb, out, root, log=lambda m: print("[build]", m),
                               textures=textures or None, material=material,
-                              size=size, lods="--lods" in argv)
+                              size=size, lods="--lods" in argv,
+                              vertex_colour=vertex_colour)
+            print(json.dumps(dict(ok=True, **stats), indent=1, ensure_ascii=False))
+            return 0
+        except Exception as ex:
+            print(json.dumps({"ok": False, "error": "%s: %s" % (type(ex).__name__, ex)}))
+            return 1
+    if "--edit-mod" in (argv or []):
+        # Point-edit a built mod: swap textures without rebuilding geometry.
+        # usage: --edit-mod <mod.psarc> <out.psarc> [--texture needle=<png>]...
+        #        [--size N]
+        import json
+        try:
+            i = argv.index("--edit-mod")
+            src, out = argv[i + 1], argv[i + 2]
+        except IndexError:
+            print(json.dumps({"ok": False, "error":
+                              "usage: --edit-mod <mod.psarc> <out.psarc> "
+                              "[--texture needle=<png>]... [--size N]"}))
+            return 2
+        swaps = []
+        size = None
+        for j, a in enumerate(argv):
+            if a == "--texture" and j + 1 < len(argv):
+                needle, _, path = argv[j + 1].partition("=")
+                if not path:
+                    print(json.dumps({"ok": False, "error":
+                                      "--texture wants needle=<png>"}))
+                    return 2
+                swaps.append((needle, path))
+            if a == "--size" and j + 1 < len(argv):
+                try:
+                    size = int(argv[j + 1].lower().split("x")[0])
+                except ValueError:
+                    print(json.dumps({"ok": False, "error": "--size wants a number"}))
+                    return 2
+        if not swaps:
+            print(json.dumps({"ok": False, "error":
+                              "nothing to do: pass --texture needle=<png>"}))
+            return 2
+        from game_mod import edit_mod_texture
+        try:
+            stats = {}
+            cur = src
+            for needle, path in swaps:
+                stats = edit_mod_texture(cur, out, needle, path, size=size,
+                                         log=lambda m: print("[edit]", m))
+                cur = out
             print(json.dumps(dict(ok=True, **stats), indent=1, ensure_ascii=False))
             return 0
         except Exception as ex:
@@ -247,23 +365,23 @@ if __name__ == "__main__":
         # 2026-10-30 (review): the old handler computed argv indexes itself and
         # crashed with IndexError when the report directory argument was
         # missing, masking the original traceback.
+        # 2026-11-05 (review): the trace now goes to TLOUKIT's own logs folder —
+        # the previous version treated "first argument after any known flag" as
+        # a writable report directory and created folders inside game data.
         try:
-            flag = ('--verify-ui' if '--verify-ui' in sys.argv
-                    else '--verify-core' if '--verify-core' in sys.argv else None)
-            rest = sys.argv[sys.argv.index(flag) + 1:] if flag else []
-            if rest:
-                out = pathlib.Path(rest[0])
-                out.mkdir(parents=True, exist_ok=True)
-                (out / 'fatal_error.txt').write_text(traceback.format_exc(), encoding='utf-8')
-                raise SystemExit(1)
-        except SystemExit:
-            raise
+            import settings as S
+            logs = S.ensure_dirs()["logs"]
+            (logs / ("fatal-%s.txt" % time.strftime("%Y%m%d-%H%M%S"))).write_text(
+                traceback.format_exc(), encoding="utf-8")
         except Exception:
             pass
         traceback.print_exc()
         try:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(0, traceback.format_exc()[-1500:], "TLOUKIT fatal", 0x10)
+            ctypes.windll.user32.MessageBoxW(
+                0, traceback.format_exc()[-1500:]
+                + "\n\nThe full trace was saved to the TLOUKIT logs folder.",
+                "TLOUKIT fatal", 0x10)
         except Exception:
             pass
         raise

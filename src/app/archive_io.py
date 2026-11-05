@@ -58,7 +58,15 @@ class EntryReader:
                 if stored == logical:
                     block = raw
                 else:
-                    block = zlib.decompress(raw)
+                    # 2026-11-05 (review): the one strict decoder for all three
+                    # PSARC readers — a corrupt zlib stream must raise, never
+                    # fall back to raw (that shipped garbage as if it were data)
+                    try:
+                        block = zlib.decompress(raw)
+                    except zlib.error as ex:
+                        raise ValueError(
+                            f'PSARC block {n}: zlib stream corrupted '
+                            f'(stored {stored} B): {ex}') from ex
                 if len(block) != logical:
                     raise ValueError('Invalid PSARC decoded block length')
                 self.cached = (n, block)

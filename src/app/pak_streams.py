@@ -21,13 +21,23 @@ import numpy as np
 
 
 def read_stream(pk, p_stream, j):
-    """Read descriptor `j` of the stream array at `p_stream`."""
+    """Read descriptor `j` of the stream array at `p_stream`.
+
+    An unresolved buffer pointer raises loudly: silently reading from offset 0
+    used to decode the pak header as vertex data and write that garbage into a
+    mod (the vendor parser's own rule: no guessing).
+    """
     br = pk.br
     br.seek(p_stream + 64 * j)
     d = br.read(64)
     bo = struct.unpack('<q', d[0:8])[0]
     pid = pk.pointer_page.get(p_stream + 64 * j)
-    off = bo + pk.pages[pid][0] if (bo > 0 and pid is not None) else 0
+    if bo > 0 and pid is None:
+        raise ValueError(
+            "stream descriptor at 0x%X (buffer offset %d) has no fixup page — "
+            "refusing to read vertex data from an unknown place"
+            % (p_stream + 64 * j, bo))
+    off = bo + pk.pages[pid][0] if bo > 0 else 0
     n, bits, size = struct.unpack('<3I', d[8:20])
     typ, flags, stride, fmt = d[20], d[21], d[22], d[23]
     widths = tuple(d[24:28])
@@ -39,9 +49,30 @@ def read_stream(pk, p_stream, j):
 
 
 def decode(pk, st):
-    """Bit-packed stream -> (n, 4) float array."""
+    """Stream -> (n, 4) float array.
+
+    Bit-packed types (64/65/75/76) unpack LSB-first against widths/scale/bias.
+    Uncompressed paks (ellie-arms) store plain floats: type 0 is f32
+    (positions), types 1/11 are f16 pairs (UV0/UV1) — no scale/bias applies.
+    """
+    n = st['n']
+    if st['typ'] == 0:
+        comps = st['size'] // max(n * 4, 1)
+        raw = np.frombuffer(pk.data, dtype='<f4', count=n * comps, offset=st['off'])
+        out = np.zeros((n, 4), dtype=np.float64)
+        out[:, :comps] = raw.reshape(n, comps)
+        for k in range(comps, 4):
+            out[:, k] = st['bias'][k]
+        return out
+    if st['typ'] in (1, 11):
+        raw = np.frombuffer(pk.data, dtype='<f2', count=n * 2, offset=st['off'])
+        out = np.zeros((n, 4), dtype=np.float64)
+        out[:, :2] = raw.reshape(n, 2)
+        for k in (2, 3):
+            out[:, k] = st['bias'][k]
+        return out
     raw = np.frombuffer(pk.data, dtype=np.uint8, count=st['size'], offset=st['off'])
-    n, bits, widths = st['n'], st['bits'], st['widths']
+    bits, widths = st['bits'], st['widths']
     bitvec = np.unpackbits(raw, bitorder='little')[:n * bits].reshape(n, bits)
     out = np.zeros((n, 4), dtype=np.float64)
     cur = 0
@@ -57,8 +88,19 @@ def decode(pk, st):
 
 
 def encode(values, st):
-    """(n, 4) values -> bytes, the exact inverse of decode()."""
-    n, bits, widths = st['n'], st['bits'], st['widths']
+    """(n, 4) values -> bytes, the exact inverse of decode().
+
+    The vertex count comes from `values`, not from the stream descriptor, so a
+    replacement mesh with a different `n` encodes onto the same quantisation
+    grid (the vanilla scale/bias are kept).
+    """
+    n = values.shape[0]
+    if st.get('typ') == 0:
+        comps = st['size'] // max(st['n'] * 4, 1)
+        return np.asarray(values[:, :comps], dtype='<f4').tobytes()
+    if st.get('typ') in (1, 11):
+        return np.asarray(values[:, :2], dtype='<f2').tobytes()
+    widths = st['widths']
     ints = np.zeros(n, dtype=np.uint64)
     cur = 0
     for k, w in enumerate(widths):

@@ -107,10 +107,11 @@ class Catalog:
     def _replace(self,sid,path,inner,kind,stamp,textures,bindings):
         with self.db:
             self.db.execute('DELETE FROM sources WHERE id=?',(sid,))
-            self.db.execute('INSERT INTO sources VALUES(?,?,?,?,?,?,?)',(sid,str(path),inner,stamp,kind,'Success',''))
+            self.db.execute('INSERT INTO sources(id,path,inner_path,fingerprint,kind,status,error) VALUES(?,?,?,?,?,?,?)',(sid,str(path),inner,stamp,kind,'Success',''))
             for t in textures:
                 tid=identity(sid,t['key'],t.get('descriptor',0),t.get('offset',0))
-                self.db.execute('INSERT INTO textures VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                self.db.execute('INSERT INTO textures(id,source,key,name,width,height,format,'
+                                'confidence,evidence,data,canon) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                     (tid,sid,t['key'],t['path'],t['width'],t['height'],t['format'],t['confidence'],t['evidence'],json.dumps(t),canonical_path(t['path'])))
             grouped={}
             for b in bindings:
@@ -122,7 +123,8 @@ class Catalog:
             for bid,b in grouped.items():
                 b['submeshes']=sorted(set(b['submeshes']))
                 b['lods']=sorted(set(b['lods']),key=lambda x:-1 if x is None else x)
-                self.db.execute('INSERT INTO bindings VALUES(?,?,?,?,?,?,?)',
+                self.db.execute('INSERT INTO bindings(id,source,key,material,slot,role,data) '
+                                'VALUES(?,?,?,?,?,?,?)',
                     (bid,sid,b['key'],b['material'],b['fetch'],b['role'],json.dumps(b)))
 
     def index_reader(self,path,inner,reader,kind='pak',force=False):
@@ -142,7 +144,8 @@ class Catalog:
         except Exception as ex:
             with self.db:
                 self.db.execute('DELETE FROM sources WHERE id=?',(sid,))
-                self.db.execute('INSERT INTO sources VALUES(?,?,?,?,?,?,?)',
+                self.db.execute('INSERT INTO sources(id,path,inner_path,fingerprint,kind,status,error) '
+                                'VALUES(?,?,?,?,?,?,?)',
                     (sid,str(path),inner,stamp,kind,'Failed',f'{type(ex).__name__}: {ex}'))
             raise
         return sid,True
@@ -484,8 +487,16 @@ def import_research(db_path,root,progress=None,cancel=None,log=None):
     """Import available PAKs and SHA-indexed payloads; tolerate missing/rejected data."""
     root=Path(root)
     paks=[];seen=set()
+    def _sha256(path):
+        h = hashlib.sha256()
+        with path.open('rb') as f:
+            for chunk in iter(lambda: f.read(4 * 1024 * 1024), b''):
+                h.update(chunk)
+        return h.hexdigest()
     for p in sorted(root.rglob('*.pak')):
-        sha=hashlib.sha256(p.read_bytes()).hexdigest()
+        # chunked hashing: dictionary paks reach tens of GiB, read_bytes()
+        # used to pull the whole file into memory just to dedupe
+        sha = _sha256(p)
         if sha not in seen:
             paks.append(p);seen.add(sha)
     result=index_paths(db_path,paks,progress,cancel,log)

@@ -263,7 +263,6 @@ def _looks_db_alias_details(self, name):
                 })
         return {"name": name, "base": base, "offset": ptr,
                 "parts": parts, "cloth_parts": cloth_parts}
-    return None
 
 
 LookDatabase.part_materials = _looks_db_part_materials

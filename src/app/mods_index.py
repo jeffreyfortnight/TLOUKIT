@@ -9,6 +9,7 @@ never confused with same-named game archives.
 import hashlib
 import json
 import os
+import threading
 import pathlib
 import sys
 
@@ -56,8 +57,9 @@ def save(cache_dir: pathlib.Path, archives: dict) -> None:
     p = cache_path(cache_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     # 2026-10-30 (review): a fixed .tmp name collided when two writers raced;
-    # a pid-suffixed temp keeps the replace atomic per writer.
-    tmp = p.with_suffix(f".tmp-{os.getpid()}")
+    # 2026-11-05 (review): pid alone still collides across threads of one
+    # process — add the thread id so every writer owns its temp file.
+    tmp = p.with_suffix(f".tmp-{os.getpid()}-{threading.get_ident()}")
     tmp.write_text(json.dumps({"version": VERSION, "archives": archives},
                               ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)

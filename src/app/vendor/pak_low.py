@@ -139,13 +139,19 @@ class Pak:
     def scan_res_items(self):
         br = self.br
         # TLOU2 path: iterate pages' page-header entries (fmt_nd_pak else-branch)
+        # Failures are recorded instead of swallowed silently: a truncated or
+        # corrupt page used to yield a partial item list with no message, and
+        # a missing GEOMETRY_1 then blew up later as a cryptic None unpack.
+        self.scan_errors = []
         for p, (start, size, _f) in enumerate(self.pages):
             br.seek(start + 12)
             try: pageSize = br.readUInt()
-            except Exception: continue
+            except Exception as ex:
+                self.scan_errors.append("page %d: %s" % (p, ex)); continue
             br.seek(2, 1)
             try: nEntries = br.readUShort()
-            except Exception: continue
+            except Exception as ex:
+                self.scan_errors.append("page %d: %s" % (p, ex)); continue
             for _ in range(nEntries):
                 try:
                     name_ptr = br.readUInt64()
@@ -159,120 +165,10 @@ class Pak:
                     if itype == "JOINT_HIERARCHY": self.joint = (item_off, start)
                     elif itype == "GEOMETRY_1": self.geo = (item_off, start)
                     br.seek(place)
-                except Exception:
+                except Exception as ex:
+                    # the stream position inside this page is no longer
+                    # trustworthy; note it and move to the next page
+                    self.scan_errors.append("page %d: %s" % (p, ex))
                     break
         return self.res_items
 
-    # ---- joints ----
-    def parse_joints(self):
-        if not self.joint: return []
-        br = self.br
-        off, start = self.joint
-        br.seek(off + start + 20 + self.pad)
-        boneCount = br.readUInt()
-        br.seek(8, 1)
-        xformsOff = self.ptr()
-        br.readUInt64(); br.readUInt64()  # flags, ukn
-        namesOff = self.ptr()
-        br.seek(xformsOff + 16)
-        nodeCount = br.readUShort(); xformCount = br.readUShort()
-        uknCount = br.readUShort(); br.readUShort()
-        br.readUInt(); br.readUInt()
-        headerSize = br.readUInt()
-        br.readUInt(); br.readUInt()
-        br.readUInt(); br.readUInt(); br.readUInt(); br.readUInt()
-        hierarchyOff = br.readUInt()
-        mats = []
-        br.seek(xformsOff + headerSize)
-        for _ in range(xformCount):
-            sx, sy, sz = br.readFloat(), br.readFloat(), br.readFloat(); br.seek(4, 1)
-            qx, qy, qz, qw = br.readFloat(), br.readFloat(), br.readFloat(), br.readFloat()
-            px, py, pz = br.readFloat(), br.readFloat(), br.readFloat(); br.seek(4, 1)
-            mats.append(dict(scale=(sx, sy, sz), quat=(qx, qy, qz, qw), pos=(px, py, pz)))
-        br.seek(xformsOff + hierarchyOff + 20)
-        hs = br.readUInt()
-        br.seek(hs - 24, 1)
-        parents = []
-        for _ in range(boneCount):
-            parents.append((br.readInt(), br.readInt(), br.readInt(), br.readInt()))
-        names = []
-        br.seek(namesOff)
-        for _ in range(boneCount):
-            br.seek(8, 1)
-            np = self.ptr()  # ptr() already returns ABSOLUTE file offset (page base included)
-            # BUG FIXED 2026-10-08: was read_string_at(br, np + start) -> double page base,
-            # names came out as fragments ('t', 'er', '1', 'lper'). Measured on joel-skel:
-            # np alone gives root/spinea/spineb/spinec/spined/neck. Null pointer -> no name.
-            names.append(read_string_at(br, np) if np else "")
-        self.bones = [dict(i=i, name=names[i], parent=parents[i][1],
-                           group=parents[i][0], child=parents[i][2], chain=parents[i][3],
-                           xform=mats[i] if i < len(mats) else None)
-                      for i in range(boneCount)]
-        self.joint_extra = dict(boneCount=boneCount, nodeCount=nodeCount, xformCount=xformCount)
-        return self.bones
-
-    # ---- geometry header ----
-    def parse_geometry(self):
-        if not self.geo: return []
-        br = self.br
-        off, start = self.geo
-        br.seek(off + start + self.pad)
-        ver = br.readUInt(); fg = br.readUInt()
-        nSub = br.readUInt(); nLOD = br.readUInt(); nMat = br.readUInt()
-        u4 = br.readUInt(); nSh = br.readUInt(); u6 = br.readUInt(); u7 = br.readUInt(); u8 = br.readUInt()
-        subOff = self.ptr()
-        uknStruct = self.ptr(); papT = self.ptr(); texD = self.ptr(); shD = self.ptr(); matD = self.ptr()
-        self.geo_head = dict(version=ver, numSub=nSub, numLOD=nLOD, numMat=nMat, numShaders=nSh)
-        subs = []
-        for i in range(nSub):
-            br.seek(subOff + 176 * i)
-            bbox = [[br.readFloat() for _ in range(4)], [br.readFloat() for _ in range(4)]]
-            npos = self.ptr()
-            # name string at pointer
-            sname_full = read_string_at(br, (npos or start) ) if npos else ""
-            sname = sname_full.split("|")[-1] if sname_full else f"submesh_{i}"
-            br.readUInt64()  # ukn64_0
-            pStream = self.ptr()
-            br.readUInt64()  # ukn64_1
-            facesAddr = br.tell()
-            pIdx = self.ptr()
-            pMat = self.ptr()
-            br.readUInt64(); skOff = self.ptr()
-            br.readUInt64(); br.readUInt64()
-            nrmAddr = br.tell(); nrmOff = self.ptr()
-            br.readUInt64()
-            nv = br.readUInt(); ni = br.readUInt(); nSrc = br.readUInt(); nDef = br.readUInt()
-            # streams
-            streams = []
-            for j in range(nSrc):
-                br.seek(pStream + 64 * j)
-                buffAddr = br.tell()
-                bOff = self.ptr()
-                nVerts = br.readUInt(); uknI = br.readUInt(); bufSize = br.readUInt()
-                ct = br.readUByte(); u2 = br.readUByte()
-                b3 = br.readUByte(); stride = br.readUByte()  # packed nibbles? fmt reads bits(4)+bits(4): low=stride?
-                # NOTE: fmt_nd_pak reads m_unk3=bits(4), m_stride=bits(4) from one byte.
-                # Our readUByte split: need bit-exact. Status INFERRED.
-                u4b = br.readUByte()
-                sizes = [br.readUByte(), br.readUByte(), br.readUByte(), br.readUByte()]
-                br.readUInt()
-                qs = (br.readFloat(), br.readFloat(), br.readFloat(), br.readFloat())
-                qo = (br.readFloat(), br.readFloat(), br.readFloat(), br.readFloat())
-                br.readFloat()
-                streams.append(dict(idx=j, compType=ct, stride_b=stride, sizes=sizes,
-                                    qScale=qs, qOffs=qo, numVerts=nVerts, bufSize=bufSize,
-                                    bufOff=bOff, bufAddr=buffAddr))
-            # skin
-            skin = None
-            if skOff:
-                cur = br.tell()
-                br.seek(skOff)
-                s0 = br.readUInt(); nW = br.readUInt(); s2 = br.readUInt(); s3 = br.readUInt()
-                bIdx = self.ptr(); wOff = self.ptr()
-                skin = dict(numWeights=nW, mapOff=bIdx, wOff=wOff)
-                br.seek(cur)
-            subs.append(dict(i=i, name=sname, numVerts=nv, numIdx=ni, facesOff=pIdx,
-                             facesAddr=facesAddr, streams=streams, skin=skin, bbox=bbox,
-                             matPtr=pMat, subOff=subOff + 176*i))
-        self.submeshes = subs
-        return subs

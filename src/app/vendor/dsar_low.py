@@ -174,14 +174,17 @@ def _read_psarc_entry(reader: DSARReader, entry, blocks, block_size: int) -> byt
             coff += want
         else:
             comp = reader.read_range(coff, csize)
-            data = None
+            # 2026-11-05 (review): same strict rules as archive_io.EntryReader
+            # — no silent raw fallback for a corrupt zlib stream
+            want = min(block_size, remain)
             if len(comp) >= 2 and comp[0] == 0x78:
-                try:
-                    data = zlib.decompress(comp)
-                except Exception:
-                    data = None
-            if data is None:
-                data = comp
+                data = zlib.decompress(comp)   # raises on corruption
+            elif csize == want:
+                data = comp                    # raw tail (TLOUKIT mod layout)
+            else:
+                raise ValueError(
+                    f"block {idx}: {csize} B stored, {want} B logical, no zlib "
+                    "header — corrupt block table or data")
             out.extend(data)
             coff += csize
         idx += 1

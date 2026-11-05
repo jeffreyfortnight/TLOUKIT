@@ -38,6 +38,7 @@ def remove_children_only(target: pathlib.Path, data_root: pathlib.Path, what: st
         return {"removed_files": 0, "removed_dirs": 0, "bytes": 0}
     files = dirs = 0
     freed = 0
+    errors = []
     for child in sorted(t.iterdir()):
         try:
             # Junctions (Windows reparse points) report is_symlink()==False on
@@ -60,8 +61,11 @@ def remove_children_only(target: pathlib.Path, data_root: pathlib.Path, what: st
                 child.unlink(missing_ok=True)
                 files += 1
         except OSError as ex:
-            raise RuntimeError(f"Failed to remove {child}: {ex}")
-    return {"removed_files": files, "removed_dirs": dirs, "bytes": freed}
+            # 2026-11-05 (review): one locked file used to abort the whole
+            # clear; keep clearing the siblings and report what stayed
+            errors.append(f"{child.name}: {ex}")
+    return {"removed_files": files, "removed_dirs": dirs, "bytes": freed,
+            "errors": errors}
 
 def dir_size(p: pathlib.Path) -> int:
     try:

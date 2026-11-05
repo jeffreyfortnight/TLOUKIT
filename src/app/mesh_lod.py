@@ -123,15 +123,6 @@ def _vertex_quadrics(pos, tris):
     return quad
 
 
-def _edge_faces(tris):
-    """Map (a, b) with a<b to the number of triangles using it."""
-    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
-    e = np.sort(e, axis=1)
-    key = e[:, 0].astype(np.int64) * (tris.max() + 1) + e[:, 1]
-    uniq, counts = np.unique(key, return_counts=True)
-    return uniq, counts, tris.max() + 1
-
-
 def _seam_vertices(pos, uv0, tris):
     """Vertices where two incident triangles disagree on the UV — a UV seam.
 

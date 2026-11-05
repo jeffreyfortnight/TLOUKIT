@@ -119,8 +119,6 @@ def validate_file(path, expected=None):
                 for wk in sorted(k for k in pr["attributes"] if k.startswith("WEIGHTS_")):
                     w = r.array(pr["attributes"][wk]).astype(float).reshape(len(pos), -1)
                     nz = (w > 0).sum(axis=1) if nz is None else nz + (w > 0).sum(axis=1)
-                if int(nz.max()) > 4:
-                    pass  # more than 4 kept: required, never truncated (info, not error)
         except (KeyError, IndexError, ValueError, TypeError) as ex:
             errs.append(f"missing accessor/attribute: {ex}")
     if expected:

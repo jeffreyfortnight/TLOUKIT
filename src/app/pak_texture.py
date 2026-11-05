@@ -219,6 +219,12 @@ def _decode_mip(blob, offset, width, height, stride, fmt):
     elif fmt == 0x53:
         x, y = bc_codec.decode_bc5(data, pw, ph)
         image = np.dstack([x, y, np.zeros_like(x), np.full_like(x, 255)])
+    elif fmt in (0x62, 0x63):
+        # BC7 has no numpy decoder here; the texture browser's library does it
+        import texture2ddecoder as td
+        bgra = np.frombuffer(td.decode_bc7(data, pw, ph),
+                             dtype=np.uint8).reshape(ph, pw, 4)
+        image = bgra[:, :, [2, 1, 0, 3]]
     else:
         raise TextureError('no decoder for format 0x%02X' % fmt)
     return image[:height, :width]
@@ -239,6 +245,8 @@ def _encode_mip(image, fmt):
         return bc_codec.encode_bc4(image[..., 0])
     if fmt == 0x53:
         return bc_codec.encode_bc5(image[..., 0], image[..., 1])
+    if fmt in (0x62, 0x63):
+        return bc_codec.encode_bc7(image)
     raise TextureError('no encoder for format 0x%02X' % fmt)
 
 
@@ -422,6 +430,15 @@ def rekey(data, record, new_key=None, salt=0):
     one, which is what makes a replaced texture visible. The references are the
     record's own key field and the material bindings that name it.
     """
+    raw_old = struct.pack('<Q', record.key)
+    if record.key == 0 or len(set(raw_old)) == 1:
+        # the guard fires BEFORE anything reads or scans the file: key_offsets()
+        # would match every 8-zero-byte run (headers, padding) and rekey would
+        # overwrite them all with the new key
+        raise TextureError(
+            'refusing to rekey: the old key 0x%016X is degenerate '
+            '(all-zero or all-same bytes) — the byte scan would match padding '
+            'and corrupt the pak' % record.key)
     records = read_records(data)
     if new_key is None:
         new_key = derive_key(record, salt)
@@ -438,6 +455,9 @@ def rekey(data, record, new_key=None, salt=0):
     if hits:
         raise TextureError('key 0x%016X already appears at %s'
                            % (new_key, ', '.join('0x%X' % h for h in hits[:4])))
+    raw_new = struct.pack('<Q', new_key)
+    if len(set(raw_new)) == 1:
+        raise TextureError('the derived key is degenerate; refusing to write it')
     sites = key_offsets(data, record.key)
     if record.item + F_KEY not in sites:
         raise TextureError('the record key field is not where it should be')
@@ -818,6 +838,7 @@ def material_report(data, material=None):
             recommend = 'keep'
         out.append(dict(
             material=r['material'], slot=r['slot'], fetch=r['fetch'],
+            order=len(out),
             label=slot_label(r['fetch']), role=role,
             kind=neutral_role(r['fetch']),
             key='0x%016X' % key,
@@ -827,7 +848,10 @@ def material_report(data, material=None):
             size=record.size if record else 0,
             path=record.path if record else '',
             shared_with=shared, editable=not shared, recommend=recommend))
-    out.sort(key=lambda r: (r['material'], r['slot'], r['fetch']))
+    # The descriptor order is the material's own order; the raw `slot`
+    # field is a per-material id, not an index, so it must not drive
+    # the sort (it made rows jump between paks).
+    out.sort(key=lambda r: (r['material'], r['order']))
     return out
 
 

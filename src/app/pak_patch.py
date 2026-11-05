@@ -53,17 +53,18 @@ def hide_submeshes(src, dst, match=None, indices=None):
 
 def list_submeshes_from_bytes(data: bytes):
     """list_submeshes() for a pak that only exists in memory."""
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix='tloukit-pak-')) / 'in.pak'
-    tmp.write_bytes(data)
-    return list_submeshes(tmp)
+    with tempfile.TemporaryDirectory(prefix='tloukit-pak-') as td:
+        tmp = pathlib.Path(td) / 'in.pak'
+        tmp.write_bytes(data)
+        return list_submeshes(tmp)
 
 
 def hide_submeshes_bytes(data: bytes, match=None, indices=None):
     """Same, in memory (writes a temp file because the parser is path based)."""
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix='tloukit-pak-'))
-    src = tmp / 'in.pak'
-    dst = tmp / 'out.pak'
-    src.write_bytes(data)
-    hidden = hide_submeshes(src, dst, match=match, indices=indices)
-    out = dst.read_bytes() if dst.is_file() else data
-    return out, hidden
+    with tempfile.TemporaryDirectory(prefix='tloukit-pak-') as td:
+        src = pathlib.Path(td) / 'in.pak'
+        dst = pathlib.Path(td) / 'out.pak'
+        src.write_bytes(data)
+        hidden = hide_submeshes(src, dst, match=match, indices=indices)
+        out = dst.read_bytes() if dst.is_file() else data
+        return out, hidden

@@ -38,7 +38,8 @@ def extract_entries(psarc_path, wanted, out_raw, progress=None, cancel=None):
             return result
         a = Archive(psarc_path)
         names = list(dict.fromkeys(a.names()))
-        files = names if wanted is None else [n for n in names if n in wanted]
+        wanted_set = set(wanted) if wanted is not None else None
+        files = names if wanted_set is None else [n for n in names if n in wanted_set]
         missing = sorted(set(wanted or [])-set(names))
         result['errors'].extend(f'No archive entry: {n}' for n in missing)
         result['skipped'] += len(missing)
@@ -57,7 +58,6 @@ def extract_entries(psarc_path, wanted, out_raw, progress=None, cancel=None):
                 destinations.add(identity)
                 reader = a.entry(name)
                 dest.parent.mkdir(parents=True,exist_ok=True)
-                dest = destination(out_raw,name)
                 fd,tmpname = tempfile.mkstemp(prefix=dest.name+'.',suffix='.tloukit-tmp',dir=dest.parent)
                 tmp = Path(tmpname)
                 with os.fdopen(fd,'wb') as f:

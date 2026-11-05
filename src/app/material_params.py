@@ -103,7 +103,12 @@ def read_material_params(archive_path, inner_path, material_addr, limit=256, vie
 
 
 def params_for_binding(cat, binding):
-    """Convenience: read params for the material a catalog binding points at."""
+    """Convenience: read params for the material a catalog binding points at.
+
+    Dialogs call this for one material — the archive is opened, read and
+    closed right here instead of living in _VIEW_CACHE until some job closes
+    it (an open game PSARC blocks moving/deleting that file on Windows).
+    """
     import json
     data = json.loads(binding["data"])
     addr = data.get("material_addr")
@@ -113,4 +118,13 @@ def params_for_binding(cat, binding):
                          (binding["source"],)).fetchone()
     if not row:
         return []
-    return read_material_params(row["path"], row["inner_path"], int(addr))
+    from archive_io import Archive
+    from texture_format import PakView
+    try:
+        with closing(Archive(row["path"])) as archive:
+            view = PakView(archive.entry(row["inner_path"]) if row["inner_path"]
+                           else archive)
+            return read_material_params(row["path"], row["inner_path"],
+                                        int(addr), view=view)
+    except Exception:
+        return []

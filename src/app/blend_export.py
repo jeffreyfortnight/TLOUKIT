@@ -118,8 +118,15 @@ def export_blend(blender, manifest, progress=None, cancel=None, log=None, fmt='b
         match = re.match(r'TLOUKIT_BLEND_IMAGES saved=(\d+) skipped=(\d+) total=(\d+)', line)
         if match:
             saved, skipped, total = map(int, match.groups())
+    if total is None:
+        # no marker at all: the scene script never reached image extraction, so
+        # publishing would ship an unchecked texture state
+        return dict(ok=0, status='Failed', output=str(out), diagnostic_log=str(build_log),
+                    geometry_report=str(build_report), geometry_validation=geometry_data,
+                    errors=['the scene script reported no image extraction marker '
+                            '(TLOUKIT_BLEND_IMAGES); scene not published'])
     warnings = []
-    if total is not None and total > 0 and saved == 0:
+    if total > 0 and saved == 0:
         return dict(ok=0, status='Failed', output=str(out), diagnostic_log=str(build_log),
                     geometry_report=str(build_report), geometry_validation=geometry_data,
                     errors=[f'geometry passed, but no images were extracted (0/{total}); scene not published'])
