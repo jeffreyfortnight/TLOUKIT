@@ -3,7 +3,7 @@
 The Blender side of TLOUKIT: it keeps an exported character scene readable and
 answers the questions a modder actually has while replacing a part.
 
-0.2.2 · tested headless on Blender 5.2 against a real export
+0.2.6 · tested headless on Blender 5.2 against a real export
 (`Ellie — Intergalactic`, 51 meshes, 1074-bone skeleton) and a foreign shoe
 model from a Cyberpunk 2077 mod.
 
@@ -33,9 +33,31 @@ For a portable Blender: copy the folder to
 - `Select users` selects every object using that material.
 
 ### Replace part
-The one-button swap. Select **your mesh and the game part together** — the order
-does not matter: the object that carries `source_pak` is the donor. Press
-`Replace with active`:
+The swap. Select **your mesh and the game part together** — the order does not
+matter: the object that carries `source_pak` is the donor.
+
+Pairs are decided before anything moves, and the panel shows them:
+
+- `near` — the closest pair by bounding-box centre (fit your mesh next to the
+  part it replaces, as before);
+- `hand` — set with **Pair 1:1**: select your mesh(es) plus exactly one game
+  part, press it, and that target wins over distance;
+- **Auto-pair** — writes the nearest target onto every selected mesh so you can
+  review and fix the list;
+- **Clear pairing** — forgets the remembered targets.
+- **One mesh → all parts** — one garment covering several original submeshes:
+  select your mesh and every part, press once; a copy per part is created, each
+  with that part's weights and identity.
+
+Editing an **original** part (sculpting the pants hem) needs no Replace at all:
+select the game mesh, **Mark for export**, **Export** — the builder replaces
+that submesh with your edited geometry.
+
+Four meshes against three parts replaces three and names the fourth as "no
+target" — the operation is not cancelled as a whole. A part nobody claims is
+left alone.
+
+Press `Replace with active`:
 
 1. weights are transferred from the game part (nearest face, interpolated);
 2. the mesh is bound to the game skeleton and re-parented without moving;
@@ -55,6 +77,13 @@ Turn it on when you want the replaced part to be textured by the game.
 - **Transfer weights from active** — manual variant of step 1 above.
 - **Clean unused groups** — drops near-zero weights and empty groups.
 - **Bind to skeleton** — points meshes at the armature with the most bones.
+- **Bind to bone** — rigid attachment: every vertex gets weight 1.0 on one bone
+  (type the name or take it with the eyedropper from the armature's active
+  bone). The mesh is parented to the armature too — glTF exports skinning only
+  for a child of the armature, and without the parent the prop ships rigid
+  while the weights look fine in Blender. Use it for props, bags and
+  accessories; for clothing that must deform, transfer the donor's weights
+  instead.
 - **Pack textures** — embeds the images of the selected meshes into the file, so
   the mod does not break when the source folder moves.
 
@@ -70,7 +99,14 @@ Turn it on when you want the replaced part to be textured by the game.
   "make the bones bigger".
 
 ### Build
+- **Project** — when the `.blend` was exported by TLOUKIT, the panel names its
+  project and the button next to it sets the export folder to
+  `<project>/blender`, where Mod Build lists the file. The same happens
+  automatically when a project scene is opened.
 - **Mark for export** — tags the selected meshes with their part name.
+- **Export raw weights** writes `selection.tloumesh`; it bakes the object's
+  world transform into the positions (a moved mesh used to land shifted in the
+  game) and keeps up to 8 influences.
 - **Export** — writes `tloukit_bridge_manifest.json` (object, part, pak, submesh,
   lod, material, vertices, polygons, armature, group count) and `selection.glb`.
   The GLB keeps the skin (the armature is included in the selection) and carries
@@ -89,8 +125,9 @@ Turn it on when you want the replaced part to be textured by the game.
 | order-independent replace | active = user mesh, donor auto-detected, `FINISHED` |
 | weights vs donor (600 verts) | same 18 bones, median L1 = 0.028, 78.5% identical bone set |
 
-## Not in 0.2.2
+## Not in this version (0.2.6)
 
-- No build back into a PAK/PSARC (TLOUKIT stage C).
-- No automatic material rebuild — the add-on reports, it does not invent data.
+- No build back into a PAK/PSARC (TLOUKIT stage C — that is the app's Mod Build).
+- No automatic material rebuild — the add-on reports, it does not invent data
+  (`Merge material slots` collapses slots, it does not bake atlases).
 - No LOD switching (only LOD0 is exported by default).

@@ -13,7 +13,9 @@ Panels
     Replace   one-click swap: weights + bind + part identity + hide donor
     Bones     display type, in front, names, only the bones of this mesh,
               joint markers with adjustable size
-    Build     mark objects, write a manifest, export GLB
+    Build     mark objects, write a manifest, export GLB (4 influences per
+              vertex, the glTF limit) or .tloumesh (up to 8, the game's own
+              skinning)
 
 Nothing here invents data: every number comes from the scene itself.
 """
@@ -22,14 +24,17 @@ import os
 import pathlib
 
 import bpy
+import numpy as np
 from bpy.props import (BoolProperty, EnumProperty, FloatProperty, IntProperty,
                        StringProperty)
 from bpy.types import Operator, Panel
 
+from . import raw_mesh
+
 bl_info = {
     "name": "TLOUKIT Bridge",
     "author": "TLOUKIT",
-    "version": (0, 2, 2),
+    "version": (0, 2, 6),
     "blender": (4, 0, 0),
     "location": "View3D > Sidebar > TLOUKIT",
     "description": "Parts, materials, weights and part replacement for TLOUKIT scenes",
@@ -133,6 +138,56 @@ def _armature_of(ob):
     return None
 
 
+def _is_game_part(ob):
+    """A vanilla game submesh: carries source_pak, never a replacement mark.
+
+    A mesh that went through Replace with active inherits source_pak — and also
+    carries `tloukit_replaces`, which is what keeps it on the user's side of
+    the line. Without that check, re-replacing an already replaced mesh would
+    make it the donor and run the weight transfer backwards.
+    """
+    return bool(ob.get("source_pak")) and not ob.get("tloukit_replaces")
+
+
+def _project_dir():
+    """The TLOUKIT project this .blend belongs to, if any.
+
+    TLOUKIT writes `tloukit_project.json` into the export folder and
+    `project.json` into the project itself. Walking up from the open .blend
+    finds either, so the add-on can offer `<project>/blender` as the export
+    folder without the user hunting for it.
+    """
+    raw = bpy.data.filepath or ""
+    if not raw:
+        return None
+    path = pathlib.Path(raw)
+    for parent in list(path.parents)[:8]:
+        for name in ("tloukit_project.json", "project.json"):
+            marker = parent / name
+            if not marker.is_file():
+                continue
+            try:
+                data = json.loads(marker.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            target = pathlib.Path(str(data.get("project") or parent))
+            if target.is_dir():
+                return target
+    return None
+
+
+def _project_blender_dir():
+    project = _project_dir()
+    if project is None:
+        return None
+    folder = project / "blender"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return None
+    return folder
+
+
 def _material_status(mat):
     if mat is None:
         return "no material"
@@ -166,8 +221,14 @@ def _set_report(scene, text):
 
 
 def _transfer_weights(context, src, targets, replace_existing=True):
-    """Copy vertex weights from `src` onto every object in `targets`."""
+    """Copy vertex weights from `src` onto every object in `targets`.
+
+    Returns (done, failed) — a failed transfer must not leave the DATA_TRANSFER
+    modifier behind (it would keep shouting in the export checks while the mesh
+    ships with no weights at all), and the caller has to say so honestly.
+    """
     done = 0
+    failed = []
     for ob in targets:
         if replace_existing:
             for vg in list(ob.vertex_groups):
@@ -185,7 +246,13 @@ def _transfer_weights(context, src, targets, replace_existing=True):
                 bpy.ops.object.modifier_apply(modifier=mod.name)
                 done += 1
             except Exception as ex:
+                # remove the orphaned modifier, record the failure
+                try:
+                    ob.modifiers.remove(mod)
+                except Exception:
+                    pass
                 print("[TLOUKIT] transfer failed on %s: %s" % (ob.name, ex))
+                failed.append(ob.name)
     for ob in targets:
         _prune_groups(ob)
         context.view_layer.objects.active = ob
@@ -195,7 +262,7 @@ def _transfer_weights(context, src, targets, replace_existing=True):
             bpy.ops.object.vertex_group_normalize_all(lock_active=False)
         except Exception:
             pass
-    return done
+    return done, failed
 
 
 def _bind(context, ob, arm):
@@ -208,9 +275,12 @@ def _bind(context, ob, arm):
     else:
         mod = ob.modifiers.new("Armature", "ARMATURE")
         mod.object = arm
-    # An imported mesh is usually parented to the rig of the game it came from.
-    # Keep its place, but follow the game skeleton from now on.
-    if ob.parent is not None and ob.parent.type == "ARMATURE" and ob.parent is not arm:
+    # glTF writes skinning only for a mesh that is a CHILD of the armature: with
+    # the modifier alone the exporter drops JOINTS/WEIGHTS and the prop ships
+    # rigid. An imported game mesh is already parented to its rig; a prop the
+    # user just made is not, and a mesh parented to an empty or curve loses its
+    # skin just the same — every non-armature parent must be replaced.
+    if ob.parent is None or ob.parent.type != "ARMATURE" or ob.parent is not arm:
         ob.parent = arm
         ob.matrix_parent_inverse = arm.matrix_world.inverted()
         ob.matrix_world = world
@@ -226,6 +296,21 @@ def _apply_object_transform(context, ob):
             bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     except Exception as ex:
         print("[TLOUKIT] transform_apply skipped on %s: %s" % (ob.name, ex))
+
+
+def _export_meshes(context):
+    """The meshes both export operators write: marked first, then the selection.
+
+    Shared by the GLB export and the raw-weight export so the two files always
+    carry the same set of objects.
+    """
+    scene = context.scene
+    meshes = [o for o in scene.objects if o.type == "MESH" and o.get("tloukit_part")]
+    if not meshes:
+        meshes = [o for o in context.selected_objects if o.type == "MESH"]
+    if not meshes and context.active_object and context.active_object.type == "MESH":
+        meshes = [context.active_object]
+    return meshes
 
 
 # ------------------------------------------------------------- bone display
@@ -438,7 +523,7 @@ class TLOUKIT_OT_check_weights(Operator):
             arm = _armature_of(ob)
             bones = {b.name for b in arm.data.bones} if arm else set()
             groups = {g.index: g.name for g in ob.vertex_groups}
-            bad_sum = unweighted = unknown = 0
+            bad_sum = unweighted = unknown = over4 = 0
             max_inf = 0
             for v in ob.data.vertices:
                 if not v.groups:
@@ -448,12 +533,17 @@ class TLOUKIT_OT_check_weights(Operator):
                 if abs(total - 1.0) > 1e-3:
                     bad_sum += 1
                 max_inf = max(max_inf, len(v.groups))
+                if len(v.groups) > 4:
+                    # the glTF export keeps the 4 strongest — the game's own
+                    # cloth sometimes carries more, a foreign mesh does not need it
+                    over4 += 1
                 if bones and any(groups.get(g.group) not in bones for g in v.groups):
                     unknown += 1
             worst = max(worst, bad_sum, unweighted, unknown)
-            lines.append("%s: verts %d, max %d inf, sum!=1 %d, unweighted %d, unknown bone %d"
+            lines.append("%s: verts %d, max %d inf, sum!=1 %d, unweighted %d, "
+                         "unknown bone %d, >4 inf %d"
                          % (ob.name[:42], len(ob.data.vertices), max_inf, bad_sum,
-                            unweighted, unknown))
+                            unweighted, unknown, over4))
         _set_report(context.scene, "\n".join(lines))
         self.report({"WARNING"} if worst else {"INFO"},
                     "checked %d mesh(es)%s" % (len(objs), " — issues found" if worst else " — clean"))
@@ -473,12 +563,27 @@ class TLOUKIT_OT_limit_influences(Operator):
         if not objs:
             self.report({"WARNING"}, "select a mesh first")
             return {"CANCELLED"}
-        for ob in objs:
-            context.view_layer.objects.active = ob
-            for v in ob.data.vertices:
-                v.select = True
-            bpy.ops.object.vertex_group_limit_total(limit=self.limit)
-            bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+        # vertex_group ops need OBJECT mode: in Edit mode the ops silently hit
+        # the edited mesh only, and v.select writes into the wrong state
+        start_mode = context.mode
+        if start_mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception:
+                pass
+        try:
+            for ob in objs:
+                context.view_layer.objects.active = ob
+                for v in ob.data.vertices:
+                    v.select = True
+                bpy.ops.object.vertex_group_limit_total(limit=self.limit)
+                bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+        finally:
+            if start_mode != "OBJECT":
+                try:
+                    bpy.ops.object.mode_set(mode=start_mode)
+                except Exception:
+                    pass
         self.report({"INFO"}, "limited to %d influences on %d mesh(es)" % (self.limit, len(objs)))
         return {"FINISHED"}
 
@@ -501,16 +606,164 @@ class TLOUKIT_OT_transfer_weights(Operator):
         if src is None or src.type != "MESH" or not targets:
             self.report({"WARNING"}, "select the source mesh last (active) and target meshes")
             return {"CANCELLED"}
-        done = _transfer_weights(context, src, targets, self.replace_existing)
-        self.report({"INFO"}, "weights transferred to %d mesh(es); normalised, empty groups dropped" % done)
+        done, failed = _transfer_weights(context, src, targets, self.replace_existing)
+        if failed:
+            self.report({"WARNING"},
+                        "weights transferred to %d mesh(es); FAILED on %s — "
+                        "those have no weights, do not export them as-is"
+                        % (done, ", ".join(failed)))
+        else:
+            self.report({"INFO"}, "weights transferred to %d mesh(es); normalised, empty groups dropped" % done)
+        return {"FINISHED"}
+
+
+def _bbox_center_world(ob):
+    """World-space centre of the object's bounding box."""
+    from mathutils import Vector
+    corners = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    return sum(corners, Vector()) / 8.0
+
+
+def _pair_by_proximity(users, parts):
+    """Pair user meshes with game parts, closest pair first.
+
+    Fitting your mesh near its donor is how the workflow already works, so the
+    distance between bounding-box centres is the pairing a modder expects —
+    two Jordans near the shoes, three new garment pieces near their three
+    game parts. Returns (pairs, unmatched_users); game parts without a user
+    mesh are simply left alone.
+    """
+    users, parts = list(users), list(parts)
+    pairs = []
+    while users and parts:
+        best = None
+        for u in users:
+            uc = _bbox_center_world(u)
+            for d in parts:
+                dist = (uc - _bbox_center_world(d)).length
+                if best is None or dist < best[0]:
+                    best = (dist, u, d)
+        pairs.append((best[1], best[2]))
+        users.remove(best[1])
+        parts.remove(best[2])
+    return pairs, users
+
+
+def _explicit_target(ob):
+    """The game part this mesh was paired with by hand, if it still exists."""
+    name = str(ob.get("tloukit_target") or "")
+    if not name:
+        return None
+    donor = bpy.data.objects.get(name)
+    if donor is None or not _is_game_part(donor):
+        return None
+    return donor
+
+
+def _resolve_pairs(users, parts):
+    """(pairs, unmatched, explicit_count) — hand-picked pairs first.
+
+    A pair the user made with "Pair with target" always wins over distance;
+    everything left is paired by proximity. Parts nobody claims are ignored,
+    and user meshes without a partner are returned instead of cancelling the
+    whole operation — four shoes against three game parts must still replace
+    three, not refuse everything.
+    """
+    users = list(users)
+    parts = list(parts)
+    pairs = []
+    explicit = 0
+    for user in list(users):
+        donor = _explicit_target(user)
+        if donor is not None and donor in parts:
+            pairs.append((user, donor))
+            users.remove(user)
+            parts.remove(donor)
+            explicit += 1
+    auto, unmatched = _pair_by_proximity(users, parts)
+    return pairs + auto, unmatched, explicit
+
+
+class TLOUKIT_OT_pair_target(Operator):
+    bl_idname = "tloukit.pair_target"
+    bl_label = "Pair with target"
+    bl_description = ("Remember which game part the selected mesh(es) replace: "
+                      "select your mesh(es) plus exactly one game part")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        selected = [o for o in context.selected_objects if o.type == "MESH"]
+        parts = [o for o in selected if _is_game_part(o)]
+        users = [o for o in selected if not _is_game_part(o)]
+        if not users:
+            self.report({"WARNING"}, "select your own mesh too")
+            return {"CANCELLED"}
+        if len(parts) != 1:
+            self.report({"WARNING"},
+                        "select exactly one game part as the target (selected %d)"
+                        % len(parts))
+            return {"CANCELLED"}
+        for user in users:
+            user["tloukit_target"] = parts[0].name
+        _set_report(context.scene,
+                    "paired %d mesh(es) with %s (pak %s, submesh %s)"
+                    % (len(users), parts[0].name,
+                       parts[0].get("source_pak") or "-",
+                       parts[0].get("source_submesh")))
+        self.report({"INFO"}, "paired %d mesh(es)" % len(users))
+        return {"FINISHED"}
+
+
+class TLOUKIT_OT_auto_pair(Operator):
+    bl_idname = "tloukit.auto_pair"
+    bl_label = "Auto-pair by position"
+    bl_description = ("Remember a target for every selected mesh by nearest "
+                      "bounding-box centre — review the list, then adjust by hand")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        selected = [o for o in context.selected_objects if o.type == "MESH"]
+        parts = [o for o in selected if _is_game_part(o)]
+        users = [o for o in selected if not _is_game_part(o)]
+        if not users or not parts:
+            self.report({"WARNING"}, "select your mesh(es) and the game part(s)")
+            return {"CANCELLED"}
+        pairs, unmatched = _pair_by_proximity(users, parts)
+        for user, donor in pairs:
+            user["tloukit_target"] = donor.name
+        _set_report(context.scene,
+                    "auto-paired %d mesh(es)%s"
+                    % (len(pairs),
+                       "; %d left without a target: %s"
+                       % (len(unmatched), ", ".join(o.name[:20] for o in unmatched[:4]))
+                       if unmatched else ""))
+        self.report({"INFO"}, "auto-paired %d mesh(es)" % len(pairs))
+        return {"FINISHED"}
+
+
+class TLOUKIT_OT_clear_pairing(Operator):
+    bl_idname = "tloukit.clear_pairing"
+    bl_label = "Clear pairing"
+    bl_description = "Forget the remembered targets of the selected meshes"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        count = 0
+        for ob in context.selected_objects:
+            if ob.type == "MESH" and ob.get("tloukit_target"):
+                del ob["tloukit_target"]
+                count += 1
+        self.report({"INFO"}, "cleared %d pairing(s)" % count)
         return {"FINISHED"}
 
 
 class TLOUKIT_OT_replace_part(Operator):
     bl_idname = "tloukit.replace_part"
     bl_label = "Replace with active"
-    bl_description = ("Swap a game part with your mesh: weights from the game part, "
-                      "bind to the game skeleton, inherit its PAK/submesh identity")
+    bl_description = ("Swap game part(s) with your mesh(es): weights from each "
+                      "game part, bind to the game skeleton, inherit its "
+                      "PAK/submesh identity. Several meshes are paired by "
+                      "proximity — fit each of yours near the part it replaces")
     bl_options = {"REGISTER", "UNDO"}
 
     use_donor_material: BoolProperty(
@@ -522,76 +775,143 @@ class TLOUKIT_OT_replace_part(Operator):
     def execute(self, context):
         selected = [o for o in context.selected_objects if o.type == "MESH"]
         if not selected:
-            self.report({"WARNING"}, "select your mesh and the game part")
+            self.report({"WARNING"}, "select your mesh(es) and the game part(s)")
             return {"CANCELLED"}
-        # The game part is the one that carries `source_pak`. Which of the two
-        # was clicked last does not matter: with exactly one game part in the
-        # selection it is the donor, everything else is yours.
-        parts = [o for o in selected if o.get("source_pak")]
-        active = context.active_object
-        donor = None
-        if active is not None and active.type == "MESH" and active.get("source_pak"):
-            donor = active
-        elif len(parts) == 1:
-            donor = parts[0]
-        elif len(parts) > 1:
-            self.report({"WARNING"}, "%d game parts selected — pick exactly one" % len(parts))
+        # Game parts carry `source_pak` without a replacement mark; a mesh
+        # replaced earlier stays on the user's side, so re-replacing works.
+        parts = [o for o in selected if _is_game_part(o)]
+        targets = [o for o in selected if not _is_game_part(o)]
+        if not targets or not parts:
+            if not parts:
+                self.report({"WARNING"}, "no game part in the selection "
+                                         "(an object with source_pak)")
+            else:
+                self.report({"WARNING"}, "select your own mesh too — the game "
+                                         "part alone cannot be replaced")
             return {"CANCELLED"}
-        if donor is None:
-            self.report({"WARNING"}, "no game part in the selection (an object with source_pak)")
-            return {"CANCELLED"}
-        targets = [o for o in selected if o is not donor and not o.get("source_pak")]
-        skipped = len(selected) - 1 - len(targets)
-        if not targets:
-            self.report({"WARNING"}, "select your own mesh too — the game part alone cannot be replaced")
+        pairs, unmatched, explicit = _resolve_pairs(targets, parts)
+        if not pairs:
+            self.report({"WARNING"},
+                        "no pair could be made — select your mesh(es) and the "
+                        "game part(s), or pair them by hand")
             return {"CANCELLED"}
         arm = _game_armature(context.scene)
         if arm is None:
             self.report({"WARNING"}, "no armature in the scene")
             return {"CANCELLED"}
 
-        part = _part_of(donor)
-        pak = str(donor.get("source_pak") or "")
-        submesh = donor.get("source_submesh")
-        lod = donor.get("source_lod")
-        path = str(donor.get("source_path") or "")
+        lines = []
+        for user_mesh, donor in pairs:
+            part = _part_of(donor)
+            pak = str(donor.get("source_pak") or "")
+            submesh = donor.get("source_submesh")
+            lod = donor.get("source_lod")
+            path = str(donor.get("source_path") or "")
 
-        done = _transfer_weights(context, donor, targets, replace_existing=True)
-        for ob in targets:
-            _apply_object_transform(context, ob)
-            _bind(context, ob, arm)
-            ob["tloukit_part"] = part or ob.name
-            ob["tloukit_replaces"] = donor.name
+            _transfer_weights(context, donor, [user_mesh], replace_existing=True)
+            _apply_object_transform(context, user_mesh)
+            _bind(context, user_mesh, arm)
+            user_mesh["tloukit_part"] = part or user_mesh.name
+            user_mesh["tloukit_replaces"] = donor.name
             if pak:
-                ob["source_pak"] = pak
+                user_mesh["source_pak"] = pak
             if submesh is not None:
-                ob["source_submesh"] = int(submesh)
+                user_mesh["source_submesh"] = int(submesh)
             if lod is not None:
-                ob["source_lod"] = int(lod)
+                user_mesh["source_lod"] = int(lod)
             if path:
-                ob["source_path"] = path
+                user_mesh["source_path"] = path
             if self.use_donor_material and donor.material_slots:
                 mats = [s.material for s in donor.material_slots if s.material]
                 if mats:
-                    ob.data.materials.clear()
+                    user_mesh.data.materials.clear()
                     for mat in mats:
-                        ob.data.materials.append(mat)
-                    for poly in ob.data.polygons:
+                        user_mesh.data.materials.append(mat)
+                    for poly in user_mesh.data.polygons:
                         poly.material_index = 0
-        donor.hide_set(True)
-        if donor.get("tloukit_part"):
-            del donor["tloukit_part"]
-        donor["tloukit_replaced_by"] = targets[0].name
+            donor.hide_set(True)
+            if donor.get("tloukit_part"):
+                del donor["tloukit_part"]
+            donor["tloukit_replaced_by"] = user_mesh.name
+            lines.append("%s -> %s (pak %s, submesh %s, bones %d)"
+                         % (donor.name[:28], user_mesh.name[:28], pak or "-",
+                            submesh, len(_used_bone_names(user_mesh))))
 
         _set_report(context.scene,
-                    "replaced %s with %s\npart %s, pak %s, submesh %s, bones %d, materials %d\n"
-                    "original hidden — Outfit > Show all to bring it back%s"
-                    % (donor.name[:40], ", ".join(o.name for o in targets)[:60],
-                       part, pak or "-", submesh, len(_used_bone_names(targets[0])),
-                       len(targets[0].material_slots),
-                       ", %d game part(s) skipped" % skipped if skipped else ""))
-        self.report({"INFO"}, "replaced %s (%d mesh(es) -> part %s)"
-                    % (donor.name[:30], done, part or "?"))
+                    "replaced %d pair(s)\n" % len(pairs)
+                    + "\n".join(lines)
+                    + ("\n%d mesh(es) left without a target: %s"
+                       % (len(unmatched),
+                          ", ".join(o.name[:24] for o in unmatched[:4]))
+                       if unmatched else "")
+                    + "\noriginals hidden — Outfit > Show all to bring them back")
+        self.report({"INFO" if not unmatched else "WARNING"},
+                    "replaced %d pair(s)%s"
+                    % (len(pairs),
+                       ", %d without a target" % len(unmatched) if unmatched else ""))
+        return {"FINISHED"}
+
+
+class TLOUKIT_OT_replace_many(Operator):
+    bl_idname = "tloukit.replace_many"
+    bl_label = "One mesh → all parts"
+    bl_description = ("Replace every selected game part with copies of ONE mesh: "
+                      "each copy takes that part's weights and identity, so a "
+                      "garment can cover several original submeshes")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        selected = [o for o in context.selected_objects if o.type == "MESH"]
+        parts = [o for o in selected if _is_game_part(o)]
+        users = [o for o in selected if not _is_game_part(o)]
+        if len(users) != 1:
+            self.report({"WARNING"}, "select exactly one of your meshes "
+                                     "(selected %d)" % len(users))
+            return {"CANCELLED"}
+        if not parts:
+            self.report({"WARNING"}, "select the game parts it should cover")
+            return {"CANCELLED"}
+        arm = _game_armature(context.scene)
+        if arm is None:
+            self.report({"WARNING"}, "no armature in the scene")
+            return {"CANCELLED"}
+        user = users[0]
+        collection = user.users_collection[0] if user.users_collection else context.collection
+        lines = []
+        for index, donor in enumerate(parts):
+            if index == 0:
+                mesh = user
+            else:
+                mesh = user.copy()
+                mesh.data = user.data.copy()
+                mesh.name = "%s__%s" % (user.name, donor.name.split("_LODShape")[0][:20])
+                collection.objects.link(mesh)
+            _transfer_weights(context, donor, [mesh], replace_existing=True)
+            _apply_object_transform(context, mesh)
+            _bind(context, mesh, arm)
+            part = _part_of(donor)
+            mesh["tloukit_part"] = part or mesh.name
+            mesh["tloukit_replaces"] = donor.name
+            pak = str(donor.get("source_pak") or "")
+            submesh = donor.get("source_submesh")
+            if pak:
+                mesh["source_pak"] = pak
+            if submesh is not None:
+                mesh["source_submesh"] = int(submesh)
+            if donor.get("source_lod") is not None:
+                mesh["source_lod"] = int(donor["source_lod"])
+            if donor.get("source_path"):
+                mesh["source_path"] = str(donor["source_path"])
+            donor.hide_set(True)
+            if donor.get("tloukit_part"):
+                del donor["tloukit_part"]
+            donor["tloukit_replaced_by"] = mesh.name
+            lines.append("%s -> %s" % (donor.name[:26], mesh.name[:26]))
+        _set_report(context.scene,
+                    "one mesh replaced %d part(s)\n" % len(parts)
+                    + "\n".join(lines)
+                    + "\noriginals hidden — Outfit > Show all to bring them back")
+        self.report({"INFO"}, "one mesh replaced %d part(s)" % len(parts))
         return {"FINISHED"}
 
 
@@ -618,6 +938,102 @@ class TLOUKIT_OT_bind_to_skeleton(Operator):
         return {"FINISHED"}
 
 
+class TLOUKIT_OT_use_project_dir(Operator):
+    bl_idname = "tloukit.use_project_dir"
+    bl_label = "Use project folder"
+    bl_description = ("Send the export to <project>/blender, where TLOUKIT's "
+                      "Mod Build lists it")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        folder = _project_blender_dir()
+        if folder is None:
+            self.report({"WARNING"}, "this .blend is not inside a TLOUKIT project")
+            return {"CANCELLED"}
+        context.scene.tloukit_out_dir = str(folder)
+        self.report({"INFO"}, "export folder: %s" % folder)
+        return {"FINISHED"}
+
+
+class TLOUKIT_OT_use_active_bone(Operator):
+    bl_idname = "tloukit.use_active_bone"
+    bl_label = "Use active bone"
+    bl_description = ("Take the bone name from the armature's active bone "
+                      "(pose or edit mode)")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        scene = context.scene
+        arm = _game_armature(scene)
+        if arm is None:
+            arm = context.active_object if context.active_object and \
+                context.active_object.type == "ARMATURE" else None
+        if arm is None:
+            self.report({"WARNING"}, "no armature in the scene")
+            return {"CANCELLED"}
+        name = ""
+        if arm.mode == "POSE" and arm.data.bones.active:
+            name = arm.data.bones.active.name
+        elif arm.mode == "EDIT" and arm.data.edit_bones.active:
+            name = arm.data.edit_bones.active.name
+        elif arm.data.bones.active:
+            name = arm.data.bones.active.name
+        if not name:
+            self.report({"WARNING"}, "select a bone in %s first" % arm.name)
+            return {"CANCELLED"}
+        scene.tloukit_bone = name
+        self.report({"INFO"}, "bone: %s" % name)
+        return {"FINISHED"}
+
+
+class TLOUKIT_OT_bind_to_bone(Operator):
+    bl_idname = "tloukit.bind_to_bone"
+    bl_label = "Bind to bone"
+    bl_description = ("Rigidly attach the selected mesh(es) to one bone: every "
+                      "vertex gets weight 1 on that bone, so a prop follows the "
+                      "skeleton without hand painting")
+    bl_options = {"REGISTER", "UNDO"}
+
+    bone: StringProperty(name="Bone", default="")
+
+    def execute(self, context):
+        scene = context.scene
+        name = (self.bone or scene.tloukit_bone or "").strip()
+        meshes = [o for o in context.selected_objects if o.type == "MESH"]
+        if not meshes:
+            self.report({"WARNING"}, "select your mesh(es) first")
+            return {"CANCELLED"}
+        arm = _game_armature(scene)
+        if arm is None:
+            arm = next((o for o in context.selected_objects
+                        if o.type == "ARMATURE"), None)
+        if arm is None:
+            self.report({"WARNING"}, "no armature in the scene")
+            return {"CANCELLED"}
+        if not name or name not in arm.data.bones:
+            self.report({"WARNING"}, "bone %r is not in %s — pick one with "
+                                     "'Use active bone'" % (name, arm.name))
+            return {"CANCELLED"}
+        if context.mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception:
+                pass
+        done = 0
+        for ob in meshes:
+            for vg in list(ob.vertex_groups):
+                ob.vertex_groups.remove(vg)
+            group = ob.vertex_groups.new(name=name)
+            group.add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
+            _bind(context, ob, arm)
+            ob["tloukit_bone"] = name
+            done += 1
+        _set_report(scene, "bound %d mesh(es) to bone %s (weight 1.0 on every "
+                           "vertex)" % (done, name))
+        self.report({"INFO"}, "bound %d mesh(es) to %s" % (done, name))
+        return {"FINISHED"}
+
+
 class TLOUKIT_OT_clean_groups(Operator):
     bl_idname = "tloukit.clean_groups"
     bl_label = "Clean unused groups"
@@ -630,17 +1046,30 @@ class TLOUKIT_OT_clean_groups(Operator):
         if not objs:
             self.report({"WARNING"}, "select a mesh first")
             return {"CANCELLED"}
-        removed = 0
-        for ob in objs:
-            context.view_layer.objects.active = ob
-            for v in ob.data.vertices:
-                v.select = True
+        start_mode = context.mode
+        if start_mode != "OBJECT":
             try:
-                bpy.ops.object.vertex_group_clean(group_select_mode="ALL",
-                                                  limit=0.001, keep_single=False)
-            except Exception as ex:
-                self.report({"WARNING"}, "%s: %s" % (ob.name, ex))
-            removed += _prune_groups(ob)
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception:
+                pass
+        removed = 0
+        try:
+            for ob in objs:
+                context.view_layer.objects.active = ob
+                for v in ob.data.vertices:
+                    v.select = True
+                try:
+                    bpy.ops.object.vertex_group_clean(group_select_mode="ALL",
+                                                      limit=0.001, keep_single=False)
+                except Exception as ex:
+                    self.report({"WARNING"}, "%s: %s" % (ob.name, ex))
+                removed += _prune_groups(ob)
+        finally:
+            if start_mode != "OBJECT":
+                try:
+                    bpy.ops.object.mode_set(mode=start_mode)
+                except Exception:
+                    pass
         self.report({"INFO"}, "removed %d empty group(s)" % removed)
         return {"FINISHED"}
 
@@ -749,18 +1178,15 @@ class TLOUKIT_OT_export_selection(Operator):
         scene = context.scene
         out = pathlib.Path(bpy.path.abspath(scene.tloukit_out_dir or "//tloukit_export"))
         out.mkdir(parents=True, exist_ok=True)
-        meshes = [o for o in scene.objects if o.type == "MESH" and o.get("tloukit_part")]
-        if not meshes:
-            meshes = [o for o in context.selected_objects if o.type == "MESH"]
-        if not meshes and context.active_object and context.active_object.type == "MESH":
-            meshes = [context.active_object]
+        meshes = _export_meshes(context)
         if not meshes:
             self.report({"WARNING"}, "nothing marked or selected")
             return {"CANCELLED"}
-        manifest = {
-            "schema": "tloukit-bridge-export/2",
-            "blend": bpy.data.filepath,
-            "objects": [{"object": o.name,
+        issues = _export_issues(scene, meshes)
+        if issues:
+            _set_report(scene, "export checks\n" + "\n".join(issues))
+            self.report({"WARNING"}, "%d export warning(s) — see the Weights panel" % len(issues))
+        objects_desc = [{"object": o.name,
                          "part": _part_of(o),
                          "pak": str(o.get("source_pak") or ""),
                          "submesh": o.get("source_submesh"),
@@ -771,10 +1197,7 @@ class TLOUKIT_OT_export_selection(Operator):
                          "vertices": len(o.data.vertices),
                          "polygons": len(o.data.polygons),
                          "armature": (_armature_of(o).name if _armature_of(o) else ""),
-                         "groups": len(o.vertex_groups)} for o in meshes],
-        }
-        (out / "tloukit_bridge_manifest.json").write_text(
-            json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
+                         "groups": len(o.vertex_groups)} for o in meshes]
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.hide_set(False)
@@ -792,13 +1215,305 @@ class TLOUKIT_OT_export_selection(Operator):
         # without this update a background run exports an empty scene.
         context.view_layer.update()
         glb = out / "selection.glb"
+        # export into a temp file and replace atomically: a failed exporter run
+        # must not leave a truncated selection.glb (the builder would happily
+        # read it), and the manifest is written only after a real GLB exists
+        glb_tmp = out / ("selection.glb.%d.tmp" % os.getpid())
         try:
-            bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB",
+            bpy.ops.export_scene.gltf(filepath=str(glb_tmp), export_format="GLB",
                                       use_selection=True, export_yup=True,
-                                      export_apply=False, export_extras=True)
+                                      export_apply=bool(scene.tloukit_apply_modifiers),
+                                      export_extras=True)
+            if not glb_tmp.is_file() or glb_tmp.stat().st_size == 0:
+                raise RuntimeError("the glTF exporter wrote nothing")
+            os.replace(glb_tmp, glb)
         except Exception as ex:
-            self.report({"WARNING"}, "GLB export failed: %s" % ex)
+            try:
+                glb_tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            self.report({"ERROR"}, "GLB export failed: %s — no manifest written, "
+                                   "the previous selection.glb is untouched" % ex)
+            return {"CANCELLED"}
+        manifest = {
+            "schema": "tloukit-bridge-export/2",
+            "blend": bpy.data.filepath,
+            "objects": objects_desc,
+        }
+        (out / "tloukit_bridge_manifest.json").write_text(
+            json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
         self.report({"INFO"}, "%d mesh(es) -> %s" % (len(meshes), out))
+        return {"FINISHED"}
+
+
+def _export_issues(scene, meshes):
+    """Non-fatal export checks: things the game build would choke on silently.
+
+    Modifiers are only baked when the user turned that on; without it a Mirror
+    modifier exports half a mesh and nothing complains. UVs are the game
+    material's coordinates — zeros render garbage. Two marked meshes with the
+    same game identity make the TLOUKIT builder refuse the GLB, and the game
+    index buffer is uint16, so a submesh over 65 535 vertices cannot ship.
+    """
+    issues = []
+    for ob in meshes:
+        mods = [m.name for m in ob.modifiers
+                if m.type != "ARMATURE" and m.show_viewport]
+        if mods:
+            issues.append("%s: %d modifier(s) not on the armature (%s) — %s"
+                          % (ob.name[:30], len(mods), ", ".join(mods)[:40],
+                             "baked on export" if scene.tloukit_apply_modifiers
+                             else "NOT exported — turn on Apply modifiers"))
+        if not ob.data.uv_layers:
+            issues.append("%s: no UV map — the game material needs UV0, "
+                          "textures would be garbage" % ob.name[:30])
+        if len(ob.data.vertices) > 65535:
+            issues.append("%s: %d vertices — over the 65 535 limit of the "
+                          "game's uint16 index buffer, the build will refuse"
+                          % (ob.name[:30], len(ob.data.vertices)))
+    seen = {}
+    for ob in meshes:
+        key = (str(ob.get("source_pak") or ""), ob.get("source_submesh"))
+        if key != ("", None):
+            if key in seen:
+                issues.append("%s and %s target the same game submesh — the "
+                              "builder accepts exactly one"
+                              % (seen[key][:26], ob.name[:26]))
+            else:
+                seen[key] = ob.name
+    return issues
+
+
+# ------------------------------------------------------- raw weights (.tloumesh)
+def _raw_extras(ob):
+    """The six Bridge properties that travel in GLB extras — and nothing else."""
+    extras = {}
+    for key in raw_mesh.EXTRAS:
+        if key not in ob.keys():
+            continue
+        value = ob[key]
+        if hasattr(value, "to_list"):          # IDPropertyArray
+            value = value.to_list()
+        elif not isinstance(value, (str, int, float, bool)):
+            value = str(value)
+        extras[key] = value
+    return extras
+
+
+def _bone_index_map(arm):
+    """{bone name: source_bone_index} of the game armature.
+
+    The glTF importer stores a joint node's extras on its bone, so a rig that
+    came from a TLOUKIT GLB carries the game bone index there. A hand-made rig
+    does not — such groups make the export fail instead of skinning to bone 0.
+    """
+    index = {}
+    for bone in arm.data.bones:
+        value = bone.get("source_bone_index")
+        if value is None:
+            pose_bone = arm.pose.bones.get(bone.name)
+            value = pose_bone.get("source_bone_index") if pose_bone is not None else None
+        if value is None:
+            continue
+        try:
+            index[bone.name] = int(value)
+        except (TypeError, ValueError):
+            print("[TLOUKIT] bone %s: source_bone_index %r is not a number"
+                  % (bone.name, value))
+    return index
+
+
+def _export_mesh_data(context, ob, apply_modifiers):
+    """(mesh, release) — modifiers baked the way the GLB export bakes them.
+
+    `export_apply` in the glTF exporter excludes the armature modifier, so a
+    posed scene is never baked into the mesh; the same rule holds here. Without
+    "Apply modifiers" both paths write the base mesh.
+    """
+    if not apply_modifiers:
+        return ob.data, (lambda: None)
+    if not any(m.type != "ARMATURE" and m.show_viewport for m in ob.modifiers):
+        return ob.data, (lambda: None)
+    muted = [m for m in ob.modifiers if m.type == "ARMATURE" and m.show_viewport]
+    for mod in muted:
+        mod.show_viewport = False
+    context.view_layer.update()
+    ob_eval = ob.evaluated_get(context.evaluated_depsgraph_get())
+    mesh = ob_eval.to_mesh()
+
+    def release():
+        ob_eval.to_mesh_clear()
+        for mod in muted:
+            mod.show_viewport = True
+        context.view_layer.update()
+
+    return mesh, release
+
+
+def _mesh_arrays(mesh, name, matrix=None):
+    """pos, uv0, uv1, indices, vertex_of — geometry in the GLB's coordinate space.
+
+    A glTF primitive carries one UV per vertex, so the exporter splits a vertex
+    that sits on a UV seam into one vertex per corner. The game index buffer
+    works the same way, so this does the same split (keyed by the source vertex
+    and both UVs) — otherwise a seam vertex would get one arbitrary UV and the
+    texture would smear across the seam. `vertex_of` maps every written vertex
+    back to the source vertex, which is how the weights follow the split.
+    """
+    nv = len(mesh.vertices)
+    co = np.empty(nv * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", co)
+    co = co.reshape(nv, 3)
+    # The glTF exporter writes the object transform into the node and the
+    # builder applies it; the raw file has no nodes, so the same world matrix
+    # must be baked into the positions here. Without it a mesh that was moved
+    # in the scene (the usual "fit it on the character") exports at the origin
+    # of its local space and the game shows it shifted.
+    if matrix is not None:
+        basis = np.asarray(matrix.to_3x3(), dtype=np.float32)
+        origin = np.asarray(matrix.translation, dtype=np.float32)
+        co = co @ basis.T + origin
+    # Blender is Z-up, the game (and the GLB the builder reads) is Y-up: the
+    # same swizzle the glTF exporter applies, so both exports land identically.
+    pos = np.stack([co[:, 0], co[:, 2], -co[:, 1]], axis=1)
+    n_loops = len(mesh.loops)
+    loops_vertex = np.empty(n_loops, dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", loops_vertex)
+    uv_loops = []
+    for layer_index in (0, 1):
+        if layer_index >= len(mesh.uv_layers):
+            uv_loops.append(None)
+            continue
+        uv = np.empty(n_loops * 2, dtype=np.float32)
+        mesh.uv_layers[layer_index].data.foreach_get("uv", uv)
+        uv = uv.reshape(n_loops, 2)
+        # glTF (and the game's UV space) has V growing downwards, so the glTF
+        # exporter flips it; without the same flip every texture would mirror
+        uv[:, 1] = 1.0 - uv[:, 1]
+        uv_loops.append(uv)
+
+    columns = [loops_vertex.astype(np.float64)]
+    for uv in uv_loops:
+        if uv is not None:
+            columns.extend([uv[:, 0].astype(np.float64), uv[:, 1].astype(np.float64)])
+    keys = np.column_stack(columns)
+    _unique, first, inverse = np.unique(keys, axis=0, return_index=True,
+                                        return_inverse=True)
+    # keep the source order: unique() sorts, and a re-ordered vertex list would
+    # make two exports of the same scene differ for no reason
+    order = np.argsort(first)
+    rank = np.empty(len(first), dtype=np.int64)
+    rank[order] = np.arange(len(first))
+    new_index = rank[inverse]
+    vertex_of = loops_vertex[first[order]]
+
+    mesh.calc_loop_triangles()
+    tri_loops = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+    mesh.loop_triangles.foreach_get("loops", tri_loops)
+    if new_index.size and int(new_index.max()) > 65535:
+        raise raw_mesh.RawExportError(
+            "%s: %d vertices after the UV split — the game index buffer is "
+            "uint16, a submesh cannot exceed 65 535" % (name, len(first)))
+    indices = new_index[tri_loops].astype(np.uint16)
+    pos = pos[vertex_of]
+    uvs = [uv[first[order]] if uv is not None else None for uv in uv_loops]
+    return pos, uvs[0], uvs[1], indices, vertex_of
+
+
+def _raw_record(context, ob, apply_modifiers):
+    """One mesh of the .tloumesh file; raises RawExportError with the reason."""
+    arm = _armature_of(ob)
+    if arm is None:
+        raise raw_mesh.RawExportError(
+            "%s: no armature modifier — the raw export resolves every group "
+            "through the game skeleton's source_bone_index" % ob.name)
+    mesh, release = _export_mesh_data(context, ob, apply_modifiers)
+    try:
+        pos, uv0, uv1, indices, vertex_of = _mesh_arrays(mesh, ob.name,
+                                                        ob.matrix_world)
+        source_vertices = len(mesh.vertices)
+        # a vertex no face uses never reaches the file, so it must not be able
+        # to fail the export either
+        used = np.zeros(source_vertices, dtype=bool)
+        used[vertex_of] = True
+        per_vertex = [[(g.group, g.weight) for g in v.groups] for v in mesh.vertices]
+    finally:
+        release()
+    group_names = [g.name for g in ob.vertex_groups]
+    influences = raw_mesh.collect_influences(per_vertex, group_names)
+    bad = [i for i in influences["unweighted"] if used[i]]
+    if bad:
+        raise raw_mesh.RawExportError(
+            "%s: %d vertex/vertices carry no weight above %g (first: %s) — the "
+            "file promises one normalised influence set per vertex. Run Weights > "
+            "Check weights, then Transfer weights or Limit influences"
+            % (ob.name, len(bad), raw_mesh.WEIGHT_EPS,
+               ", ".join(str(i) for i in bad[:8])))
+    joint_map = raw_mesh.resolve_joint_map(influences["names"], _bone_index_map(arm))
+    return dict(name=ob.name, extras=_raw_extras(ob), pos=pos, uv0=uv0, uv1=uv1,
+                indices=indices,
+                joints=influences["joints"][vertex_of],
+                weights=influences["weights"][vertex_of],
+                joint_map=joint_map,
+                stats=dict(source_vertices=source_vertices,
+                           max_used=influences["max_used"],
+                           clipped_vertices=influences["clipped"]))
+
+
+class TLOUKIT_OT_export_raw(Operator):
+    bl_idname = "tloukit.export_raw"
+    bl_label = "Export raw weights"
+    bl_description = ("Write selection.tloumesh: the same marked meshes as the GLB "
+                      "export, but with up to 8 influences per vertex — glTF keeps "
+                      "only 4, the game's own skinning does not")
+    bl_options = {"REGISTER"}
+
+    def execute(self, context):
+        scene = context.scene
+        meshes = _export_meshes(context)
+        if not meshes:
+            self.report({"WARNING"}, "nothing marked or selected")
+            return {"CANCELLED"}
+        out = pathlib.Path(bpy.path.abspath(scene.tloukit_out_dir or "//tloukit_export"))
+        out.mkdir(parents=True, exist_ok=True)
+        records, problems = [], []
+        for ob in meshes:
+            try:
+                records.append(_raw_record(context, ob,
+                                           bool(scene.tloukit_apply_modifiers)))
+            except raw_mesh.RawExportError as ex:
+                problems.append(str(ex))
+            except Exception as ex:
+                problems.append("%s: %s: %s" % (ob.name, type(ex).__name__, ex))
+        if problems:
+            _set_report(scene, "raw export refused — nothing was written\n"
+                        + "\n".join(problems))
+            self.report({"ERROR"}, problems[0][:200])
+            return {"CANCELLED"}
+        target = out / "selection.tloumesh"
+        try:
+            info = raw_mesh.write_tloumesh(
+                target, records,
+                generator="TLOUKIT Bridge %d.%d.%d" % bl_info["version"])
+        except raw_mesh.RawExportError as ex:
+            _set_report(scene, "raw export refused — nothing was written\n%s" % ex)
+            self.report({"ERROR"}, str(ex)[:200])
+            return {"CANCELLED"}
+        issues = _export_issues(scene, meshes)
+        lines = ["raw weights -> %s (%d B)" % (info["path"], info["bytes"])]
+        for row in info["meshes"]:
+            lines.append("%s: %d verts, %d tris, %d joints, max %d inf%s"
+                         % (row["name"][:34], row["nv"], row["ni"] // 3,
+                            row["joints"], row.get("max_used", 0),
+                            ", %d clipped to 8" % row["clipped_vertices"]
+                            if row.get("clipped_vertices") else ""))
+        lines.extend(issues)
+        _set_report(scene, "\n".join(lines))
+        if issues:
+            self.report({"WARNING"}, "%d mesh(es) written with %d warning(s) — see the Weights panel"
+                        % (len(records), len(issues)))
+        else:
+            self.report({"INFO"}, "%d mesh(es) -> %s" % (len(records), info["path"]))
         return {"FINISHED"}
 
 
@@ -834,6 +1549,69 @@ class TLOUKIT_PT_outfit(_Base, Panel):
         row.operator("tloukit.toggle_variants", icon="MOD_MASK")
 
 
+class TLOUKIT_OT_merge_slots(Operator):
+    bl_idname = "tloukit.merge_material_slots"
+    bl_label = "Merge material slots"
+    bl_description = ("Collapse every selected mesh to ONE material slot: the "
+                      "slot used by the most polygons wins, all faces move to "
+                      "it and the other slots are removed. One game submesh "
+                      "accepts one material — this is the honest way to feed a "
+                      "joined mesh to a single submesh (faces that used the "
+                      "dropped material will show the kept material's maps)")
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        objs = [o for o in context.selected_objects if o.type == "MESH"]
+        if not objs:
+            self.report({"WARNING"}, "select a mesh first")
+            return {"CANCELLED"}
+        start_mode = context.mode
+        if start_mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception:
+                pass
+        merged = 0
+        details = []
+        try:
+            for ob in objs:
+                slots = ob.material_slots
+                if len(slots) <= 1:
+                    continue
+                counts = [0] * len(slots)
+                for poly in ob.data.polygons:
+                    counts[poly.material_index] += 1
+                keep = max(range(len(slots)), key=lambda i: counts[i])
+                kept_mat = slots[keep].material
+                dropped = []
+                for i, slot in enumerate(slots):
+                    if i != keep and slot.material:
+                        dropped.append(slot.material.name)
+                for i in reversed(range(len(slots))):
+                    if i != keep:
+                        ob.data.materials.pop(i)
+                # the only slot left is index 0: point every face at it (indices
+                # above the popped slots would be dangling otherwise)
+                for poly in ob.data.polygons:
+                    poly.material_index = 0
+                merged += 1
+                details.append("%s: kept %s, dropped %s"
+                               % (ob.name, kept_mat.name if kept_mat else "?",
+                                  ", ".join(dropped) or "-"))
+        finally:
+            if start_mode != "OBJECT":
+                try:
+                    bpy.ops.object.mode_set(mode=start_mode)
+                except Exception:
+                    pass
+        _set_report(context.scene, "material slots merged\n" + "\n".join(details[:6]))
+        self.report({"INFO"} if merged else {"WARNING"},
+                    ("%d mesh(es) collapsed to one material slot; dropped "
+                     "materials' maps no longer cover their old faces" % merged)
+                    if merged else "nothing to merge: every selected mesh already has one slot")
+        return {"FINISHED"}
+
+
 class TLOUKIT_PT_materials(_Base, Panel):
     bl_idname = "TLOUKIT_PT_materials"
     bl_label = "Materials"
@@ -857,6 +1635,13 @@ class TLOUKIT_PT_materials(_Base, Panel):
                       icon="CHECKMARK" if status == "ok" else "ERROR")
             op = row.operator("tloukit.select_material_users", text="", icon="RESTRICT_SELECT_OFF")
             op.material = mat.name
+        if len(mats) > 1:
+            col = layout.column()
+            col.alert = True
+            col.label(text="%d slots: the game submesh takes one" % len(mats),
+                      icon="ERROR")
+            col.operator("tloukit.merge_material_slots", text="Merge material slots",
+                         icon="MESH_CUBE")
 
 
 class TLOUKIT_PT_replace(_Base, Panel):
@@ -868,25 +1653,39 @@ class TLOUKIT_PT_replace(_Base, Panel):
         layout = self.layout
         scene = context.scene
         selected = [o for o in context.selected_objects if o.type == "MESH"]
-        parts = [o for o in selected if o.get("source_pak")]
-        targets = [o for o in selected if not o.get("source_pak")]
+        parts = [o for o in selected if _is_game_part(o)]
+        targets = [o for o in selected if not _is_game_part(o)]
         box = layout.box()
         if targets and parts:
-            box.label(text="Your mesh:", icon="MESH_DATA")
-            for ob in targets[:3]:
-                box.label(text="  " + ob.name[:34])
-            box.label(text="Replaces:", icon="IMPORT")
-            for ob in parts[:2]:
-                box.label(text="  " + ob.name[:34])
-            donor = parts[0]
-            pak = str(donor.get("source_pak") or "-")
-            box.label(text="  %s · %s" % (_part_of(donor) or "?", pak), icon="PACKAGE")
+            pairs, unmatched, explicit = _resolve_pairs(targets, parts)
+            box.label(text="Yours %d · game parts %d · pairs %d"
+                      % (len(targets), len(parts), len(pairs)),
+                      icon="MESH_DATA")
+            for user, donor in pairs[:5]:
+                hand = _explicit_target(user) is donor
+                box.label(text="%s %s -> %s"
+                          % ("hand" if hand else "near", user.name[:16],
+                             donor.name[:16]),
+                          icon="LINKED" if hand else "ARROW_LEFTRIGHT")
+            if len(pairs) > 5:
+                box.label(text="  … +%d more" % (len(pairs) - 5))
+            if unmatched:
+                box.label(text="%d without a target:" % len(unmatched),
+                          icon="ERROR")
+                for ob in unmatched[:3]:
+                    box.label(text="  " + ob.name[:30])
         elif parts and not targets:
-            box.label(text="Game part selected.", icon="INFO")
-            box.label(text="Add your mesh to the selection.")
+            box.label(text="Game part(s) selected.", icon="INFO")
+            box.label(text="Add your mesh(es) to the selection.")
         else:
-            box.label(text="Select your mesh", icon="INFO")
-            box.label(text="and the game part together.")
+            box.label(text="Select your mesh(es)", icon="INFO")
+            box.label(text="and the game part(s) together.")
+        row = layout.row(align=True)
+        row.operator("tloukit.pair_target", text="Pair 1:1", icon="LINKED")
+        row.operator("tloukit.auto_pair", text="Auto-pair", icon="AUTO")
+        layout.operator("tloukit.replace_many", text="One mesh → all parts",
+                        icon="DUPLICATE")
+        layout.operator("tloukit.clear_pairing", text="Clear pairing", icon="X")
         layout.prop(scene, "tloukit_use_donor_material")
         op = layout.operator("tloukit.replace_part", icon="AUTO")
         op.use_donor_material = scene.tloukit_use_donor_material
@@ -911,6 +1710,15 @@ class TLOUKIT_PT_weights(_Base, Panel):
         row.operator("tloukit.limit_influences", text="Limit 8").limit = 8
         layout.operator("tloukit.transfer_weights", icon="MOD_DATA_TRANSFER")
         layout.operator("tloukit.pack_images", icon="PACKAGE")
+        layout.separator()
+        box = layout.box()
+        box.label(text="Rigid attach to one bone", icon="BONE_DATA")
+        row = box.row(align=True)
+        row.prop(scene, "tloukit_bone", text="")
+        row.operator("tloukit.use_active_bone", text="", icon="EYEDROPPER")
+        box.operator("tloukit.bind_to_bone", text="Bind to bone", icon="BONE_DATA")
+        box.label(text="weight 1.0 everywhere — props, bags, accessories",
+                  icon="BLANK1")
         report = _scene_report(scene)
         if report:
             box = layout.box()
@@ -952,10 +1760,20 @@ class TLOUKIT_PT_build(_Base, Panel):
     def draw(self, context):
         layout = self.layout
         scene = context.scene
+        project = _project_dir()
+        if project is not None:
+            row = layout.row(align=True)
+            row.label(text="Project: " + project.name[:30], icon="FILE_FOLDER")
+            row.operator("tloukit.use_project_dir", text="", icon="FILE_REFRESH")
         layout.prop(scene, "tloukit_out_dir", text="")
+        layout.prop(scene, "tloukit_apply_modifiers")
         row = layout.row(align=True)
         row.operator("tloukit.mark_for_export", icon="CHECKMARK")
         row.operator("tloukit.export_selection", text="Export", icon="EXPORT")
+        layout.operator("tloukit.export_raw", text="Export raw weights (8 max)",
+                        icon="EXPORT")
+        layout.label(text="Editing an original part? Mark for export — no Replace.",
+                     icon="INFO")
         marked = [o for o in scene.objects if o.type == "MESH" and o.get("tloukit_part")]
         layout.label(text="marked: %d mesh(es)" % len(marked))
         box = layout.box()
@@ -969,12 +1787,36 @@ class TLOUKIT_PT_build(_Base, Panel):
 # ------------------------------------------------------------------- register
 classes = (TLOUKIT_OT_isolate_part, TLOUKIT_OT_show_all, TLOUKIT_OT_toggle_variants,
            TLOUKIT_OT_select_material_users, TLOUKIT_OT_check_weights,
+           TLOUKIT_OT_merge_slots,
            TLOUKIT_OT_limit_influences, TLOUKIT_OT_transfer_weights,
-           TLOUKIT_OT_replace_part, TLOUKIT_OT_bind_to_skeleton, TLOUKIT_OT_clean_groups,
+           TLOUKIT_OT_pair_target, TLOUKIT_OT_auto_pair, TLOUKIT_OT_clear_pairing,
+           TLOUKIT_OT_use_project_dir,
+           TLOUKIT_OT_replace_part, TLOUKIT_OT_replace_many,
+           TLOUKIT_OT_bind_to_skeleton,
+           TLOUKIT_OT_use_active_bone, TLOUKIT_OT_bind_to_bone,
+           TLOUKIT_OT_clean_groups,
            TLOUKIT_OT_isolate_bones, TLOUKIT_OT_show_all_bones, TLOUKIT_OT_pack_images,
            TLOUKIT_OT_mark_for_export, TLOUKIT_OT_export_selection,
+           TLOUKIT_OT_export_raw,
            TLOUKIT_PT_outfit, TLOUKIT_PT_materials, TLOUKIT_PT_replace,
            TLOUKIT_PT_weights, TLOUKIT_PT_bones, TLOUKIT_PT_build)
+
+
+@bpy.app.handlers.persistent
+def _on_load_project(_dummy):
+    """A .blend exported by TLOUKIT knows its project: default the output there."""
+    try:
+        scene = bpy.context.scene
+        if scene is None:
+            return
+        current = str(scene.tloukit_out_dir or "").strip()
+        if current in ("", "//tloukit_export"):
+            folder = _project_blender_dir()
+            if folder is not None:
+                scene.tloukit_out_dir = str(folder)
+                print("[TLOUKIT] export folder from project: %s" % folder)
+    except Exception as ex:
+        print("[TLOUKIT] project folder lookup skipped: %s" % ex)
 
 
 def _update_display(self, context):
@@ -994,7 +1836,18 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.tloukit_out_dir = StringProperty(
         name="Output", subtype="DIR_PATH", default="//tloukit_export")
+    bpy.types.Scene.tloukit_apply_modifiers = BoolProperty(
+        name="Apply modifiers on export",
+        default=False,
+        description="Bake non-armature modifiers (Mirror, Decimate, …) into "
+                    "the exported GLB. Off, the export writes the base mesh "
+                    "and a Mirror would silently ship half a shoe")
     bpy.types.Scene.tloukit_report = StringProperty(default="")
+    if _on_load_project not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load_project)
+    bpy.types.Scene.tloukit_bone = StringProperty(
+        name="Bone", default="",
+        description="Bone that 'Bind to bone' attaches the selected mesh to")
     bpy.types.Scene.tloukit_use_donor_material = BoolProperty(
         name="Use the game material", default=False,
         description="Give your mesh the material of the part it replaces "
@@ -1023,9 +1876,16 @@ def register():
 
 
 def unregister():
+    try:
+        if _on_load_project in bpy.app.handlers.load_post:
+            bpy.app.handlers.load_post.remove(_on_load_project)
+    except Exception:
+        pass
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
-    for prop in ("tloukit_out_dir", "tloukit_report", "tloukit_use_donor_material",
+    for prop in ("tloukit_out_dir", "tloukit_apply_modifiers", "tloukit_report",
+                 "tloukit_bone",
+                 "tloukit_use_donor_material",
                  "tloukit_bone_display",
                  "tloukit_bone_in_front", "tloukit_bone_names",
                  "tloukit_markers", "tloukit_marker_size"):
