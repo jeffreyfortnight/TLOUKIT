@@ -20,6 +20,7 @@ The dialog only produces a plan; building stays in the Outfits view.
 import pathlib
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget,
@@ -35,18 +36,22 @@ IMAGE_FILTER = "Images (*.png *.tga *.jpg *.jpeg *.bmp *.tif *.tiff)"
 class MaterialSlotsDialog(QDialog):
     """Read and edit the texture slots of one pak's material."""
 
-    def __init__(self, parent, pak_name, pak_data, material=None):
+    def __init__(self, parent, pak_name, pak_data, material=None, suggestions=None,
+                 source_sizes=None):
         super().__init__(parent)
         import pak_texture as PT
         self._PT = PT
         self._pak_name = pak_name
         self._data = pak_data
+        self._suggestions = dict(suggestions or {})
+        self._source_sizes = dict(source_sizes or {})
         self.rows = PT.material_report(pak_data, material)
         self.files = {}                 # fetch -> path chosen by the user
         self.actions = {}               # fetch -> KEEP / REPLACE / NEUTRALISE
         for row in self.rows:
             self.actions[row["fetch"]] = (
                 KEEP if not row["editable"] else row["recommend"])
+        self._apply_suggestions()
         self.setWindowTitle("Material slots — %s" % pathlib.Path(pak_name).name)
         self.resize(940, 620)
         self._build_ui()
@@ -64,6 +69,15 @@ class MaterialSlotsDialog(QDialog):
             "details.")
         head.setWordWrap(True)
         root.addWidget(head)
+        legend = QLabel(
+            "<span style='color:#8fd6a6;'>Green</span> — a slot that takes one of "
+            "your maps (colour, relief, occlusion/roughness). "
+            "<span style='color:#e59a9a;'>Red</span> — a layer slot that can be "
+            "blanked, otherwise it draws the old part's details. "
+            "<span style='color:#8a919b;'>Grey</span> — shared with another "
+            "material, locked.")
+        legend.setWordWrap(True)
+        root.addWidget(legend)
 
         self.table = QTableWidget(len(self.rows), 5, self)
         self.table.setHorizontalHeaderLabels(
@@ -92,8 +106,12 @@ class MaterialSlotsDialog(QDialog):
                     + "\nChanging it here is disabled — the key is the "
                       "texture's identity, so both materials would change.")
             self.table.setItem(i, 1, item)
-            self.table.setItem(i, 2, QTableWidgetItem(
-                "%s  %dx%d" % (row["format"], row["width"], row["height"])))
+            source = self._source_sizes.get(row["key"]) or (row["width"], row["height"])
+            text = "%s  %dx%d" % (row["format"], source[0], source[1])
+            if (source[0], source[1]) != (row["width"], row["height"]):
+                text += "  (pak %dx%d)" % (row["width"], row["height"])
+            self.table.setItem(i, 2, QTableWidgetItem(text))
+            self._tint(i, row)
             self.table.setCellWidget(i, 3, self._combo(row))
             holder = QWidget()
             box = QHBoxLayout(holder)
@@ -113,6 +131,12 @@ class MaterialSlotsDialog(QDialog):
             "the safe layer slots are blanked; shared slots are left alone.")
         self.btn_auto.clicked.connect(self._auto)
         buttons.addButton(self.btn_auto, QDialogButtonBox.ActionRole)
+        self.btn_suggest = QPushButton("Use suggested maps")
+        self.btn_suggest.setToolTip("Put the maps extracted from the Blender export "
+                                    "into the matching slots")
+        self.btn_suggest.setEnabled(bool(self._suggestions))
+        self.btn_suggest.clicked.connect(self._use_suggestions)
+        buttons.addButton(self.btn_suggest, QDialogButtonBox.ActionRole)
         self.btn_clear = QPushButton("Keep everything")
         self.btn_clear.clicked.connect(self._keep_all)
         buttons.addButton(self.btn_clear, QDialogButtonBox.ActionRole)
@@ -127,6 +151,42 @@ class MaterialSlotsDialog(QDialog):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         root.addWidget(self.status)
+        self._rebuild_table()
+        if self._suggestions:
+            self.status.setText(
+                "Suggested maps from the export are already placed — check the "
+                "green rows, then Build mod…")
+
+    def _tint(self, index, row):
+        """Green = takes a map, red = can be blanked, grey = shared."""
+        if not row["editable"]:
+            colour, text = QColor("#2a2d31"), QColor("#8a919b")
+        elif row["recommend"] == REPLACE:
+            colour, text = QColor("#1f3a2b"), QColor("#cfe8d8")
+        elif row["recommend"] == NEUTRALISE:
+            colour, text = QColor("#3a2222"), QColor("#f0c9c9")
+        else:
+            return
+        for column in (0, 1, 2):
+            item = self.table.item(index, column)
+            if item is not None:
+                item.setBackground(colour)
+                item.setForeground(text)
+
+    def _apply_suggestions(self):
+        for row in self.rows:
+            path = self._suggestions.get(row.get("role"))
+            if path and row["editable"]:
+                self.files[row["fetch"]] = str(path)
+                self.actions[row["fetch"]] = REPLACE
+
+    def _use_suggestions(self):
+        self._apply_suggestions()
+        self._rebuild_table()
+        self._refresh_status()
+        used = len([r for r in self.rows if r["editable"]
+                    and self.files.get(r["fetch"])])
+        self.status.setText("Suggested maps placed in %d slot(s)" % used)
 
     def _combo(self, row):
         combo = QComboBox()

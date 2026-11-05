@@ -45,6 +45,7 @@ def default_paths():
         "mods_source": d / "Mods" / "Source",
         "mods_work": d / "Mods" / "Work",
         "mods_ready": d / "Mods" / "Ready",
+        "projects": d / "Projects",
         "output_game": d / "Output" / "Game",
         "output_mods": d / "Output" / "Mods",
     }
@@ -60,7 +61,7 @@ DEFAULTS = {
 def ensure_dirs() -> dict:
     p = default_paths()
     for k in ("settings", "state", "cache", "temp", "jobs", "logs", "mods_source",
-              "mods_work", "mods_ready", "output_game", "output_mods"):
+              "mods_work", "mods_ready", "output_game", "output_mods", "projects"):
         path = p[k]
         target = path.parent if k in ("settings", "state") else path
         target.mkdir(parents=True, exist_ok=True)
