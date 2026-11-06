@@ -20,7 +20,7 @@ import time
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QGroupBox,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGroupBox,
     QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
     QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
@@ -159,6 +159,179 @@ def _when(path):
 
 def time_now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def plan_multi_targets(targets, materials, role_pngs):
+    """Fan one role->PNG set out over every target; honest per-target misses.
+
+    `targets`: [(pak_name, submesh)]; `materials`: {plan key: {"material": name,
+    "rows": pak_texture report rows}}; `role_pngs`: {role: png or None}.
+
+    Returns (keyed_plan, lines):
+      keyed_plan = {"targets": {"pak|sub": {"replace": {fetch: png}}}} —
+      a role lands on a target only when its material has a matching slot AND
+      the slot is not shared with a material outside the target set (writing a
+      shared slot repaints that other material too — that is a miss, named).
+      `lines`: per-target human summary, including every miss with a reason.
+    """
+    import pak_texture as PT
+
+    def _short(name):
+        # material names carry a ",<guid>,<shader>" tail; the shared_with
+        # entries are already comma-stripped — compare the same way
+        return str(name or "").split(",")[0]
+
+    target_materials = {_short((info or {}).get("material"))
+                        for info in materials.values()}
+    keyed_plan = {"targets": {}}
+    lines = []
+    for pak_name, submesh in targets:
+        key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+        info = materials.get(key) or {}
+        rows = info.get("rows") or []
+        label = "%s · sub %d (%s)" % (
+            pathlib.Path(str(pak_name)).name, int(submesh),
+            _short(info.get("material"))[:36])
+        replace, notes = {}, []
+        for role, png in role_pngs.items():
+            if not png:
+                continue
+            row = PT.resolve_slot(rows, role)
+            if row is None:
+                notes.append("%s: no matching slot" % role)
+                continue
+            sharers = {_short(s) for s in (row.get("shared_with") or [])}
+            outside = sharers - target_materials
+            if outside:
+                notes.append("%s: slot shared with %s — skipped (would repaint "
+                             "them too)" % (role, ", ".join(sorted(outside)[:2])))
+                continue
+            replace[row["fetch"]] = png
+        if replace:
+            keyed_plan["targets"][key] = {"replace": replace}
+        summary = ("%d map(s)" % len(replace)) if replace else "nothing applied"
+        lines.append("%s -> %s%s" % (
+            label, summary, ("; " + "; ".join(notes)) if notes else ""))
+    return keyed_plan, lines
+
+
+class MultiTargetsDialog(QDialog):
+    """Materials for every target in one pass.
+
+    Roles (color/normal/ao) map to the export's PNGs; each target takes a map
+    only where its material has a matching slot, and slots shared with
+    materials outside the target set are named as misses instead of silently
+    repainting them.
+    """
+
+    def __init__(self, main, src, targets, materials, roles, parent=None):
+        super().__init__(parent or main)
+        self.setWindowTitle("Materials for %d target(s)" % len(targets))
+        self.resize(860, 560)
+        self._src = src
+        self._targets = targets
+        self._materials = materials
+        self._role_pngs = dict(roles)      # role -> png (the suggestions)
+        self._role_paths = {}              # role -> user-browsed png
+        self._skips = []
+
+        root = QVBoxLayout(self)
+        head = QLabel("%d target(s) will receive the maps below. A map lands "
+                      "only where the target's material has a matching slot."
+                      % len(targets))
+        head.setWordWrap(True)
+        root.addWidget(head)
+
+        roles_box = QGroupBox("Maps (from the export; Browse to override)")
+        roles_layout = QVBoxLayout(roles_box)
+        self._role_combos = {}
+        for role in sorted(self._role_pngs):
+            row = QHBoxLayout()
+            row.addWidget(QLabel(role))
+            combo = QComboBox()
+            png = self._role_pngs.get(role) or ""
+            combo.addItem(png, userData=png)
+            combo.addItem("(do not apply)", userData="")
+            row.addWidget(combo, 1)
+            browse = QPushButton("Browse…")
+            browse.clicked.connect(lambda _=False, r=role, c=combo: self._browse_role(r, c))
+            row.addWidget(browse)
+            self._role_combos[role] = combo
+            roles_layout.addLayout(row)
+        root.addWidget(roles_box)
+
+        root.addWidget(QLabel("Targets:"))
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels(["Target", "Material", "Status"])
+        self.tree.setRootIsDecorated(False)
+        self.tree.setUniformRowHeights(True)
+        root.addWidget(self.tree, 1)
+
+        self.summary = QLabel("")
+        self.summary.setWordWrap(True)
+        root.addWidget(self.summary)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        build = QPushButton("Build mod with this plan")
+        build.setObjectName("primaryAction")
+        build.clicked.connect(self.accept)
+        buttons.addWidget(cancel)
+        buttons.addWidget(build)
+        root.addLayout(buttons)
+
+        self._refresh()
+        if self.tree.topLevelItemCount() == 0:
+            self.summary.setText("No target could be planned — see the log.")
+
+    def _browse_role(self, role, combo):
+        start = str(combo.currentData() or "") or str(self._role_pngs.get(role) or "")
+        path, _ = QFileDialog.getOpenFileName(self, "Map for %s" % role, start,
+                                              "Images (*.png *.tga *.jpg *.jpeg *.bmp)")
+        if not path:
+            return
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem(path, userData=path)
+        combo.addItem("(do not apply)", userData="")
+        combo.setCurrentIndex(0)
+        combo.blockSignals(False)
+        self._refresh()
+
+    def _role_pngs_now(self):
+        return {role: str(combo.currentData() or "")
+                for role, combo in self._role_combos.items()}
+
+    def _refresh(self):
+        plan, lines = plan_multi_targets(
+            self._targets, self._materials, self._role_pngs_now())
+        self.tree.clear()
+        for pak_name, submesh in self._targets:
+            key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+            info = self._materials.get(key) or {}
+            line = next((l for l in lines if l.startswith(
+                "%s · sub %d " % (pathlib.Path(str(pak_name)).name, int(submesh)))), "")
+            status = line.split(" -> ", 1)[1] if " -> " in line else "?"
+            item = QTreeWidgetItem([
+                "%s · sub %d" % (pathlib.Path(str(pak_name)).name, int(submesh)),
+                (info.get("material") or "?")[:44], status])
+            if "nothing applied" in status:
+                for col in (0, 1, 2):
+                    item.setForeground(col, QColor(200, 90, 90))
+            self.tree.addTopLevelItem(item)
+        misses = [l for l in lines if "no matching slot" in l or "skipped" in l]
+        extra = ("\n" + "\n".join(misses[:4])) if misses else ""
+        self.summary.setText("%d target(s) planned; %d with a miss%s" %
+                             (len(plan["targets"]), len(misses), extra))
+        self._plan, self._lines = plan, lines
+
+    def plan(self):
+        return self._plan
+
+    def plan_lines(self):
+        return self._lines
 
 
 class ModBuildView(QWidget):
@@ -1925,13 +2098,9 @@ class ModBuildView(QWidget):
                                     "The export carries no base colour or normal map.")
                 return
             if material_count > 1 or len(targets) > 1:
-                QMessageBox.information(
-                    self, "Build mod",
-                    "This export has %d material(s) and %d target(s); one game "
-                    "submesh can use one material.\n\nUse Materials… to pick "
-                    "which maps go where — the suggested maps are already "
-                    "extracted into the project's textures folder."
-                    % (material_count, len(targets)))
+                # 2026-11-06 (owner request): Materials now plans every target
+                # in one dialog - route there instead of dead-ending
+                self._open_materials()
                 return
             textures = roles
         self._run_build(src, out, textures=textures)
@@ -1978,13 +2147,8 @@ class ModBuildView(QWidget):
         if len(targets) == 1:
             pak_name, submesh = targets[0]
         else:
-            items = ["%s · submesh %d" % t for t in targets]
-            choice, ok = QInputDialog.getItem(
-                self, "Materials", "Which target's material?",
-                items, 0, False)
-            if not ok:
-                return
-            pak_name, submesh = targets[items.index(choice)]
+            return self._open_materials_multi(src, targets)
+        pak_name, submesh = targets[0]
         try:
             root, _detail = GL.detect_root("")
             pak_path, pak_data = GM.find_pak(
@@ -2022,6 +2186,59 @@ class ModBuildView(QWidget):
         keyed_plan = {"targets": {
             "%s|%s" % (str(pak_name).casefold(), int(submesh)): dlg.plan()}}
         self._run_build(src, out, slot_plan=keyed_plan)
+
+    def _open_materials_multi(self, src, targets):
+        """One dialog for every target: role -> PNG fan-out with honest
+        per-target misses (a map lands only where the material has the slot,
+        and slots shared with materials outside the target set are named)."""
+        from PySide6.QtWidgets import QDialog, QMessageBox
+        import game_locator as GL
+        import game_mod as GM
+        import pak_texture as PT
+
+        try:
+            root, _detail = GL.detect_root("")
+        except Exception as ex:
+            QMessageBox.warning(self, "Materials", "%s: %s" % (type(ex).__name__, ex))
+            return
+        pak_cache, materials = {}, {}
+        for pak_name, submesh in targets:
+            cname = str(pak_name).casefold()
+            if cname not in pak_cache:
+                try:
+                    pak_cache[cname] = GM.find_pak(
+                        root, pak_name,
+                        log=lambda m: self.main.log_msg("INFO", m))
+                except Exception as ex:
+                    QMessageBox.warning(self, "Materials", "%s: %s" % (pak_name, ex))
+                    return
+            _pak_path, pak_data = pak_cache[cname]
+            key = "%s|%s" % (cname, int(submesh))
+            try:
+                material = GM._material_of_submesh(pak_data, int(submesh))
+                rows = PT.material_report(pak_data, material)
+                self._annotate_source_sizes(rows)
+                materials[key] = {"material": material, "rows": rows}
+            except Exception as ex:
+                materials[key] = {"material": None, "rows": []}
+                self.main.log_msg("WARNING", "Materials: %s · sub %d: %s: %s"
+                                  % (pak_name, submesh, type(ex).__name__, ex))
+        roles, _count = self._suggestions_for(src)
+        if not roles:
+            QMessageBox.warning(self, "Materials",
+                                "The export carries no base colour or normal map.")
+            return
+        dlg = MultiTargetsDialog(self.main, src, targets, materials, roles)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        for line in dlg.plan_lines():
+            level = "WARNING" if ("no matching slot" in line or "skipped" in line) else "INFO"
+            self.main.log_msg(level, "Materials: " + line)
+        out, _ = QFileDialog.getSaveFileName(
+            self, "Save mod", str(self._build_default_path(src)), "PSARC (*.psarc)")
+        if not out:
+            return
+        self._run_build(src, out, slot_plan=dlg.plan())
 
     def _run_build(self, glb, out, slot_plan=None, textures=None):
         """Run the mod builder as a normal app Job (progress + cancellation)."""

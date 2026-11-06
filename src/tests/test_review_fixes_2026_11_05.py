@@ -215,3 +215,36 @@ def test_corrupt_zlib_block_raises_instead_of_silent_raw(tmp_path):
         with pytest.raises(Exception) as ei:
             psarc_low.extract_entry(f, entry, blocks, hdr["block_size"])
         assert "decompress" in str(ei.value) or "corrupt" in str(ei.value).lower()
+
+
+def test_plan_multi_targets_fans_out_and_names_misses():
+    """2026-11-06 (owner request): one dialog plans every target; a role lands
+    only where the material has the slot, and shared slots with materials
+    outside the target set are named as misses instead of repainting them."""
+    from mod_build_view import plan_multi_targets
+
+    rows_a = [{"fetch": "g_tNdFetchBaseColor01Map", "shared_with": []},
+              {"fetch": "g_tNdFetchNormal01Map", "shared_with": []}]
+    rows_b = [{"fetch": "g_tNdFetchBaseColor01Map",
+               "shared_with": ["objects/characters/ellie/head:face"]}]
+    rows_c = [{"fetch": "g_tNdFetchBaseColor02Map", "shared_with": []}]
+    materials = {"hair.pak|1": {"material": "hairA", "rows": rows_a},
+                 "hair.pak|2": {"material": "hairB", "rows": rows_b},
+                 "hair.pak|3": {"material": "hairC", "rows": rows_c}}
+    targets = [("hair.pak", 1), ("hair.pak", 2), ("hair.pak", 3)]
+    plan, lines = plan_multi_targets(
+        targets, materials,
+        {"color": "grace_d.png", "normal": "grace_n.png"})
+
+    tp = plan["targets"]
+    assert tp["hair.pak|1"]["replace"] == {
+        "g_tNdFetchBaseColor01Map": "grace_d.png",
+        "g_tNdFetchNormal01Map": "grace_n.png"}
+    # hairB: its color slot is shared with head:face (outside the target set)
+    # and it has no normal slot -> nothing applied, both misses named
+    assert "hair.pak|2" not in tp
+    # hairC has no BaseColor01 but resolves through the 02Map pattern
+    assert tp["hair.pak|3"]["replace"] == {"g_tNdFetchBaseColor02Map": "grace_d.png"}
+    joined = "\n".join(lines)
+    assert "no matching slot" in joined          # the normal miss is named
+    assert "head:face" in joined and "skipped" in joined  # the shared miss is named

@@ -551,13 +551,15 @@ def record_by_key(data, key):
 
 
 def apply_slots(data, material, replace=None, neutralise=None, size=None,
-                log=None):
+                log=None, shared_ok=()):
     """Write a per-slot plan: `replace` maps fetch->image, `neutralise` a list.
 
     A fetch name is the only unique key of a slot — the slot number repeats
     inside one material — so the plan is expressed in fetch names. A slot whose
     texture is bound by another material is refused instead of silently
-    repainting that material.
+    repainting that material — unless every sharing material is named in
+    `shared_ok` (the multi-target fan-out: those materials receive the same
+    map by design, and the rekey repoints exactly those bindings).
     """
     rows = material_bindings(data, material)
     if not rows:
@@ -579,7 +581,7 @@ def apply_slots(data, material, replace=None, neutralise=None, size=None,
             raise TextureError('material %r has no slot %s' % (material, fetch))
         key = int(binding['key'], 16)
         shared = owners.get(key, set()) - {binding['material']}
-        if shared:
+        if shared and not all(m in shared_ok for m in shared):
             raise TextureError(
                 'slot %s is shared with %s; changing it would repaint that '
                 'material too' % (fetch, ', '.join(sorted(

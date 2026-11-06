@@ -896,6 +896,17 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     for pak_name in sorted(groups):
         pak_path = found[pak_name]
         pak_data = new_paks[pak_path]
+        # materials of this pak's targets: a shared slot whose sharers are all
+        # target materials may be written once — the fan-out intends to repaint
+        # every one of them with the same map
+        try:
+            target_materials = {
+                _material_of_submesh(pak_data,
+                                     int(m["extras"].get("source_submesh", 0)))
+                for m in groups[pak_name]}
+        except Exception as ex:
+            target_materials = set()
+            log("material resolution for shared slots failed: %s" % ex)
         for mesh in groups[pak_name]:
             submesh = int(mesh["extras"].get("source_submesh", 0))
             key = _plan_key(mesh["extras"])
@@ -911,7 +922,8 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
                 pak_data, done = PT.apply_slots(
                     pak_data, target, replace=repl,
                     neutralise=plan.get("neutralise") or [], size=size,
-                    log=lambda m: log("  " + m))
+                    log=lambda m: log("  " + m),
+                    shared_ok=target_materials)
                 _check_cancel(cancel)
                 log("%d slot(s) written from the plan" % len(done))
                 entry["slots"] = done
