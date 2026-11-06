@@ -168,7 +168,8 @@ def time_now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
+def plan_multi_targets(targets, materials, role_pngs, blank_layers=True,
+                       overrides=None):
     """Fan one role->PNG set out over every target; honest per-target misses.
 
     `targets`: [(pak_name, submesh)]; `materials`: {plan key: {"material": name,
@@ -177,6 +178,10 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
     panels). Without it the new geometry keeps the OLD part's details painted
     on it — the single-target dialog did this and the multi-target one did not
     (2026-11-06 owner report: materials on 17 submeshes still looked original).
+    `overrides`: {target key: {"roles": {role: png or ""}, "blank": bool}} —
+    what THIS submesh gets instead of the common set ("" means do not apply).
+    Every unpredictable case has a place here: one submesh with its own colour,
+    one that keeps its game textures, one whose layers must stay untouched.
 
     Returns (keyed_plan, lines):
       keyed_plan = {"targets": {"pak|sub": {"replace": {fetch: png},
@@ -193,6 +198,7 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
         # entries are already comma-stripped — compare the same way
         return str(name or "").split(",")[0]
 
+    overrides = overrides or {}
     target_materials = {_short((info or {}).get("material"))
                         for info in materials.values()}
     keyed_plan = {"targets": {}}
@@ -201,11 +207,17 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
         key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
         info = materials.get(key) or {}
         rows = info.get("rows") or []
+        own = overrides.get(key) or {}
+        roles_here = dict(role_pngs)
+        for role, png in (own.get("roles") or {}).items():
+            roles_here[role] = png
+        blank_here = (blank_layers if own.get("blank") is None
+                      else bool(own.get("blank")))
         label = "%s · sub %d (%s)" % (
             pathlib.Path(str(pak_name)).name, int(submesh),
             _short(info.get("material"))[:36])
         replace, notes = {}, []
-        for role, png in role_pngs.items():
+        for role, png in roles_here.items():
             if not png:
                 continue
             row = PT.resolve_slot(rows, role)
@@ -220,7 +232,7 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
                 continue
             replace[row["fetch"]] = png
         blank = []
-        if blank_layers:
+        if blank_here:
             blank = [r["fetch"] for r in rows
                      if r.get("editable") and r.get("recommend") == "neutralise"]
         entry = {}
@@ -231,11 +243,20 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
         if entry:
             keyed_plan["targets"][key] = entry
         parts = []
+        if own and (replace or blank):
+            parts.append("own maps")
         if replace:
             parts.append("%d map(s)" % len(replace))
         if blank:
             parts.append("%d layer(s) blanked" % len(blank))
-        summary = ", ".join(parts) if parts else "nothing applied"
+        if parts:
+            summary = ", ".join(parts)
+        elif own:
+            # An own choice that leaves the submesh alone is a decision, not a
+            # failure: say so instead of the red "nothing applied".
+            summary = "keeps the game's textures (own choice)"
+        else:
+            summary = "nothing applied"
         lines.append("%s -> %s%s" % (
             label, summary, ("; " + "; ".join(notes)) if notes else ""))
     return keyed_plan, lines
@@ -260,6 +281,9 @@ class MultiTargetsDialog(QDialog):
         self._role_pngs = dict(roles)      # role -> png (the suggestions)
         self._role_paths = {}              # role -> user-browsed png
         self._skips = []
+        # {target key: {"roles": {role: png or ""}, "blank": bool}} — see
+        # _TargetMapsDialog and plan_multi_targets.
+        self._overrides = {}
 
         root = QVBoxLayout(self)
         head = QLabel("%d target(s) will receive the maps below. A map lands "
@@ -304,7 +328,31 @@ class MultiTargetsDialog(QDialog):
         self.tree.setHeaderLabels(["Target", "Material", "Status"])
         self.tree.setRootIsDecorated(False)
         self.tree.setUniformRowHeights(True)
+        # The submesh number is what the owner picks by; it must never be the
+        # part that gets ellipsised (17 targets all start "ellie-hair-cloth.pak").
+        target_hdr = self.tree.header()
+        target_hdr.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        target_hdr.setSectionResizeMode(1, QHeaderView.Interactive)
+        target_hdr.setSectionResizeMode(2, QHeaderView.Stretch)
+        self.tree.setColumnWidth(1, 190)
+        self.tree.itemSelectionChanged.connect(self._on_target_selected)
         root.addWidget(self.tree, 1)
+
+        own_row = QHBoxLayout()
+        # One switch for the rare case: this submesh gets different maps, or keeps
+        # its game textures, or keeps its layer maps. Kept off the main form so
+        # the common "one set for everything" stays three rows long.
+        self.btn_own = QPushButton("Own maps for this submesh…")
+        self.btn_own.setToolTip(
+            "Give the selected submesh its own colour/normal, or let it keep\n"
+            "the game's textures, or keep its layer maps. Everything else\n"
+            "keeps using the set above.")
+        self.btn_own.clicked.connect(self._edit_own)
+        own_row.addWidget(self.btn_own)
+        self.lbl_own = QLabel("")
+        self.lbl_own.setObjectName("hint")
+        own_row.addWidget(self.lbl_own, 1)
+        root.addLayout(own_row)
 
         self.summary = QLabel("")
         self.summary.setWordWrap(True)
@@ -343,6 +391,43 @@ class MultiTargetsDialog(QDialog):
         return {role: str(combo.currentData() or "")
                 for role, combo in self._role_combos.items()}
 
+    # ------------------------------------------------------------ own maps
+    def _selected_key(self):
+        items = self.tree.selectedItems()
+        if len(items) != 1:
+            return None
+        key = items[0].data(0, Qt.UserRole)
+        return str(key) if key else None
+
+    def _on_target_selected(self):
+        key = self._selected_key()
+        self.btn_own.setEnabled(bool(key))
+        own = self._overrides.get(key) or {}
+        roles = own.get("roles") or {}
+        if not key:
+            self.lbl_own.setText("select one submesh to give it its own maps")
+        elif roles or own.get("blank") is not None:
+            names = ", ".join(sorted(r for r, p in roles.items() if p)) or "nothing"
+            self.lbl_own.setText("own maps: %s" % names)
+        else:
+            self.lbl_own.setText("this submesh uses the set above")
+
+    def _edit_own(self):
+        key = self._selected_key()
+        if not key:
+            return
+        dialog = _TargetMapsDialog(self, key, self._role_pngs, self._overrides.get(key),
+                                   self._blank_layers)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        own = dialog.result_override()
+        if own is None:
+            self._overrides.pop(key, None)
+        else:
+            self._overrides[key] = own
+        self._refresh()
+        self._on_target_selected()
+
     def _on_blank_toggled(self, on):
         self._blank_layers = bool(on)
         self._refresh()
@@ -350,7 +435,8 @@ class MultiTargetsDialog(QDialog):
     def _refresh(self):
         plan, lines = plan_multi_targets(
             self._targets, self._materials, self._role_pngs_now(),
-            blank_layers=self._blank_layers)
+            blank_layers=self._blank_layers, overrides=self._overrides)
+        current = self._selected_key()
         self.tree.clear()
         for pak_name, submesh in self._targets:
             key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
@@ -361,10 +447,13 @@ class MultiTargetsDialog(QDialog):
             item = QTreeWidgetItem([
                 "%s · sub %d" % (pathlib.Path(str(pak_name)).name, int(submesh)),
                 (info.get("material") or "?")[:44], status])
+            item.setData(0, Qt.UserRole, key)
             if "nothing applied" in status:
                 for col in (0, 1, 2):
                     item.setForeground(col, QColor(200, 90, 90))
             self.tree.addTopLevelItem(item)
+            if key == current:
+                item.setSelected(True)
         misses = [l for l in lines if "no matching slot" in l or "skipped" in l]
         extra = ("\n" + "\n".join(misses[:4])) if misses else ""
         blanked = sum(len((entry.get("neutralise") or []))
@@ -373,12 +462,132 @@ class MultiTargetsDialog(QDialog):
                              "%d with a miss%s" %
                              (len(plan["targets"]), blanked, len(misses), extra))
         self._plan, self._lines = plan, lines
+        self._on_target_selected()
 
     def plan(self):
         return self._plan
 
     def plan_lines(self):
         return self._lines
+
+
+class _TargetMapsDialog(QDialog):
+    """Own maps for one submesh — the rare case, kept out of the main form.
+
+    Covers every unpredictable target: a submesh with its own colour, one that
+    keeps the game's textures ("do not apply here"), one whose layer maps must
+    stay untouched (blank off). "same as all targets" is the default for each
+    role, so opening and accepting this dialog changes nothing.
+    """
+
+    SAME = "same as all targets"
+    NONE = "(do not apply here)"
+    BROWSE = "Choose a file…"
+
+    def __init__(self, parent, key, role_pngs, current, default_blank):
+        super().__init__(parent)
+        pak, _sep, sub = str(key).partition("|")
+        self.setWindowTitle("Own maps for %s · sub %s"
+                            % (pathlib.Path(pak).name, sub))
+        self._default_pngs = dict(role_pngs)
+        self._default_blank = bool(default_blank)
+        own = current or {}
+        roles = own.get("roles") or {}
+        self.resize(560, 300)
+
+        root = QVBoxLayout(self)
+        head = QLabel("Only this submesh uses the choices below.")
+        head.setWordWrap(True)
+        head.setObjectName("hint")
+        root.addWidget(head)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(6)
+        self._combos = {}
+        for row, role in enumerate(sorted(role_pngs)):
+            grid.addWidget(QLabel(role), row, 0)
+            combo = QComboBox()
+            combo.addItem(self.SAME, userData=None)
+            combo.addItem(self.NONE, userData="")
+            for png in {str(v) for v in role_pngs.values() if v}:
+                combo.addItem(pathlib.Path(png).name, userData=png)
+                combo.setItemData(combo.count() - 1, png, Qt.ToolTipRole)
+            combo.addItem(self.BROWSE, userData=self.BROWSE)
+            combo.currentIndexChanged.connect(
+                lambda _i, r=role, c=combo: self._on_combo(r, c))
+            if role in roles:
+                value = roles[role]
+                if value == "":
+                    combo.setCurrentIndex(combo.findData(""))
+                else:
+                    idx = combo.findData(value)
+                    if idx < 0:
+                        combo.addItem(pathlib.Path(value).name, userData=value)
+                        combo.setItemData(combo.count() - 1, value, Qt.ToolTipRole)
+                        idx = combo.count() - 1
+                    combo.setCurrentIndex(idx)
+            self._combos[role] = combo
+            grid.addWidget(combo, row, 1)
+        grid.setColumnStretch(1, 1)
+        root.addLayout(grid)
+
+        self.chk_blank = QCheckBox("Blank this submesh's layer maps")
+        self.chk_blank.setChecked(bool(own.get("blank", self._default_blank)))
+        self.chk_blank.setToolTip(
+            "Layer slots (mud, dust, blood, stitching, fabric blend) are drawn "
+            "in the ORIGINAL mesh's UV space. Off means this submesh keeps "
+            "them, which is right when your mesh still occupies the same area.")
+        root.addWidget(self.chk_blank)
+        root.addStretch(1)
+
+        buttons = QHBoxLayout()
+        self.btn_reset = QPushButton("Same as all targets")
+        self.btn_reset.setToolTip("Drop the own maps of this submesh")
+        self.btn_reset.clicked.connect(self._reset)
+        buttons.addWidget(self.btn_reset)
+        buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(cancel)
+        ok = QPushButton("Use these maps")
+        ok.setObjectName("primaryAction")
+        ok.clicked.connect(self.accept)
+        buttons.addWidget(ok)
+        root.addLayout(buttons)
+
+    def _on_combo(self, role, combo):
+        if combo.currentData() != self.BROWSE:
+            return
+        start = str(self._default_pngs.get(role) or "")
+        path, _ = QFileDialog.getOpenFileName(self, "Map for %s" % role, start,
+                                              "Images (*.png *.tga *.jpg *.jpeg *.bmp)")
+        if not path:
+            combo.setCurrentIndex(0)
+            return
+        combo.blockSignals(True)
+        combo.addItem(pathlib.Path(path).name, userData=path)
+        combo.setItemData(combo.count() - 1, path, Qt.ToolTipRole)
+        combo.setCurrentIndex(combo.count() - 1)
+        combo.blockSignals(False)
+
+    def _reset(self):
+        for role, combo in self._combos.items():
+            combo.setCurrentIndex(combo.findData(None))
+        self.chk_blank.setChecked(self._default_blank)
+
+    def result_override(self):
+        """None when nothing differs from the common set."""
+        roles = {}
+        for role, combo in self._combos.items():
+            value = combo.currentData()
+            if value == self.BROWSE or value is None:
+                continue
+            roles[str(role)] = str(value)
+        blank = bool(self.chk_blank.isChecked())
+        if not roles and blank == self._default_blank:
+            return None
+        return {"roles": roles, "blank": blank}
 
 
 class ModBuildView(QWidget):
@@ -423,7 +632,55 @@ class ModBuildView(QWidget):
         # view is built, then _restore_state runs, then the first scan fills the
         # tree). Kept here so the first fill can apply them; see refresh_all.
         self._saved_expanded = []
+        # Column widths requested by settings (or the defaults). They cannot be
+        # applied in _build: the splitter has no real width until the view is
+        # laid out, and setSizes on a 100-px-wide splitter clamps everything it
+        # does not fit (measured 2026-11-06: the middle pane collapsed to 234 px).
+        self._split_target = [330, 520, 400]
+        self._split_applied = False
+        self._split_dragged = False
+        self._placing = False
         self._build()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._place_split()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_split()
+
+    def _on_split_moved(self, *_):
+        # The user's own split wins: stop re-proportioning on every resize.
+        if getattr(self, "_placing", False):
+            return
+        self._split_dragged = True
+        self._save_state()
+
+    def _place_split(self):
+        """Keep the three panes in proportion to their designed widths.
+
+        Applying sizes in __init__ is a no-op: a splitter that is not laid out
+        yet is a few pixels wide, so every pane clamps to its minimum and the
+        middle one ends up tiny (measured 2026-11-06: 234 px at 1280x720). The
+        proportions are re-applied on every resize until the user drags a
+        handle, after which their own split is kept.
+        """
+        width = self.split.width()
+        if width <= 0 or self._split_dragged:
+            return
+        weights = self._split_target
+        total = float(sum(weights)) or 1.0
+        sizes = [max(1, int(width * w / total)) for w in weights]
+        sizes[1] += width - sum(sizes)      # rounding goes to the content pane
+        self._split_applied = True
+        # setSizes() emits splitterMoved, which would look like a user drag and
+        # freeze the panes at whatever the first (clamped) placement was.
+        self._placing = True
+        try:
+            self.split.setSizes(sizes)
+        finally:
+            self._placing = False
 
     # ================================================================ layout
     def _build(self):
@@ -454,15 +711,24 @@ class ModBuildView(QWidget):
         root.addWidget(split, 1)
         left = self._build_tree_pane()
         left.setMinimumWidth(300)
-        left.setMaximumWidth(520)
+        # 2026-11-06 (measured at 1280x720): the defaults [360, 500, 440] sum to
+        # 1300, more than the splitter had, so Qt squeezed the MIDDLE pane (the
+        # workspace's content) to 234 px and the tree grew to its 520 px
+        # maximum. A smaller left cap and defaults that fit keep the content
+        # pane the widest one; extra width still goes to the middle.
+        left.setMaximumWidth(440)
         split.addWidget(left)
-        split.addWidget(self._build_middle_pane())
+        middle = self._build_middle_pane()
+        # The middle pane is the workspace content; without a floor it was the
+        # one pane Qt squeezed when the saved split did not fit.
+        middle.setMinimumWidth(360)
+        split.addWidget(middle)
         right = self._build_inspector_pane()
         right.setMinimumWidth(392)
         right.setMaximumWidth(620)
         split.addWidget(right)
-        split.setSizes([360, 500, 440])
         split.setStretchFactor(1, 1)
+        split.splitterMoved.connect(self._on_split_moved)
 
         status = QHBoxLayout()
         self.status = QLabel("")
@@ -547,19 +813,20 @@ class ModBuildView(QWidget):
         self.imports_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.imports_table.setAlternatingRowColors(True)
         self.imports_table.verticalHeader().setVisible(False)
-        self.imports_table.setColumnWidth(0, 250)
-        self.imports_table.setColumnWidth(1, 70)
-        self.imports_table.setColumnWidth(2, 80)
-        self.imports_table.horizontalHeader().setStretchLastSection(True)
+        # 2026-11-06 (measured 1280x720): fixed widths for four columns plus a
+        # stretched last section left a 3 px overflow, i.e. a permanent
+        # horizontal scrollbar. The name takes the spare room, the three short
+        # columns size themselves ("3", "2.1 MB", "06.11 03:52").
+        imports_hdr = self.imports_table.horizontalHeader()
+        imports_hdr.setStretchLastSection(False)
+        imports_hdr.setSectionResizeMode(0, QHeaderView.Stretch)
+        for _col in (1, 2, 3):
+            imports_hdr.setSectionResizeMode(_col, QHeaderView.ResizeToContents)
+        self.imports_table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.imports_table.itemSelectionChanged.connect(self._on_import_selected)
         self.imports_table.itemDoubleClicked.connect(self._build_from_row)
         iv.addWidget(self.imports_table, 1)
         row = QHBoxLayout()
-        self.btn_build_import = QPushButton("Build this import…")
-        self.btn_build_import.setObjectName("primaryAction")
-        self.btn_build_import.setEnabled(False)
-        self.btn_build_import.clicked.connect(self._build_selected_import)
-        row.addWidget(self.btn_build_import)
         self.btn_export_maps = QPushButton("Extract all maps…")
         self.btn_export_maps.setToolTip("Write every material map of the selected "
                                         "import into the project's textures folder")
@@ -589,10 +856,12 @@ class ModBuildView(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
-        self.table.setColumnWidth(0, 38)
-        self.table.setColumnWidth(1, 250)
-        self.table.setColumnWidth(2, 64)
-        self.table.setColumnWidth(3, 92)
+        # 2026-11-06: 38+250+64+92 plus the status column overflowed by 2 px,
+        # which is enough for Qt to show a permanent horizontal scrollbar.
+        self.table.setColumnWidth(0, 32)
+        self.table.setColumnWidth(1, 236)
+        self.table.setColumnWidth(2, 56)
+        self.table.setColumnWidth(3, 88)
         self.table.horizontalHeader().setStretchLastSection(False)
         # Status absorbs the spare width; Map stays user-resizable so its
         # width can be saved and restored.
@@ -608,9 +877,20 @@ class ModBuildView(QWidget):
 
     # ----------------------------------------------------------------- right
     def _build_inspector_pane(self):
+        # 2026-11-06 (owner: "elements in the right places"): the inspector used
+        # to be one scroll area, so at 1440x880 the build box (and with it the
+        # workspace's main verb) sat 213 px below the fold. The scrolling part is
+        # now only what belongs to the selected file; build + progress are a
+        # fixed footer that is always visible.
+        pane = QWidget()
+        outer = QVBoxLayout(pane)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(6)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
+        outer.addWidget(scroll, 1)
         inner = QWidget()
         v = QVBoxLayout(inner)
         v.setContentsMargins(0, 0, 4, 0)
@@ -687,8 +967,6 @@ class ModBuildView(QWidget):
         file_row.setColumnStretch(1, 1)
         fv.addLayout(file_row)
         v.addWidget(file_box)
-
-        v.addWidget(self._build_build_box())
         v.addStretch(1)
 
         self.job_row = QWidget()
@@ -708,11 +986,18 @@ class ModBuildView(QWidget):
         job_layout.addWidget(self.job_status, 2)
         job_layout.addWidget(self.build_progress, 3)
         job_layout.addWidget(self.btn_cancel_build)
-        v.addWidget(self.job_row)
         self.job_row.hide()
 
         scroll.setWidget(inner)
-        return scroll
+
+        footer = QWidget()
+        fv2 = QVBoxLayout(footer)
+        fv2.setContentsMargins(0, 0, 4, 0)
+        fv2.setSpacing(6)
+        fv2.addWidget(self._build_build_box())
+        fv2.addWidget(self.job_row)
+        outer.addWidget(footer)
+        return pane
 
     def _build_build_box(self):
         box = QGroupBox("Build a mod")
@@ -1226,26 +1511,16 @@ class ModBuildView(QWidget):
                 return
 
     def _on_import_selected(self):
+        """Selecting an import fills the build box: one build verb, not two."""
         items = self.imports_table.selectedItems()
         if not items:
-            self.btn_build_import.setEnabled(False)
             return
         data = items[0].data(Qt.UserRole) or {}
         path = data.get("path")
         if not path:
             return
-        self.btn_build_import.setEnabled(bool(data.get("targets")))
         if self.source_edit.text().strip() != path:
             self.source_edit.setText(path)
-
-    def _build_selected_import(self):
-        items = self.imports_table.selectedItems()
-        if not items:
-            return
-        data = items[0].data(Qt.UserRole) or {}
-        if data.get("path"):
-            self.source_edit.setText(data["path"])
-            self._build_mod()
 
     def _build_from_row(self, item):
         row = item.row()
@@ -2359,7 +2634,7 @@ class ModBuildView(QWidget):
         self._build_busy = bool(busy)
         for widget in (self.btn_build, self.btn_materials,
                        self.btn_new_project, self.chk_lods, self.chk_white,
-                       self.chk_textures, self.btn_build_import):
+                       self.chk_textures):
             widget.setEnabled(not self._build_busy)
         self.btn_cancel_build.setEnabled(self._build_busy)
 
@@ -2476,7 +2751,6 @@ class ModBuildView(QWidget):
                 "split": list(self.split.sizes()),
                 "tree_cols": [self.tree.columnWidth(i) for i in range(3)],
                 "slot_cols": [self.table.columnWidth(i) for i in range(5)],
-                "import_cols": [self.imports_table.columnWidth(i) for i in range(4)],
                 "expanded": self._expanded_keys()}
 
     def apply_state(self, data):
@@ -2485,12 +2759,11 @@ class ModBuildView(QWidget):
         src = data.get("source")
         if src:
             self.source_edit.setText(str(src))
-        for key, widths in (("tree_cols", 3), ("slot_cols", 5), ("import_cols", 4)):
+        for key, widths in (("tree_cols", 3), ("slot_cols", 5)):
             values = data.get(key)
             if not values or len(values) != widths:
                 continue
-            target = {"tree_cols": self.tree, "slot_cols": self.table,
-                      "import_cols": self.imports_table}[key]
+            target = {"tree_cols": self.tree, "slot_cols": self.table}[key]
             for i, width in enumerate(values):
                 try:
                     target.setColumnWidth(i, max(28, int(width)))
@@ -2500,11 +2773,18 @@ class ModBuildView(QWidget):
         sizes = data.get("split")
         if sizes and len(sizes) == 3:
             try:
-                self.split.setSizes([max(300, int(sizes[0])),
-                                     max(340, int(sizes[1])),
-                                     max(340, int(sizes[2]))])
+                left, middle, right = (int(sizes[0]), int(sizes[1]), int(sizes[2]))
             except (TypeError, ValueError):
-                pass
+                left = middle = right = 0
+            # Settings written by an older layout can name sizes this build
+            # cannot honour (a saved middle of 1000 px squeezed both side panes
+            # to their minimums, measured 2026-11-06). Anything outside the
+            # band the panes are designed for falls back to the defaults.
+            if (300 <= left <= 500 and 360 <= middle <= 900
+                    and 392 <= right <= 640):
+                self._split_target = [left, middle, right]
+                self._split_dragged = False
+                self._place_split()
 
     def on_workspace_shown(self):
         # Rebuilding the tree would drop the open mod and re-read a 24 MB psarc

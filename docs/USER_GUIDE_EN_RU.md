@@ -93,9 +93,13 @@ file under the project — no hunting for the right folder.
 - **In an export** — Outfits → pick the mesh → its maps → Extract/Replace PNG.
 - **From a Blender export** — Mod Build → project → `Blender imports` →
   **Extract all maps…** writes every material map of the GLB into the project's
-  `textures/` in one go. `Materials…` then suggests the colour and normal maps
-  in the right slots (green rows), marks the layer slots it can blank (red),
-  and locks the shared ones (grey).
+  `textures/` in one go. `Materials…` then applies the export's colour and
+  normal to **every** replaced submesh in one pass, blanks the layer slots that
+  would paint the old part's details (mud, stitching, panels — the switch under
+  the maps), and names every miss (no matching slot, slot shared with a material
+  outside the set) before anything is built. One submesh needs different maps,
+  must keep the game's textures, or must keep its layers? Select it and press
+  **Own maps for this submesh…** — the rest keep using the common set.
 - **In a built mod** — Mod Build → expand the mod → its pak → its material →
   a slot → **Replace…** → **Save mod…**. The geometry is not touched: the
   pak keeps every byte except the texture payload and its 8-byte key. Nothing
@@ -231,9 +235,13 @@ JSON-манифест.
 - **В экспорте** — Outfits → выбрать меш → его карты → Extract/Replace PNG.
 - **Из экспорта Blender** — Mod Build → проект → `Blender imports` →
   **Extract all maps…** одной кнопкой кладёт все карты материалов GLB в
-  `textures/` проекта. Дальше `Materials…` сам подставляет colour и normal в
-  нужные слоты (зелёные строки), красным помечает слои, которые можно погасить,
-  серым — общие, заблокированные.
+  `textures/` проекта. Дальше `Materials…` кладёт colour и normal экспорта во
+  **все** заменяемые сабмеши за один проход, гасит слои, которые рисовали бы
+  детали старой детали (грязь, шов, панели — переключатель под картами), и до
+  сборки называет каждый промах (нет подходящего слота, слот общий с материалом
+  вне набора). Нужны свои карты одному сабмешу, или он должен остаться с
+  текстурами игры, или сохранить свои слои — выделить его и нажать
+  **Own maps for this submesh…**; остальные продолжают брать общий набор.
 - **В собранном моде** — Mod Build → раскрыть мод → его pak → материал →
   слот → **Replace…** → **Save mod…**. Геометрия не трогается: в pak'е
   меняются только payload текстуры и её 8-байтный ключ. До сохранения ничего
