@@ -221,7 +221,7 @@ def test_plan_multi_targets_fans_out_and_names_misses():
     """2026-11-06 (owner request): one dialog plans every target; a role lands
     only where the material has the slot, and shared slots with materials
     outside the target set are named as misses instead of repainting them."""
-    from mod_build_view import plan_multi_targets
+    from mod_build_view import default_choices, plan_multi_targets, slot_union
 
     rows_a = [{"fetch": "g_tNdFetchBaseColor01Map", "shared_with": []},
               {"fetch": "g_tNdFetchNormal01Map", "shared_with": []}]
@@ -232,9 +232,12 @@ def test_plan_multi_targets_fans_out_and_names_misses():
                  "hair.pak|2": {"material": "hairB", "rows": rows_b},
                  "hair.pak|3": {"material": "hairC", "rows": rows_c}}
     targets = [("hair.pak", 1), ("hair.pak", 2), ("hair.pak", 3)]
-    plan, lines = plan_multi_targets(
-        targets, materials,
-        {"color": "grace_d.png", "normal": "grace_n.png"})
+    choices = {}
+    for row in slot_union(targets, materials):
+        fetch = row["fetch"]
+        choices[fetch] = {"action": "replace",
+                          "png": "grace_n.png" if "Normal" in fetch else "grace_d.png"}
+    plan, lines = plan_multi_targets(targets, materials, choices)
 
     tp = plan["targets"]
     assert tp["hair.pak|1"]["replace"] == {
@@ -246,5 +249,5 @@ def test_plan_multi_targets_fans_out_and_names_misses():
     # hairC has no BaseColor01 but resolves through the 02Map pattern
     assert tp["hair.pak|3"]["replace"] == {"g_tNdFetchBaseColor02Map": "grace_d.png"}
     joined = "\n".join(lines)
-    assert "no matching slot" in joined          # the normal miss is named
-    assert "head:face" in joined and "skipped" in joined  # the shared miss is named
+    assert "not on this submesh" in joined       # the missing normal is named
+    assert "head:face" in joined and "shared" in joined  # the shared miss is named

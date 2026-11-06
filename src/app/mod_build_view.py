@@ -22,6 +22,7 @@ from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
+    QMessageBox,
     QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
     QWidget)
@@ -168,38 +169,82 @@ def time_now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def plan_multi_targets(targets, materials, role_pngs, blank_layers=True,
-                       overrides=None):
-    """Fan one role->PNG set out over every target; honest per-target misses.
+ALL_TARGETS = "__all__"
 
-    `targets`: [(pak_name, submesh)]; `materials`: {plan key: {"material": name,
-    "rows": pak_texture report rows}}; `role_pngs`: {role: png or None}.
-    `blank_layers`: also blank the editable layer slots (mud, dust, stitching,
-    panels). Without it the new geometry keeps the OLD part's details painted
-    on it — the single-target dialog did this and the multi-target one did not
-    (2026-11-06 owner report: materials on 17 submeshes still looked original).
-    `overrides`: {target key: {"roles": {role: png or ""}, "blank": bool}} —
-    what THIS submesh gets instead of the common set ("" means do not apply).
-    Every unpredictable case has a place here: one submesh with its own colour,
-    one that keeps its game textures, one whose layers must stay untouched.
+KEEP = "keep"
+REPLACE = "replace"
+BLANK = "blank"
 
-    Returns (keyed_plan, lines):
-      keyed_plan = {"targets": {"pak|sub": {"replace": {fetch: png},
-                                           "neutralise": [fetch]}}} —
-      a role lands on a target only when its material has a matching slot AND
-      the slot is not shared with a material outside the target set (writing a
-      shared slot repaints that other material too — that is a miss, named).
-      `lines`: per-target human summary, including every miss with a reason.
+
+def slot_union(targets, materials):
+    """Every slot any target's material samples, in the order the owner sees.
+
+    A 17-submesh hair export has one material per pak but the same shader slot
+    names, so the union is short: colour, relief, occlusion/roughness and a few
+    layers. Each entry counts how many targets have the slot, which is what this
+    dialog shows instead of a list of file paths.
+    """
+    order, seen = [], {}
+    for pak_name, submesh in targets:
+        key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+        for row in ((materials.get(key) or {}).get("rows") or []):
+            fetch = row.get("fetch")
+            if not fetch:
+                continue
+            if fetch not in seen:
+                seen[fetch] = dict(row)
+                seen[fetch].update(in_count=0, editable_count=0,
+                                   keys=[], role=None)
+                order.append(fetch)
+            entry = seen[fetch]
+            entry["in_count"] += 1
+            entry["keys"].append(key)
+            if row.get("editable", True):
+                entry["editable_count"] += 1
+            if row.get("role") and not entry.get("role"):
+                entry["role"] = row["role"]
+    return [seen[f] for f in order]
+
+
+def default_choices(rows, suggestions):
+    """Starting plan: export maps in the role slots, layer slots blanked.
+
+    The same rule the single-material slot dialog uses, so a modder who liked
+    that one sees the same colours and the same words here.
+    """
+    choices = {}
+    for row in rows:
+        fetch = row["fetch"]
+        if not row.get("editable_count"):
+            choices[fetch] = {"action": KEEP}
+            continue
+        png = (suggestions or {}).get(row.get("role")) if row.get("role") else None
+        if png:
+            choices[fetch] = {"action": REPLACE, "png": str(png)}
+        elif row.get("recommend") in (BLANK, "neutralise"):
+            choices[fetch] = {"action": BLANK}
+        else:
+            choices[fetch] = {"action": KEEP}
+    return choices
+
+
+def plan_multi_targets(targets, materials, choices, per_target=None):
+    """Turn per-slot choices into the per-target plan the builder takes.
+
+    `choices`: {fetch: {"action": keep|replace|blank, "png": path}} for every
+    target. `per_target`: {target key: same shape} for the submesh that needs
+    its own decision (the owner's "unpredictable scenarios").
+
+    Returns ({"targets": {key: {"replace": {fetch: png},
+    "neutralise": [fetch]}}}, lines). A slot is never written when the target's
+    material has no such slot, when a material outside the target set binds the
+    same texture (that would repaint it too), or when no file was chosen — each
+    of those is named in `lines` instead of being silently dropped.
     """
     import pak_texture as PT
 
-    def _short(name):
-        # material names carry a ",<guid>,<shader>" tail; the shared_with
-        # entries are already comma-stripped — compare the same way
-        return str(name or "").split(",")[0]
-
-    overrides = overrides or {}
-    target_materials = {_short((info or {}).get("material"))
+    per_target = per_target or {}
+    target_materials = {str((info or {}).get("material") or "").split(",")[0]
                         for info in materials.values()}
     keyed_plan = {"targets": {}}
     lines = []
@@ -207,34 +252,47 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True,
         key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
         info = materials.get(key) or {}
         rows = info.get("rows") or []
-        own = overrides.get(key) or {}
-        roles_here = dict(role_pngs)
-        for role, png in (own.get("roles") or {}).items():
-            roles_here[role] = png
-        blank_here = (blank_layers if own.get("blank") is None
-                      else bool(own.get("blank")))
+        by_fetch = {}
+        for row in rows:
+            by_fetch.setdefault(row.get("fetch"), row)
+        own = per_target.get(key) or {}
         label = "%s · sub %d (%s)" % (
             pathlib.Path(str(pak_name)).name, int(submesh),
-            _short(info.get("material"))[:36])
-        replace, notes = {}, []
-        for role, png in roles_here.items():
-            if not png:
+            str(info.get("material") or "").split(",")[0][:36])
+        replace, blank, notes = {}, [], []
+        # Slots chosen for the whole set but absent on this submesh are named:
+        # that is exactly why one of 17 submeshes can stay unchanged.
+        for fetch in dict.fromkeys(list(by_fetch) + list(choices) + list(own)):
+            row = by_fetch.get(fetch)
+            choice = own.get(fetch) or choices.get(fetch) or {}
+            action = choice.get("action") or KEEP
+            if action == KEEP:
                 continue
-            row = PT.resolve_slot(rows, role)
+            name = (row or {}).get("label") or PT.slot_label(fetch)
             if row is None:
-                notes.append("%s: no matching slot" % role)
+                notes.append("%s: not on this submesh — kept" % name)
                 continue
-            sharers = {_short(s) for s in (row.get("shared_with") or [])}
-            outside = sharers - target_materials
-            if outside:
-                notes.append("%s: slot shared with %s — skipped (would repaint "
-                             "them too)" % (role, ", ".join(sorted(outside)[:2])))
+            if not row.get("editable", True):
+                notes.append("%s: shared with another material — kept" % name)
                 continue
-            replace[row["fetch"]] = png
-        blank = []
-        if blank_here:
-            blank = [r["fetch"] for r in rows
-                     if r.get("editable") and r.get("recommend") == "neutralise"]
+            if action == REPLACE:
+                png = str(choice.get("png") or "")
+                if not png:
+                    notes.append("%s: no file chosen — kept" % name)
+                    continue
+                sharers = {str(s or "").split(",")[0]
+                           for s in (row.get("shared_with") or [])}
+                outside = sharers - target_materials
+                if outside:
+                    # The key is the texture's identity: writing it repaints
+                    # every material that binds it, including one we are not
+                    # replacing. Name the reason instead of doing it.
+                    notes.append("%s: texture shared with %s — kept"
+                                 % (name, ", ".join(sorted(outside)[:2])))
+                    continue
+                replace[fetch] = png
+            elif action == BLANK:
+                blank.append(fetch)
         entry = {}
         if replace:
             entry["replace"] = replace
@@ -243,351 +301,262 @@ def plan_multi_targets(targets, materials, role_pngs, blank_layers=True,
         if entry:
             keyed_plan["targets"][key] = entry
         parts = []
-        if own and (replace or blank):
-            parts.append("own maps")
         if replace:
             parts.append("%d map(s)" % len(replace))
         if blank:
             parts.append("%d layer(s) blanked" % len(blank))
-        if parts:
-            summary = ", ".join(parts)
-        elif own:
-            # An own choice that leaves the submesh alone is a decision, not a
-            # failure: say so instead of the red "nothing applied".
-            summary = "keeps the game's textures (own choice)"
-        else:
-            summary = "nothing applied"
+        summary = ", ".join(parts) if parts else "kept as it is"
         lines.append("%s -> %s%s" % (
             label, summary, ("; " + "; ".join(notes)) if notes else ""))
     return keyed_plan, lines
 
 
 class MultiTargetsDialog(QDialog):
-    """Materials for every target in one pass.
+    """Materials for every replaced submesh, in the vocabulary of the slot dialog.
 
-    Roles (color/normal/ao) map to the export's PNGs; each target takes a map
-    only where its material has a matching slot, and slots shared with
-    materials outside the target set are named as misses instead of silently
-    repainting them.
+    The owner picked one design out of two (2026-11-06): the per-slot table with
+    plain words, coloured rows and no file paths on screen. A 17-submesh export
+    needs the same table, so this dialog lists the UNION of the slots, applies
+    one decision to every submesh, and lets "Applies to" narrow the table to a
+    single submesh when that one must differ.
     """
 
-    def __init__(self, main, src, targets, materials, roles, parent=None):
+    def __init__(self, main, src, targets, materials, roles, parent=None,
+                 target_suggestions=None):
         super().__init__(parent or main)
-        self.setWindowTitle("Materials for %d target(s)" % len(targets))
-        self.resize(860, 560)
         self._src = src
-        self._targets = targets
+        self._targets = list(targets)
         self._materials = materials
-        self._role_pngs = dict(roles)      # role -> png (the suggestions)
-        self._role_paths = {}              # role -> user-browsed png
-        self._skips = []
-        # {target key: {"roles": {role: png or ""}, "blank": bool}} — see
-        # _TargetMapsDialog and plan_multi_targets.
-        self._overrides = {}
+        self._suggestions = dict(roles or {})
+        self.rows = slot_union(targets, materials)
+        self._scope = ALL_TARGETS
+        self._choices = default_choices(self.rows, self._suggestions)
+        self._pngs = {row["fetch"]: str((self._choices.get(row["fetch"]) or {})
+                                        .get("png") or "") for row in self.rows}
+        self._per_target = {}      # key -> {fetch: {"action", "png"}}
+        # A hair export can carry one colour per material: the submesh whose
+        # material has its own map starts with that map, everything else keeps
+        # the common set (2026-11-06).
+        for key, maps in (target_suggestions or {}).items():
+            own = {}
+            for row in self.rows:
+                png = maps.get(row.get("role")) if row.get("role") else None
+                if not png or str(png) == str(self._pngs.get(row["fetch"]) or ""):
+                    continue
+                own[row["fetch"]] = {"action": REPLACE, "png": str(png)}
+            if own:
+                self._per_target[key] = own
+        self.setWindowTitle("Material slots — %d submesh(es)" % len(targets))
+        # The table is the dialog: no tall empty box under a short slot list.
+        self.resize(980, max(380, min(760, 300 + 26 * len(self.rows))))
+        self._build_ui()
 
+    # ------------------------------------------------------------------- ui
+    def _build_ui(self):
         root = QVBoxLayout(self)
-        head = QLabel("%d target(s) will receive the maps below. A map lands "
-                      "only where the target's material has a matching slot."
-                      % len(targets))
+        head = QLabel(
+            "Every texture these materials sample, once. <b>Shared</b> slots are "
+            "also bound by a material outside the replacement — changing one "
+            "would repaint that material too, so they are locked.\n"
+            "A replacement model brings colour, surface relief and "
+            "occlusion/roughness; blanking the layer slots stops the old part's "
+            "mud, stitching and panels painting through.")
         head.setWordWrap(True)
         root.addWidget(head)
+        legend = QLabel(
+            "<span style='color:#8fd6a6;'>Green</span> — takes one of your maps. "
+            "<span style='color:#e59a9a;'>Red</span> — layer slot, blanked. "
+            "<span style='color:#8a919b;'>Grey</span> — shared, or not on every "
+            "submesh; left alone.")
+        legend.setWordWrap(True)
+        root.addWidget(legend)
 
-        roles_box = QGroupBox("Maps (from the export; Browse to override)")
-        roles_layout = QVBoxLayout(roles_box)
-        self._role_combos = {}
-        for role in sorted(self._role_pngs):
-            row = QHBoxLayout()
-            row.addWidget(QLabel(role))
-            combo = QComboBox()
-            png = self._role_pngs.get(role) or ""
-            combo.addItem(png, userData=png)
-            combo.addItem("(do not apply)", userData="")
-            row.addWidget(combo, 1)
-            browse = QPushButton("Browse…")
-            browse.clicked.connect(lambda _=False, r=role, c=combo: self._browse_role(r, c))
-            row.addWidget(browse)
-            self._role_combos[role] = combo
-            roles_layout.addLayout(row)
-        # 2026-11-06 (owner report: "materials on 17 submeshes still look like the
-        # original"): the single-target dialog blanked the old part's layer maps,
-        # the multi-target one did not. It is one switch, on by default.
-        self._blank_layers = True
-        self.chk_blank = QCheckBox("Blank the old part's layer maps")
-        self.chk_blank.setToolTip(
-            "Layer slots (mud, dust, snow, blood, stitching, fabric blend) are "
-            "drawn in the ORIGINAL mesh's UV space. Left alone they paint the "
-            "old part's details onto the new geometry. Slots shared with a "
-            "material outside this target list are never touched.")
-        self.chk_blank.setChecked(True)
-        self.chk_blank.toggled.connect(self._on_blank_toggled)
-        roles_layout.addWidget(self.chk_blank)
-        root.addWidget(roles_box)
+        scope_row = QHBoxLayout()
+        scope_row.addWidget(QLabel("Applies to:"))
+        self.scope = QComboBox()
+        self.scope.addItem("all %d submeshes" % len(self._targets), ALL_TARGETS)
+        for pak_name, submesh in self._targets:
+            self.scope.addItem("%s · sub %d" % (pathlib.Path(str(pak_name)).name,
+                                                int(submesh)),
+                               "%s|%s" % (str(pak_name).casefold(), int(submesh)))
+        self.scope.setToolTip("Narrow the table to one submesh that needs its own "
+                              "decision; every other row keeps the common choice")
+        self.scope.currentIndexChanged.connect(self._on_scope_changed)
+        scope_row.addWidget(self.scope, 1)
+        root.addLayout(scope_row)
 
-        root.addWidget(QLabel("Targets:"))
-        self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Target", "Material", "Status"])
-        self.tree.setRootIsDecorated(False)
-        self.tree.setUniformRowHeights(True)
-        # The submesh number is what the owner picks by; it must never be the
-        # part that gets ellipsised (17 targets all start "ellie-hair-cloth.pak").
-        target_hdr = self.tree.header()
-        target_hdr.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        target_hdr.setSectionResizeMode(1, QHeaderView.Interactive)
-        target_hdr.setSectionResizeMode(2, QHeaderView.Stretch)
-        self.tree.setColumnWidth(1, 190)
-        self.tree.itemSelectionChanged.connect(self._on_target_selected)
-        root.addWidget(self.tree, 1)
-
-        own_row = QHBoxLayout()
-        # One switch for the rare case: this submesh gets different maps, or keeps
-        # its game textures, or keeps its layer maps. Kept off the main form so
-        # the common "one set for everything" stays three rows long.
-        self.btn_own = QPushButton("Own maps for this submesh…")
-        self.btn_own.setToolTip(
-            "Give the selected submesh its own colour/normal, or let it keep\n"
-            "the game's textures, or keep its layer maps. Everything else\n"
-            "keeps using the set above.")
-        self.btn_own.clicked.connect(self._edit_own)
-        own_row.addWidget(self.btn_own)
-        self.lbl_own = QLabel("")
-        self.lbl_own.setObjectName("hint")
-        own_row.addWidget(self.lbl_own, 1)
-        root.addLayout(own_row)
+        self.table = QTableWidget(len(self.rows), 5, self)
+        self.table.setHorizontalHeaderLabels(
+            ["Slot", "What it is", "Format", "Action", "File"])
+        self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionMode(QAbstractItemView.NoSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        hv = self.table.horizontalHeader()
+        hv.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        hv.setSectionResizeMode(1, QHeaderView.Stretch)
+        hv.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        hv.setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        hv.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        for i, row in enumerate(self.rows):
+            self.table.setItem(i, 0, QTableWidgetItem(str(row.get("slot") or "")))
+            self.table.setItem(i, 1, QTableWidgetItem(row.get("label") or row["fetch"]))
+            size = "%s  %dx%d" % (row.get("format") or "?", row.get("width") or 0,
+                                  row.get("height") or 0)
+            self.table.setItem(i, 2, QTableWidgetItem(size))
+            self.table.setCellWidget(i, 3, self._combo(row))
+            holder = QWidget()
+            box = QHBoxLayout(holder)
+            box.setContentsMargins(0, 0, 0, 0)
+            button = QPushButton("Choose…")
+            button.clicked.connect(lambda _=False, r=row: self._choose(r))
+            box.addWidget(button)
+            self.table.setCellWidget(i, 4, holder)
+            self.table.setRowHeight(i, 26)
+        root.addWidget(self.table, 1)
 
         self.summary = QLabel("")
         self.summary.setWordWrap(True)
         root.addWidget(self.summary)
 
         buttons = QHBoxLayout()
+        reset = QPushButton("Use export maps")
+        reset.setToolTip("Back to the starting plan: export maps in the role "
+                         "slots, layers blanked, shared slots untouched")
+        reset.clicked.connect(self._reset)
+        buttons.addWidget(reset)
         buttons.addStretch(1)
         cancel = QPushButton("Cancel")
         cancel.clicked.connect(self.reject)
+        buttons.addWidget(cancel)
         build = QPushButton("Build mod with this plan")
         build.setObjectName("primaryAction")
-        build.clicked.connect(self.accept)
-        buttons.addWidget(cancel)
+        build.clicked.connect(self._accept)
         buttons.addWidget(build)
         root.addLayout(buttons)
 
         self._refresh()
-        if self.tree.topLevelItemCount() == 0:
-            self.summary.setText("No target could be planned — see the log.")
 
-    def _browse_role(self, role, combo):
-        start = str(combo.currentData() or "") or str(self._role_pngs.get(role) or "")
-        path, _ = QFileDialog.getOpenFileName(self, "Map for %s" % role, start,
-                                              "Images (*.png *.tga *.jpg *.jpeg *.bmp)")
+    # --------------------------------------------------------------- editing
+    def _scope_choices(self):
+        """The dict the table edits: the common one, or one submesh's own."""
+        if self._scope == ALL_TARGETS:
+            return self._choices
+        return self._per_target.setdefault(self._scope, {})
+
+    def _action_for(self, row):
+        fetch = row["fetch"]
+        own = self._per_target.get(self._scope) or {}
+        choice = own.get(fetch) or self._choices.get(fetch) or {}
+        return choice.get("action") or KEEP
+
+    def _combo(self, row):
+        combo = QComboBox()
+        combo.addItem("Keep", KEEP)
+        if row.get("editable_count"):
+            combo.addItem("Replace with file…", REPLACE)
+            combo.addItem("Blank (no layer)", BLANK)
+        combo.setCurrentIndex(max(0, combo.findData(self._action_for(row))))
+        combo.currentIndexChanged.connect(
+            lambda _i, r=row, c=combo: self._set_action(r, c.currentData()))
+        return combo
+
+    def _set_action(self, row, action):
+        fetch = row["fetch"]
+        entry = self._scope_choices().setdefault(fetch, {})
+        entry["action"] = action or KEEP
+        if action == REPLACE and not entry.get("png"):
+            entry["png"] = self._pngs.get(fetch, "")
+            if not entry["png"]:
+                self._choose(row)
+        self._refresh()
+
+    def _choose(self, row):
+        fetch = row["fetch"]
+        start = self._pngs.get(fetch, "")
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Map for %s" % (row.get("label") or fetch),
+            str(pathlib.Path(start).parent) if start else "",
+            "Images (*.png *.tga *.jpg *.jpeg *.bmp *.tif *.tiff)")
         if not path:
+            self._refresh()
             return
-        combo.blockSignals(True)
-        combo.clear()
-        combo.addItem(path, userData=path)
-        combo.addItem("(do not apply)", userData="")
-        combo.setCurrentIndex(0)
-        combo.blockSignals(False)
+        self._pngs[fetch] = path
+        entry = self._scope_choices().setdefault(fetch, {})
+        entry["png"] = path
+        entry["action"] = REPLACE
         self._refresh()
 
-    def _role_pngs_now(self):
-        return {role: str(combo.currentData() or "")
-                for role, combo in self._role_combos.items()}
-
-    # ------------------------------------------------------------ own maps
-    def _selected_key(self):
-        items = self.tree.selectedItems()
-        if len(items) != 1:
-            return None
-        key = items[0].data(0, Qt.UserRole)
-        return str(key) if key else None
-
-    def _on_target_selected(self):
-        key = self._selected_key()
-        self.btn_own.setEnabled(bool(key))
-        own = self._overrides.get(key) or {}
-        roles = own.get("roles") or {}
-        if not key:
-            self.lbl_own.setText("select one submesh to give it its own maps")
-        elif roles or own.get("blank") is not None:
-            names = ", ".join(sorted(r for r, p in roles.items() if p)) or "nothing"
-            self.lbl_own.setText("own maps: %s" % names)
-        else:
-            self.lbl_own.setText("this submesh uses the set above")
-
-    def _edit_own(self):
-        key = self._selected_key()
-        if not key:
-            return
-        dialog = _TargetMapsDialog(self, key, self._role_pngs, self._overrides.get(key),
-                                   self._blank_layers)
-        if dialog.exec() != QDialog.Accepted:
-            return
-        own = dialog.result_override()
-        if own is None:
-            self._overrides.pop(key, None)
-        else:
-            self._overrides[key] = own
+    def _reset(self):
+        self._choices = default_choices(self.rows, self._suggestions)
+        self._per_target.clear()
         self._refresh()
-        self._on_target_selected()
 
-    def _on_blank_toggled(self, on):
-        self._blank_layers = bool(on)
+    def _on_scope_changed(self, _index):
+        self._scope = str(self.scope.currentData() or ALL_TARGETS)
         self._refresh()
 
     def _refresh(self):
-        plan, lines = plan_multi_targets(
-            self._targets, self._materials, self._role_pngs_now(),
-            blank_layers=self._blank_layers, overrides=self._overrides)
-        current = self._selected_key()
-        self.tree.clear()
-        for pak_name, submesh in self._targets:
-            key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
-            info = self._materials.get(key) or {}
-            line = next((l for l in lines if l.startswith(
-                "%s · sub %d " % (pathlib.Path(str(pak_name)).name, int(submesh)))), "")
-            status = line.split(" -> ", 1)[1] if " -> " in line else "?"
-            item = QTreeWidgetItem([
-                "%s · sub %d" % (pathlib.Path(str(pak_name)).name, int(submesh)),
-                (info.get("material") or "?")[:44], status])
-            item.setData(0, Qt.UserRole, key)
-            if "nothing applied" in status:
-                for col in (0, 1, 2):
-                    item.setForeground(col, QColor(200, 90, 90))
-            self.tree.addTopLevelItem(item)
-            if key == current:
-                item.setSelected(True)
-        misses = [l for l in lines if "no matching slot" in l or "skipped" in l]
-        extra = ("\n" + "\n".join(misses[:4])) if misses else ""
-        blanked = sum(len((entry.get("neutralise") or []))
-                      for entry in plan["targets"].values())
-        self.summary.setText("%d target(s) planned, %d layer slot(s) blanked; "
-                             "%d with a miss%s" %
-                             (len(plan["targets"]), blanked, len(misses), extra))
-        self._plan, self._lines = plan, lines
-        self._on_target_selected()
+        plan, lines = self.plan_and_lines()
+        for i, row in enumerate(self.rows):
+            combo = self.table.cellWidget(i, 3)
+            if combo is not None:
+                combo.blockSignals(True)
+                combo.setCurrentIndex(max(0, combo.findData(self._action_for(row))))
+                combo.blockSignals(False)
+            choice = ((self._per_target.get(self._scope) or {}).get(row["fetch"])
+                      or self._choices.get(row["fetch"]) or {})
+            name = pathlib.Path(str(choice.get("png") or "")).name
+            text = row.get("label") or row["fetch"]
+            if row.get("in_count") and row["in_count"] < len(self._targets):
+                text += "   (on %d of %d submeshes)" % (row["in_count"],
+                                                        len(self._targets))
+            if name and choice.get("action") == REPLACE:
+                text += "   →  " + name
+            self.table.item(i, 1).setText(text)
+            self._tint(i, row)
+        changed = len(plan["targets"])
+        maps = sum(len(e.get("replace") or {}) for e in plan["targets"].values())
+        blanked = sum(len(e.get("neutralise") or {}) for e in plan["targets"].values())
+        misses = [l for l in lines if " — kept" in l]
+        extra = ("\n" + "\n".join(misses[:3])) if misses else ""
+        self.summary.setText(
+            "%d of %d submesh(es) change: %d map(s), %d layer slot(s) blanked%s"
+            % (changed, len(self._targets), maps, blanked, extra))
+
+    def _tint(self, index, row):
+        action = self._action_for(row)
+        if not row.get("editable_count"):
+            colour, text = QColor("#2a2d31"), QColor("#8a919b")
+        elif action == REPLACE:
+            colour, text = QColor("#1f3a2b"), QColor("#cfe8d8")
+        elif action == BLANK:
+            colour, text = QColor("#3a2222"), QColor("#f0c9c9")
+        else:
+            return
+        for column in (0, 1, 2):
+            item = self.table.item(index, column)
+            if item is not None:
+                item.setBackground(colour)
+                item.setForeground(text)
+
+    # ------------------------------------------------------------------ plan
+    def plan_and_lines(self):
+        return plan_multi_targets(self._targets, self._materials,
+                                  self._choices, self._per_target)
 
     def plan(self):
-        return self._plan
+        return self.plan_and_lines()[0]
 
     def plan_lines(self):
-        return self._lines
+        return self.plan_and_lines()[1]
 
-
-class _TargetMapsDialog(QDialog):
-    """Own maps for one submesh — the rare case, kept out of the main form.
-
-    Covers every unpredictable target: a submesh with its own colour, one that
-    keeps the game's textures ("do not apply here"), one whose layer maps must
-    stay untouched (blank off). "same as all targets" is the default for each
-    role, so opening and accepting this dialog changes nothing.
-    """
-
-    SAME = "same as all targets"
-    NONE = "(do not apply here)"
-    BROWSE = "Choose a file…"
-
-    def __init__(self, parent, key, role_pngs, current, default_blank):
-        super().__init__(parent)
-        pak, _sep, sub = str(key).partition("|")
-        self.setWindowTitle("Own maps for %s · sub %s"
-                            % (pathlib.Path(pak).name, sub))
-        self._default_pngs = dict(role_pngs)
-        self._default_blank = bool(default_blank)
-        own = current or {}
-        roles = own.get("roles") or {}
-        self.resize(560, 300)
-
-        root = QVBoxLayout(self)
-        head = QLabel("Only this submesh uses the choices below.")
-        head.setWordWrap(True)
-        head.setObjectName("hint")
-        root.addWidget(head)
-
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(8)
-        grid.setVerticalSpacing(6)
-        self._combos = {}
-        for row, role in enumerate(sorted(role_pngs)):
-            grid.addWidget(QLabel(role), row, 0)
-            combo = QComboBox()
-            combo.addItem(self.SAME, userData=None)
-            combo.addItem(self.NONE, userData="")
-            for png in {str(v) for v in role_pngs.values() if v}:
-                combo.addItem(pathlib.Path(png).name, userData=png)
-                combo.setItemData(combo.count() - 1, png, Qt.ToolTipRole)
-            combo.addItem(self.BROWSE, userData=self.BROWSE)
-            combo.currentIndexChanged.connect(
-                lambda _i, r=role, c=combo: self._on_combo(r, c))
-            if role in roles:
-                value = roles[role]
-                if value == "":
-                    combo.setCurrentIndex(combo.findData(""))
-                else:
-                    idx = combo.findData(value)
-                    if idx < 0:
-                        combo.addItem(pathlib.Path(value).name, userData=value)
-                        combo.setItemData(combo.count() - 1, value, Qt.ToolTipRole)
-                        idx = combo.count() - 1
-                    combo.setCurrentIndex(idx)
-            self._combos[role] = combo
-            grid.addWidget(combo, row, 1)
-        grid.setColumnStretch(1, 1)
-        root.addLayout(grid)
-
-        self.chk_blank = QCheckBox("Blank this submesh's layer maps")
-        self.chk_blank.setChecked(bool(own.get("blank", self._default_blank)))
-        self.chk_blank.setToolTip(
-            "Layer slots (mud, dust, blood, stitching, fabric blend) are drawn "
-            "in the ORIGINAL mesh's UV space. Off means this submesh keeps "
-            "them, which is right when your mesh still occupies the same area.")
-        root.addWidget(self.chk_blank)
-        root.addStretch(1)
-
-        buttons = QHBoxLayout()
-        self.btn_reset = QPushButton("Same as all targets")
-        self.btn_reset.setToolTip("Drop the own maps of this submesh")
-        self.btn_reset.clicked.connect(self._reset)
-        buttons.addWidget(self.btn_reset)
-        buttons.addStretch(1)
-        cancel = QPushButton("Cancel")
-        cancel.clicked.connect(self.reject)
-        buttons.addWidget(cancel)
-        ok = QPushButton("Use these maps")
-        ok.setObjectName("primaryAction")
-        ok.clicked.connect(self.accept)
-        buttons.addWidget(ok)
-        root.addLayout(buttons)
-
-    def _on_combo(self, role, combo):
-        if combo.currentData() != self.BROWSE:
+    def _accept(self):
+        if not self.plan()["targets"]:
+            QMessageBox.information(
+                self, "Materials",
+                "Nothing would change: every slot is set to Keep.")
             return
-        start = str(self._default_pngs.get(role) or "")
-        path, _ = QFileDialog.getOpenFileName(self, "Map for %s" % role, start,
-                                              "Images (*.png *.tga *.jpg *.jpeg *.bmp)")
-        if not path:
-            combo.setCurrentIndex(0)
-            return
-        combo.blockSignals(True)
-        combo.addItem(pathlib.Path(path).name, userData=path)
-        combo.setItemData(combo.count() - 1, path, Qt.ToolTipRole)
-        combo.setCurrentIndex(combo.count() - 1)
-        combo.blockSignals(False)
-
-    def _reset(self):
-        for role, combo in self._combos.items():
-            combo.setCurrentIndex(combo.findData(None))
-        self.chk_blank.setChecked(self._default_blank)
-
-    def result_override(self):
-        """None when nothing differs from the common set."""
-        roles = {}
-        for role, combo in self._combos.items():
-            value = combo.currentData()
-            if value == self.BROWSE or value is None:
-                continue
-            roles[str(role)] = str(value)
-        blank = bool(self.chk_blank.isChecked())
-        if not roles and blank == self._default_blank:
-            return None
-        return {"roles": roles, "blank": blank}
+        self.accept()
 
 
 class ModBuildView(QWidget):
@@ -1367,21 +1336,70 @@ class ModBuildView(QWidget):
         self.status.setText("%d map(s) written to %s" % (len(written), target))
         self.refresh_all()
 
+    # glTF map labels -> the role names the material plan speaks.
+    _ROLE_OF_GLTF = {"Base colour": "color", "Normal": "normal",
+                     "Occlusion": "ao"}
+
     def _suggestions_for(self, glb_path):
         """({role: png}, material count) for the Materials dialog."""
+        roles, _by_target, count = self._suggestions_detail(glb_path)
+        return roles, count
+
+    def _suggestions_detail(self, glb_path):
+        """(common roles, {target key: {role: png}}, material count).
+
+        The common set is what a one-material export needs. A hair export often
+        has three materials with three different base colours, so the per-target
+        map matters: it is read from each node's own mesh -> material, not
+        guessed from the first material in the file (2026-11-06).
+        """
         target = self._textures_dir()
         try:
             written = self._export_maps(glb_path, target)
         except Exception as ex:
-            self.main.log_msg("WARNING", "Extract maps: %s: %s" % (type(ex).__name__, ex))
-            return {}, 0
-        materials = {item["material"] for item in written}
-        roles = {}
+            self.main.log_msg("WARNING", "Extract maps: %s: %s"
+                              % (type(ex).__name__, ex))
+            return {}, {}, 0
+        by_material = {}
         for item in written:
-            role = {"Base colour": "color", "Normal": "normal"}.get(item["role"])
-            if role and role not in roles:
-                roles[role] = str(item["path"])
-        return roles, len(materials)
+            role = self._ROLE_OF_GLTF.get(item["role"])
+            if role:
+                by_material.setdefault(item["material"], {}).setdefault(
+                    role, str(item["path"]))
+        roles = {}
+        for maps in by_material.values():
+            for role, path in maps.items():
+                roles.setdefault(role, path)
+        by_target = {}
+        try:
+            doc, _blob = _read_glb(glb_path)
+        except Exception:
+            doc = {}
+        names = [(mat or {}).get("name") or "material_%d" % i
+                 for i, mat in enumerate(doc.get("materials") or [])]
+        mesh_material = []
+        for mesh in doc.get("meshes") or []:
+            index = None
+            for prim in mesh.get("primitives") or []:
+                if prim.get("material") is not None:
+                    index = int(prim["material"])
+                    break
+            mesh_material.append(index)
+        for node in doc.get("nodes") or []:
+            extras = node.get("extras") or {}
+            pak, submesh = extras.get("source_pak"), extras.get("source_submesh")
+            mesh = node.get("mesh")
+            if pak is None or submesh is None or mesh is None:
+                continue
+            if not (0 <= int(mesh) < len(mesh_material)):
+                continue
+            index = mesh_material[int(mesh)]
+            if index is None or not (0 <= index < len(names)):
+                continue
+            maps = by_material.get(names[index]) or {}
+            if maps:
+                by_target["%s|%s" % (str(pak).casefold(), int(submesh))] = dict(maps)
+        return roles, by_target, len({item["material"] for item in written})
 
     def _fill_import_materials(self, item):
         """Materials of a Bridge export, read from the GLB itself.
@@ -2232,10 +2250,15 @@ class ModBuildView(QWidget):
         data = item.data(0, Qt.UserRole) or {}
         kind = data.get("kind")
         menu = QMenu(self)
+        # 2026-11-06 (stage 2 of the Mod Build review): every entry said
+        # "Open folder" while opening four different folders. The label now
+        # names the folder, so nothing has to be guessed from context.
         if kind == "project":
             folder = pathlib.Path(data["path"])
-            menu.addAction("Open folder").triggered.connect(
+            menu.addAction("Open project folder").triggered.connect(
                 lambda: self._open_folder(folder))
+            menu.addAction("Open textures folder").triggered.connect(
+                lambda: self._open_folder(folder / "textures"))
             menu.addAction("Open build folder").triggered.connect(
                 lambda: self._open_folder(folder / "build"))
             menu.addAction("Open blender folder").triggered.connect(
@@ -2245,7 +2268,7 @@ class ModBuildView(QWidget):
             path = pathlib.Path(data["path"])
             menu.addAction("Use for build").triggered.connect(
                 lambda: self.source_edit.setText(str(path)))
-            menu.addAction("Open folder").triggered.connect(
+            menu.addAction("Show in folder").triggered.connect(
                 lambda: self._open_folder(path.parent))
         elif kind == "mod" and data.get("toggle"):
             path = pathlib.Path(data["path"])
@@ -2255,10 +2278,10 @@ class ModBuildView(QWidget):
             else:
                 menu.addAction("Disable mod").triggered.connect(
                     lambda: self._toggle_mod(path))
-            menu.addAction("Open folder").triggered.connect(
+            menu.addAction("Open mods folder").triggered.connect(
                 lambda: self._open_folder(path.parent))
         elif kind == "mod":
-            menu.addAction("Open folder").triggered.connect(
+            menu.addAction("Open mods folder").triggered.connect(
                 lambda: self._open_folder(pathlib.Path(data["path"]).parent))
         if menu.actions():
             menu.exec(self.tree.viewport().mapToGlobal(pos))
@@ -2568,7 +2591,9 @@ class ModBuildView(QWidget):
             QMessageBox.warning(self, "Materials",
                                 "The export carries no base colour or normal map.")
             return
-        dlg = MultiTargetsDialog(self.main, src, targets, materials, roles)
+        _roles, by_target, _count = self._suggestions_detail(src)
+        dlg = MultiTargetsDialog(self.main, src, targets, materials, roles,
+                                 target_suggestions=by_target)
         if dlg.exec() != QDialog.Accepted:
             return
         for line in dlg.plan_lines():
