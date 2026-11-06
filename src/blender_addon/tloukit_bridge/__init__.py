@@ -580,19 +580,35 @@ class TLOUKIT_OT_limit_influences(Operator):
             except Exception:
                 pass
         try:
+            done = 0
             for ob in objs:
+                # Both operators below poll on "object has vertex groups"; on an
+                # unbound mesh Blender used to raise a traceback into the
+                # console (Blender 5.2 headless check, 2026-11-06).
+                if not ob.vertex_groups:
+                    continue
                 context.view_layer.objects.active = ob
                 for v in ob.data.vertices:
                     v.select = True
                 bpy.ops.object.vertex_group_limit_total(limit=self.limit)
                 bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+                done += 1
         finally:
             if start_mode != "OBJECT":
                 try:
                     bpy.ops.object.mode_set(mode=start_mode)
                 except Exception:
                     pass
-        self.report({"INFO"}, "limited to %d influences on %d mesh(es)" % (self.limit, len(objs)))
+        if not done:
+            self.report({"WARNING"},
+                        "no weights to limit on the selected mesh(es) — bind or "
+                        "transfer weights first")
+            return {"CANCELLED"}
+        if done < len(objs):
+            self.report({"WARNING"}, "%d of %d mesh(es) have no weights yet" %
+                        (len(objs) - done, len(objs)))
+        self.report({"INFO"}, "limited to %d influences on %d mesh(es)" %
+                    (self.limit, done))
         return {"FINISHED"}
 
 

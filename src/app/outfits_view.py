@@ -18,8 +18,8 @@ import time
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
-from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QSplitter, QTreeWidget,
+from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QLabel,
+                               QLineEdit, QPushButton, QSplitter, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 
@@ -191,8 +191,11 @@ class OutfitsView(QWidget):
         self.maps.setColumnWidth(2, 70)
         self.maps.itemClicked.connect(self._pick_map)
         rv.addWidget(self.maps)
-        row = QHBoxLayout()
+        row = QGridLayout()
+        row.setHorizontalSpacing(6)
+        row.setVerticalSpacing(6)
         self.btn_extract = QPushButton("Extract PNG…")
+        self.btn_extract.setToolTip("Save this map to a PNG you can edit")
         self.btn_extract.clicked.connect(self._extract)
         self.btn_extract.setEnabled(False)
         self.btn_replace = QPushButton("Replace PNG…")
@@ -201,17 +204,21 @@ class OutfitsView(QWidget):
         self.btn_replace.clicked.connect(self._replace)
         self.btn_replace.setEnabled(False)
         self.btn_folder = QPushButton("Open folder")
+        self.btn_folder.setToolTip("Open the folder that holds this map")
         self.btn_folder.clicked.connect(self._open_folder)
         self.btn_folder.setEnabled(False)
-        row.addWidget(self.btn_extract)
-        row.addWidget(self.btn_replace)
-        row.addWidget(self.btn_folder)
+        # 2026-11-05 (review): three buttons in one row were painted with an
+        # ellipsis (170 px needed, 130 px given) in the 340-560 px right pane.
+        row.addWidget(self.btn_extract, 0, 0)
+        row.addWidget(self.btn_replace, 0, 1)
+        row.addWidget(self.btn_folder, 1, 0, 1, 2)
+        row.setColumnStretch(1, 1)
         rv.addLayout(row)
         self.note = QLabel("")
         self.note.setObjectName("hint")
         self.note.setWordWrap(True)
         rv.addWidget(self.note)
-        right.setMinimumWidth(340)
+        right.setMinimumWidth(360)
         right.setMaximumWidth(560)
         split.addWidget(right)
         split.setSizes([340, 420, 400])

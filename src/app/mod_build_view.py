@@ -20,8 +20,8 @@ import time
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGroupBox,
-    QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
+    QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
     QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
     QWidget)
@@ -47,16 +47,23 @@ def _safe_name(text, fallback="texture"):
 
 
 def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
-                   textures=None, neutralise=False, hide_others=False,
+                   textures=None, neutralise=False,
                    progress=None, cancel=None, log=None):
-    """Job worker: no Qt widgets or mutable UI state are touched here."""
+    """Job worker: no Qt widgets or mutable UI state are touched here.
+
+    2026-11-06 (owner report: "Hide the pak's other submeshes breaks mods"):
+    the blanket hide switch is gone. It zeroed EVERY submesh the export did not
+    cover, which is right for a hair-only replacement and silently wrong for
+    everything else, so the mod appeared empty in game. Hiding stays possible
+    as a deliberate, per-submesh choice in the Materials dialog.
+    """
     import game_locator as GL
     from game_mod import build_mod
     root, _detail = GL.detect_root("")
     return build_mod(
         glb, out, root,
         log=(lambda message: log("INFO", message)) if log else (lambda _message: None),
-        slot_plan=slot_plan, lods=lods, hide_unreplaced=hide_others,
+        slot_plan=slot_plan, lods=lods, hide_unreplaced=False,
         vertex_colour="white" if white else "nearest",
         textures=textures, neutralise=neutralise,
         progress=progress, cancel=cancel)
@@ -161,14 +168,19 @@ def time_now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def plan_multi_targets(targets, materials, role_pngs):
+def plan_multi_targets(targets, materials, role_pngs, blank_layers=True):
     """Fan one role->PNG set out over every target; honest per-target misses.
 
     `targets`: [(pak_name, submesh)]; `materials`: {plan key: {"material": name,
     "rows": pak_texture report rows}}; `role_pngs`: {role: png or None}.
+    `blank_layers`: also blank the editable layer slots (mud, dust, stitching,
+    panels). Without it the new geometry keeps the OLD part's details painted
+    on it — the single-target dialog did this and the multi-target one did not
+    (2026-11-06 owner report: materials on 17 submeshes still looked original).
 
     Returns (keyed_plan, lines):
-      keyed_plan = {"targets": {"pak|sub": {"replace": {fetch: png}}}} —
+      keyed_plan = {"targets": {"pak|sub": {"replace": {fetch: png},
+                                           "neutralise": [fetch]}}} —
       a role lands on a target only when its material has a matching slot AND
       the slot is not shared with a material outside the target set (writing a
       shared slot repaints that other material too — that is a miss, named).
@@ -207,9 +219,23 @@ def plan_multi_targets(targets, materials, role_pngs):
                              "them too)" % (role, ", ".join(sorted(outside)[:2])))
                 continue
             replace[row["fetch"]] = png
+        blank = []
+        if blank_layers:
+            blank = [r["fetch"] for r in rows
+                     if r.get("editable") and r.get("recommend") == "neutralise"]
+        entry = {}
         if replace:
-            keyed_plan["targets"][key] = {"replace": replace}
-        summary = ("%d map(s)" % len(replace)) if replace else "nothing applied"
+            entry["replace"] = replace
+        if blank:
+            entry["neutralise"] = blank
+        if entry:
+            keyed_plan["targets"][key] = entry
+        parts = []
+        if replace:
+            parts.append("%d map(s)" % len(replace))
+        if blank:
+            parts.append("%d layer(s) blanked" % len(blank))
+        summary = ", ".join(parts) if parts else "nothing applied"
         lines.append("%s -> %s%s" % (
             label, summary, ("; " + "; ".join(notes)) if notes else ""))
     return keyed_plan, lines
@@ -258,6 +284,19 @@ class MultiTargetsDialog(QDialog):
             row.addWidget(browse)
             self._role_combos[role] = combo
             roles_layout.addLayout(row)
+        # 2026-11-06 (owner report: "materials on 17 submeshes still look like the
+        # original"): the single-target dialog blanked the old part's layer maps,
+        # the multi-target one did not. It is one switch, on by default.
+        self._blank_layers = True
+        self.chk_blank = QCheckBox("Blank the old part's layer maps")
+        self.chk_blank.setToolTip(
+            "Layer slots (mud, dust, snow, blood, stitching, fabric blend) are "
+            "drawn in the ORIGINAL mesh's UV space. Left alone they paint the "
+            "old part's details onto the new geometry. Slots shared with a "
+            "material outside this target list are never touched.")
+        self.chk_blank.setChecked(True)
+        self.chk_blank.toggled.connect(self._on_blank_toggled)
+        roles_layout.addWidget(self.chk_blank)
         root.addWidget(roles_box)
 
         root.addWidget(QLabel("Targets:"))
@@ -304,9 +343,14 @@ class MultiTargetsDialog(QDialog):
         return {role: str(combo.currentData() or "")
                 for role, combo in self._role_combos.items()}
 
+    def _on_blank_toggled(self, on):
+        self._blank_layers = bool(on)
+        self._refresh()
+
     def _refresh(self):
         plan, lines = plan_multi_targets(
-            self._targets, self._materials, self._role_pngs_now())
+            self._targets, self._materials, self._role_pngs_now(),
+            blank_layers=self._blank_layers)
         self.tree.clear()
         for pak_name, submesh in self._targets:
             key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
@@ -323,8 +367,11 @@ class MultiTargetsDialog(QDialog):
             self.tree.addTopLevelItem(item)
         misses = [l for l in lines if "no matching slot" in l or "skipped" in l]
         extra = ("\n" + "\n".join(misses[:4])) if misses else ""
-        self.summary.setText("%d target(s) planned; %d with a miss%s" %
-                             (len(plan["targets"]), len(misses), extra))
+        blanked = sum(len((entry.get("neutralise") or []))
+                      for entry in plan["targets"].values())
+        self.summary.setText("%d target(s) planned, %d layer slot(s) blanked; "
+                             "%d with a miss%s" %
+                             (len(plan["targets"]), blanked, len(misses), extra))
         self._plan, self._lines = plan, lines
 
     def plan(self):
@@ -372,6 +419,10 @@ class ModBuildView(QWidget):
         self._refresh_timer.setInterval(600)
         self._refresh_timer.timeout.connect(self._on_watch_refresh)
         self._pending_refresh = False
+        # Expanded branches restored from settings before the tree exists (the
+        # view is built, then _restore_state runs, then the first scan fills the
+        # tree). Kept here so the first fill can apply them; see refresh_all.
+        self._saved_expanded = []
         self._build()
 
     # ================================================================ layout
@@ -393,7 +444,7 @@ class ModBuildView(QWidget):
         self.btn_new_project.clicked.connect(self._new_project)
         head.addWidget(self.btn_new_project)
         self.btn_open_mods = QPushButton("Open folders")
-        self.btn_open_mods.setToolTip("Open the projects root and the game's mods folder")
+        self.btn_open_mods.setToolTip("Open the projects root folder")
         self.btn_open_mods.clicked.connect(self._open_roots)
         head.addWidget(self.btn_open_mods)
         root.addLayout(head)
@@ -407,7 +458,7 @@ class ModBuildView(QWidget):
         split.addWidget(left)
         split.addWidget(self._build_middle_pane())
         right = self._build_inspector_pane()
-        right.setMinimumWidth(370)
+        right.setMinimumWidth(392)
         right.setMaximumWidth(620)
         split.addWidget(right)
         split.setSizes([360, 500, 440])
@@ -516,7 +567,11 @@ class ModBuildView(QWidget):
         row.addWidget(self.btn_export_maps)
         self.btn_imports_folder = QPushButton("Open blender folder")
         self.btn_imports_folder.clicked.connect(lambda: self._open_project_folder("blender"))
-        row.addWidget(self.btn_imports_folder)
+        # 2026-11-05 (review): the three-button row needed ~700 px in a pane
+        # capped at 520, so "Open blender folder" was cut off. The folder is
+        # one right-click away (project node → Open blender folder) and the
+        # header's "Open folders" opens the projects root, so the button is
+        # gone instead of being squeezed to an ellipsis.
         row.addStretch(1)
         iv.addLayout(row)
         self.stack.addWidget(imports)
@@ -577,12 +632,15 @@ class ModBuildView(QWidget):
         self.slot_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         sv.addWidget(self.slot_info)
         row = QHBoxLayout()
-        self.btn_extract = QPushButton("Extract PNG…")
+        # 2026-11-05 (review): "Extract PNG…"/"Replace PNG…" needed 346 px in a
+        # 370 px pane, so both labels were painted with an ellipsis. The group
+        # title already says "Texture slot"; the tooltips keep the file kind.
+        self.btn_extract = QPushButton("Extract…")
         self.btn_extract.setToolTip("Write this slot's texture to a PNG you can edit")
         self.btn_extract.clicked.connect(self._extract_png)
         self.btn_extract.setEnabled(False)
         row.addWidget(self.btn_extract)
-        self.btn_replace = QPushButton("Replace PNG…")
+        self.btn_replace = QPushButton("Replace…")
         self.btn_replace.setObjectName("primaryAction")
         self.btn_replace.setToolTip("Put your PNG into this slot. The pak keeps every "
                                     "other byte; nothing is written until Save mod…")
@@ -590,7 +648,7 @@ class ModBuildView(QWidget):
         self.btn_replace.setEnabled(False)
         row.addWidget(self.btn_replace)
         sv.addLayout(row)
-        self.chk_keep_size = QCheckBox("Keep the original resolution")
+        self.chk_keep_size = QCheckBox("Keep original size")
         self.chk_keep_size.setChecked(True)
         self.chk_keep_size.setToolTip(
             "Resize your PNG to the texture it replaces. The pak keeps its\n"
@@ -606,23 +664,28 @@ class ModBuildView(QWidget):
         self.file_info.setObjectName("hint")
         self.file_info.setWordWrap(True)
         fv.addWidget(self.file_info)
-        row = QHBoxLayout()
+        # 2026-11-05 (review): three buttons in one row needed 546 px in a
+        # 370 px pane (horizontal scrollbar + cut labels). Two rows fit.
+        file_row = QGridLayout()
+        file_row.setHorizontalSpacing(6)
+        file_row.setVerticalSpacing(6)
         self.btn_project = QPushButton("Textures folder")
         self.btn_project.setToolTip("Where the PNGs of this edit are kept")
         self.btn_project.clicked.connect(self._open_textures_folder)
         self.btn_project.setEnabled(False)
-        row.addWidget(self.btn_project)
+        file_row.addWidget(self.btn_project, 0, 0, 1, 2)
         self.btn_save_mod = QPushButton("Save mod…")
         self.btn_save_mod.setToolTip("Write the edited mod. Saving over the open file "
                                      "is atomic: a temp file replaces it in one step")
         self.btn_save_mod.clicked.connect(self._save_mod)
         self.btn_save_mod.setEnabled(False)
-        row.addWidget(self.btn_save_mod)
+        file_row.addWidget(self.btn_save_mod, 1, 0)
         self.btn_revert_all = QPushButton("Revert changes")
         self.btn_revert_all.clicked.connect(self._revert_all)
         self.btn_revert_all.setEnabled(False)
-        row.addWidget(self.btn_revert_all)
-        fv.addLayout(row)
+        file_row.addWidget(self.btn_revert_all, 1, 1)
+        file_row.setColumnStretch(1, 1)
+        fv.addLayout(file_row)
         v.addWidget(file_box)
 
         v.addWidget(self._build_build_box())
@@ -668,14 +731,15 @@ class ModBuildView(QWidget):
         self.targets_label.setObjectName("hint")
         self.targets_label.setWordWrap(True)
         v.addWidget(self.targets_label)
-        opts = QHBoxLayout()
+        opts = QGridLayout()
+        opts.setHorizontalSpacing(12)
+        opts.setVerticalSpacing(4)
         self.chk_lods = QCheckBox("LODs")
         self.chk_lods.setToolTip(
             "Also replace LOD1-3 with meshes generated from yours.\n"
             "Without it the original part reappears as soon as the camera\n"
             "pulls back.")
         self.chk_lods.setChecked(bool(self.main.cfg.get("build_lods", True)))
-        opts.addWidget(self.chk_lods)
         self.chk_white = QCheckBox("White vertex colour")
         self.chk_white.setToolTip(
             "Write neutral white into the vertex-colour stream instead of\n"
@@ -683,26 +747,21 @@ class ModBuildView(QWidget):
             "the copied values draw a ghost of the old detail (shoe laces,\n"
             "stitching) — white removes it.")
         self.chk_white.setChecked(bool(self.main.cfg.get("build_white", True)))
-        opts.addWidget(self.chk_white)
-        # 2026-11-05 (owner brief: universal scenarios): one replacement mesh
-        # covering a whole region — the pak's other submeshes must go silent
-        self.chk_hide_others = QCheckBox("Hide the pak's other submeshes")
-        self.chk_hide_others.setToolTip(
-            "Zero out every submesh of the target pak that this export does "
-            "not replace (their LODs included). Use when one mesh replaces a "
-            "whole region - hair, a garment layer - and the original parts "
-            "would clip through it. Scoped to the target pak only.")
-        self.chk_hide_others.setChecked(bool(self.main.cfg.get("build_hide_others", False)))
-        opts.addWidget(self.chk_hide_others)
-        opts.addStretch(1)
-        v.addLayout(opts)
-        self.chk_textures = QCheckBox("Bring the export's textures")
+        self.chk_textures = QCheckBox("Use export textures")
         self.chk_textures.setToolTip(
             "Colour and normal from the export go into the replaced material's "
             "slots; the layer maps that would draw the old part's details are "
             "blanked. Works when the export has ONE material and ONE target — "
             "otherwise use Materials… and pick the maps yourself.")
-        v.addWidget(self.chk_textures)
+        self.chk_textures.setChecked(False)   # per-build choice, not persisted
+        # Two columns: the three-in-a-row version demanded 726 px in a pane
+        # capped at 620, which gave the whole inspector a permanent horizontal
+        # scrollbar (measured 2026-11-05 at 1440x880).
+        opts.addWidget(self.chk_lods, 0, 0)
+        opts.addWidget(self.chk_white, 0, 1)
+        opts.addWidget(self.chk_textures, 1, 0, 1, 2)
+        opts.setColumnStretch(1, 1)
+        v.addLayout(opts)
         row = QHBoxLayout()
         self.btn_build = QPushButton("Build mod…")
         self.btn_build.setObjectName("primaryAction")
@@ -727,6 +786,12 @@ class ModBuildView(QWidget):
         # the expansion keys, rebuild, put them back.
         current = self._current_path()
         expanded = self._expanded_keys()
+        if not expanded and self._saved_expanded:
+            # 2026-11-06 (owner report: the tree forgets what was open after a
+            # restart): settings are applied to an empty tree 100 ms before the
+            # first scan fills it, so the restored keys must be carried over.
+            expanded = list(self._saved_expanded)
+            self._saved_expanded = []
         self.tree.clear()
         projects = self._fill_projects()
         mods = self._fill_mods()
@@ -2259,9 +2324,6 @@ class ModBuildView(QWidget):
         self.main.cfg["build_lods"] = lods
         white = bool(self.chk_white.isChecked())  # snapshot on the UI thread
         self.main.cfg["build_white"] = white
-        # snapshot on the UI thread: the worker must not touch widgets
-        hide_others = bool(self.chk_hide_others.isChecked())
-        self.main.cfg["build_hide_others"] = hide_others
         try:
             self.main._save_timer.start()
         except Exception:
@@ -2270,7 +2332,7 @@ class ModBuildView(QWidget):
         self._active_build_glb = str(glb)
         self._active_build_plan = bool(slot_plan or textures)
         job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods, white,
-                  textures, bool(textures), hide_others, label='mod build')
+                  textures, bool(textures), label='mod build')
         self._build_job = job
         self.main.job = job
         self.main._register_job(job, "build_mod", "")
@@ -2297,8 +2359,7 @@ class ModBuildView(QWidget):
         self._build_busy = bool(busy)
         for widget in (self.btn_build, self.btn_materials,
                        self.btn_new_project, self.chk_lods, self.chk_white,
-                       self.chk_textures, self.chk_hide_others,
-                       self.btn_build_import):
+                       self.chk_textures, self.btn_build_import):
             widget.setEnabled(not self._build_busy)
         self.btn_cancel_build.setEnabled(self._build_busy)
 
@@ -2361,6 +2422,11 @@ class ModBuildView(QWidget):
     def _item_key(item):
         data = item.data(0, Qt.UserRole) or {}
         kind = data.get("kind")
+        if kind == "group":
+            # 2026-11-06 (owner report): "Game mods" and "TLOUKIT source"
+            # forgot whether they were open, because group nodes had no key and
+            # _fill_mods re-expanded them on every start.
+            return "group|%s" % (data.get("path") or item.text(0))
         if kind in ("project", "folder", "mod", "import"):
             return "%s|%s" % (kind, data.get("path") or data.get("target") or "")
         if kind == "pak":
@@ -2389,11 +2455,16 @@ class ModBuildView(QWidget):
 
     def _restore_expanded(self, keys):
         wanted = set(keys or [])
+        # Only collapse groups when the saved state actually knows about groups;
+        # otherwise a first start would close every group the user expects open.
+        two_way = any(str(key).startswith("group|") for key in wanted)
 
         def walk(item):
             key = self._item_key(item)
             if key and key in wanted:
                 item.setExpanded(True)
+            elif two_way and str(key).startswith("group|"):
+                item.setExpanded(False)
             for i in range(item.childCount()):
                 walk(item.child(i))
 
@@ -2410,6 +2481,7 @@ class ModBuildView(QWidget):
 
     def apply_state(self, data):
         data = data or {}
+        self._saved_expanded = [str(key) for key in (data.get("expanded") or [])]
         src = data.get("source")
         if src:
             self.source_edit.setText(str(src))
@@ -2424,7 +2496,7 @@ class ModBuildView(QWidget):
                     target.setColumnWidth(i, max(28, int(width)))
                 except (TypeError, ValueError):
                     pass
-        self._restore_expanded(data.get("expanded"))
+        self._restore_expanded(self._saved_expanded or [])
         sizes = data.get("split")
         if sizes and len(sizes) == 3:
             try:

@@ -97,14 +97,14 @@ file under the project — no hunting for the right folder.
   in the right slots (green rows), marks the layer slots it can blank (red),
   and locks the shared ones (grey).
 - **In a built mod** — Mod Build → expand the mod → its pak → its material →
-  a slot → **Replace PNG…** → **Save mod…**. The geometry is not touched: the
+  a slot → **Replace…** → **Save mod…**. The geometry is not touched: the
   pak keeps every byte except the texture payload and its 8-byte key. Nothing
   is written until Save; `Revert changes` throws the edits away.
-  The preview and `Extract PNG…` use the **streamed master** from the game's
+  The preview and `Extract…` use the **streamed master** from the game's
   texture dictionary (the same 64-bit key, the largest copy); a `*` in the size
   column means the pak itself holds a 64×64 stub. If a texture has no master
   (a mod's own key), the copy inside the pak is used.
-- **Keep the original resolution** (on by default) resamples your PNG to the
+- **Keep original size** (on by default) resamples your PNG to the
   slot's size, so the pak keeps its length and the mip chain stays consistent.
 - Saving leaves the PNGs and a manifest in the project's `textures/` folder —
   the next edit starts from real files, not from memory.
@@ -235,14 +235,14 @@ JSON-манифест.
   нужные слоты (зелёные строки), красным помечает слои, которые можно погасить,
   серым — общие, заблокированные.
 - **В собранном моде** — Mod Build → раскрыть мод → его pak → материал →
-  слот → **Replace PNG…** → **Save mod…**. Геометрия не трогается: в pak'е
+  слот → **Replace…** → **Save mod…**. Геометрия не трогается: в pak'е
   меняются только payload текстуры и её 8-байтный ключ. До сохранения ничего
   не пишется; `Revert changes` откатывает правки.
-  Превью и `Extract PNG…` берут **мастер** из словаря текстур игры (тот же
+  Превью и `Extract…` берут **мастер** из словаря текстур игры (тот же
   64-битный ключ, самая крупная копия); `*` в колонке Size значит, что в pak'е
   лежит заглушка 64×64. Если мастера нет (свой ключ мода) — берётся копия из
   pak'а.
-- **Keep the original resolution** (включено) пересэмплирует ваш PNG в размер
+- **Keep original size** (включено) пересэмплирует ваш PNG в размер
   слота — pak сохраняет длину и mip-цепочку.
 - Сохранение оставляет PNG и манифест в `textures/` проекта — следующая правка
   начинается с реальных файлов, а не с памяти.

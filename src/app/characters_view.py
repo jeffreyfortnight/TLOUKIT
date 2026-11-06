@@ -97,7 +97,13 @@ class CharactersView(QWidget):
         # itemClicked duplicated every click into two full rebuilds
         self.tree.currentItemChanged.connect(lambda cur, prev: self._on_item(cur))
         lv.addWidget(self.tree, 1)
+        # 2026-11-05 (review): the splitter had no sizes and the left pane had
+        # no minimum, so the character/outfit tree was laid out 72 px wide (a
+        # sliver next to the preview) at every window size. The tree is the
+        # workspace's navigation; it gets a real column.
+        left.setMinimumWidth(300)
         split.addWidget(left)
+        split.setStretchFactor(1, 1)
 
         # ---- center: title, preview, chips
         center = QWidget()
@@ -131,7 +137,7 @@ class CharactersView(QWidget):
         self.btn_reset_view.setToolTip("Put the camera back (double-click in the view does the same)")
         self.btn_reset_view.clicked.connect(self._reset_view)
         controls.addWidget(self.btn_reset_view)
-        self.btn_show_all = QPushButton("Show all parts")
+        self.btn_show_all = QPushButton("All parts")
         self.btn_show_all.setToolTip("Clear the part filter and show the whole outfit")
         self.btn_show_all.clicked.connect(self._show_all_parts)
         controls.addWidget(self.btn_show_all)
@@ -225,8 +231,13 @@ class CharactersView(QWidget):
         bar.setHorizontalSpacing(8)
         bar.setVerticalSpacing(6)
         self.recipe = QComboBox()
+        # 2026-11-05 (review): "Name — long note" items demanded 994 px in a
+        # 264 px pane, so the combo always painted an ellipsis. The name is the
+        # choice; the note is the tooltip.
         for name, _scene, _mats, _lod, note in RECIPES:
-            self.recipe.addItem(f"{name} — {note}")
+            self.recipe.addItem(name)
+            self.recipe.setItemData(self.recipe.count() - 1, note, Qt.ToolTipRole)
+        self.recipe.currentIndexChanged.connect(self._on_recipe_changed)
         # Standard scene is the everyday recipe (owner, 04.11); the last choice
         # is remembered, so a deliberate switch is not undone on every start.
         try:
@@ -797,6 +808,11 @@ class CharactersView(QWidget):
             self._viewer.load_glb(str(glb))
 
     # ---------------------------------------------------------------- export
+    def _on_recipe_changed(self, *_args):
+        """The combo shows the recipe name; its tooltip explains the output."""
+        recipe = self._recipe()
+        self.recipe.setToolTip(recipe[4] if len(recipe) > 4 else "")
+
     def _recipe(self):
         idx = max(0, self.recipe.currentIndex())
         return RECIPES[idx] if idx < len(RECIPES) else RECIPES[0]

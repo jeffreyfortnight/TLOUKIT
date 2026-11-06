@@ -75,7 +75,8 @@ QTabBar::tab:selected { color: #f2f5f8; border-bottom: 2px solid #6f8fb2; }
 
 /* ---- text ---- */
 QLabel { color: #c9cfd7; background: transparent; }
-QLabel#title { color: #f2f4f7; font-size: 16px; font-weight: 650; padding: 0 7px 0 2px; }
+/* 2026-11-05 (review): QLabel#title was removed — no widget ever set that
+   objectName, so the rule was dead CSS. panelTitle is the one title style. */
 QLabel#panelTitle { color: #eef0f3; font-size: 13px; font-weight: 600; padding: 3px 1px; }
 QLabel#hint { color: #8a919b; font-size: 11px; }
 
@@ -342,10 +343,10 @@ class Main(QMainWindow):
             "Re-read the archives, keeping cached indexes (fast)")
         self.btn_rescan.setToolTip(
             "Full re-index from scratch (slow; use when the cache looks wrong)")
-        self.btn_build_index = QPushButton()
-        self.btn_build_index.clicked.connect(self.build_index)
-        self.btn_build_index.setVisible(False)
-        tb.addWidget(self.btn_build_index)
+        # 2026-11-05 (review): the "Build index" button is gone. Indexing is
+        # automatic (maybe_auto_index after every scan) and Rescan already
+        # rebuilds it by hand, so the third entry point only offered a way to
+        # start the same job the app would start on its own.
         tb.addSeparator()
 
         self.btn_window = QToolButton()
@@ -379,13 +380,6 @@ class Main(QMainWindow):
         root = QVBoxLayout(central)
         root.setContentsMargins(8, 8, 8, 8)
         root.setSpacing(6)
-        # 2026-11-02 (owner request): the permanent "Geometry repack: NOT
-        # SUPPORTED" note read as a defect notice on every screen. Kept as a
-        # hidden object so existing code that writes into it does not break.
-        self.lbl_risk = QLabel()
-        self.lbl_risk.setObjectName("hint")
-        self.lbl_risk.setWordWrap(True)
-        self.lbl_risk.setVisible(False)
 
         self.split = QSplitter(Qt.Horizontal)
         self.split.setObjectName("mainSplitter")
@@ -432,6 +426,9 @@ class Main(QMainWindow):
         lv.addWidget(gb_src)
 
         gb_f = QGroupBox("Filters")
+        # 2026-11-05 (review): "All statuses" needs 202 px; the pane was given
+        # 194, so the combo elided its own item text.
+        gb_f.setMinimumWidth(206)
         gf = QVBoxLayout(gb_f)
         self.cmb_type = QComboBox()
         self.cmb_type.currentTextChanged.connect(self.on_filter_changed)
@@ -445,10 +442,10 @@ class Main(QMainWindow):
         # character filter sits above it — pick a character and the preset list
         # shows only that character's looks instead of one long dropdown.
         # 2026-11-02: the character/preset pickers moved to the Characters
-        # workspace. The widgets stay as the shared state the Characters view
-        # writes into, but they are not part of this panel any more.
-        self.lbl_char = QLabel("Character")
-        self.lbl_char.setVisible(False)
+        # workspace. The combos stay as the shared state the Characters view
+        # writes into, but they are not part of this panel any more. (The
+        # "Character"/"Preset" captions were removed 2026-11-05: a caption for
+        # a permanently hidden combo is dead UI.)
         self.cmb_character = QComboBox()
         self.cmb_character.setVisible(False)
         self.cmb_character.currentTextChanged.connect(self._on_character_filter_changed)
@@ -510,7 +507,7 @@ class Main(QMainWindow):
         self.details.setPlaceholderText("Select an archive or resource to see details.")
         rv.addWidget(self.details, 1)
         self.split.addWidget(right)
-        self.split.setSizes([230, 940, 350])
+        self.split.setSizes([252, 920, 350])
         self.split.setStretchFactor(1, 1)
 
         self.btn_log_toggle = QToolButton()
@@ -675,7 +672,6 @@ class Main(QMainWindow):
         is_archives = widget is getattr(self, "assets_page", None)
         chrome = not (is_characters or is_outfits or is_mod_build)
         self.bot.setVisible(chrome and self.btn_log_toggle.isChecked())
-        self.lbl_risk.setVisible(False)
         self.btn_window.setVisible(chrome)
         # The log drawer is hidden in Characters, so its toggle must be
         # hidden with it instead of sitting there doing nothing.
@@ -766,11 +762,9 @@ class Main(QMainWindow):
         self.btn_open_out.setText(I.t("open_output", L))
         self.btn_cancel.setText(I.t("cancel", L))
         self.btn_window.setText("\u22ef")
-        self.lbl_risk.setText(I.t("repack_risk", L))
         self.lbl_level.setText("Log level:")
         self.btn_log_toggle.setText("Activity log")
         self.btn_reset_filters.setText("Reset filters")
-        self.btn_build_index.setText("Build index")
         self.tree.setHeaderLabels([COL_H_EN[c] for c in COLS])
         self._sync_window_menu()
         self._fill_filter_combos()
@@ -1388,7 +1382,6 @@ class Main(QMainWindow):
             state = "index stale"
         if state:
             self.status.showMessage(state, 4000)
-        self.btn_build_index.setVisible(bool(self.archives) and not self.index_fresh())
 
     # ================= tree =================
     def _status_of(self, e):
@@ -5568,6 +5561,16 @@ class Main(QMainWindow):
         if getattr(self, "_scan_job", None):
             self._scan_job.cancel()
         self.cancel_job()
+        # The 3D preview parses a GLB in its own Job, which is not registered in
+        # _pending (it belongs to the viewer, not to an export). Without this the
+        # reader thread outlived the window and its queued result was delivered
+        # to a half-destroyed widget.
+        try:
+            viewer = getattr(getattr(self, "characters_view", None), "_viewer", None)
+            if viewer is not None:
+                viewer.shutdown()
+        except Exception:
+            pass
         if getattr(self, "_close_deadline", None) is None:
             self._close_deadline = _time.monotonic() + 10.0
         pending = list((self._pending or {}).values())
