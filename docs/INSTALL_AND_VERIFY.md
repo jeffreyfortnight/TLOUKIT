@@ -48,9 +48,9 @@ cd src
 Собирать в **новую** папку (иначе защита от удаления валит сборку), затем
 скопировать `TLOUKIT.exe` и `_internal` в корень. Перед заменой — копия в
 `backups\`. Тесты: `cd src && .venv\Scripts\python.exe -m pytest tests\ -q`
-(30.10: **243 passed, 1 skipped** — опциональный live-тест материалов лица,
-запускается с `TLOUKIT_LIVE_MATERIALS=1`). Тяжёлые/игровые тесты честно
-пропускаются без данных; маркеры — `src\pytest.ini`.
+Актуальный baseline — в `TLOUKIT_SESSION_CONTEXT.md`. Опциональный live-тест
+материалов лица запускается с `TLOUKIT_LIVE_MATERIALS=1`. Тяжёлые/игровые тесты
+честно пропускаются без данных; маркеры — `src\pytest.ini`.
 
 ## Откат
 

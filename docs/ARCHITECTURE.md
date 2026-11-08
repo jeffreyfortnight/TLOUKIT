@@ -13,7 +13,7 @@
 | Запуск / диагностика | main.py, diagnostics.py | Обычный запуск и отдельные проверки source/frozen (`--verify-core`, `--verify-ui`, `--preset-list`, `--scene-smoke`, `--export-smoke`, `--build-mod`, `--swap-texture`) |
 | Основное окно | ui_main.py, ui_theme.py, tree_paths.py, selection_index.py, export_dialog.py, i18n.py (только EN) | `QTabWidget` из четырёх рабочих пространств; дерево архивов, поиск, диспетчер экспорта. Контролы Game/Mods и обслуживание источников находятся только в Archives. **Известный долг:** около 5.5k строк, экспортный пайплайн живёт методами окна; кандидат на выделение — ExportService. `ui_theme.py` — единый источник цветов и QSS |
 | Characters | characters_view.py | Образ → превью (Qt OpenGL) → состав (части, материалы, проблемы) → экспорт. Game-only |
-| Outfits | outfits_view.py | Уже экспортированные образы: часть → меш → материал → карта; `Extract/Replace PNG`; `Materials…` (слоты шейдера); `Build mod…` через общий `jobs.Job` |
+| Library (бывш. Outfits) | outfits_view.py | Уже экспортированные образы: часть → меш → материал → карта; `Extract/Replace PNG`; `Materials…` (слоты шейдера); `Build mod…` через общий `jobs.Job` |
 | Архивы | ui_main.py (assets_page) | Сырые PSARC/PAK: дерево, извлечение, экспорт выбранных PAK (в Mods — единственный путь экспорта) |
 | Пресеты | character_variants.py, look_database.py | Каталог 1204 пресета из таблицы образов игры (`bin.psarc :: dc1/look2/characters.bin`) + alias-скины с материалами; встроенный hand-written список как fallback |
 | Скелеты | skeleton_candidates.py, pak_caps.py | Правила имён (семейство, цифры авторов модов), проверка числа костей, амбигуитет не «разрешается», а репортится |

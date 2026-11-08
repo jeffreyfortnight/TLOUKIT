@@ -1,8 +1,8 @@
 # TLOUKIT — портативное приложение для TLOU Part II Remastered (PC)
 
 Чтение PAK/PSARC, извлечение ресурсов, экспорт геометрии в GLB для Blender,
-Texture Browser, материалы нодами в `.blend`. Оригинальные файлы игры и эталон
-ASTRA не изменяются.
+Texture Browser, материалы нодами в `.blend`, сборка и правка модов.
+Оригинальные файлы игры и эталон ASTRA не изменяются.
 
 ## Структура проекта
 
@@ -10,19 +10,39 @@ ASTRA не изменяются.
 |---|---|
 | `TLOUKIT.exe` + `_internal\` | Рабочая portable-сборка (запуск отсюда) |
 | `RUN_TLOUKIT.bat` | Запуск приложения |
-| `TLOUKIT_Data\` | Данные: Settings, State (`textures.sqlite`), Cache, Temp, Logs, Output, Mods |
-| `src\` | Исходный код: `app\`, `tests\`, `tools\`, `TLOUKIT.spec`, сборочный `.venv\` |
-| `data\` | **Фикстуры тестов** (не удалять!): `vanilla_stage\` — настоящие PAK игры, `mod\` — модовый PSARC и распакованная из него куртка. Без них 10 тестов уходят в skip |
+| `AGENTS.md` | Правила работы агента: язык, ограничения, команды |
+| `TLOUKIT_SESSION_CONTEXT.md` | Текущее состояние и передача в новую сессию |
+| `CHANGELOG.md` | История изменений и решений (свежее сверху) |
+| `TLOUKIT_Data\` | Данные: Settings, State (`textures.sqlite`), Cache, Temp, Logs, Output, Mods, Projects |
+| `src\` | Исходный код: `app\`, `tests\`, `tools\`, `blender_addon\`, `TLOUKIT.spec`, `.venv\` |
+| `data\` | **Фикстуры тестов** (не удалять!): `vanilla_stage\` — настоящие PAK игры, `mod\` — модовый PSARC и распакованная из него куртка |
 | `docs\` | Документация и история (карта — `docs\README.md`) |
 | `screenshots\` | Скриншоты отчётов владельца |
 | `ThirdPartyLicenses\` + `THIRD_PARTY_NOTICES.md` | Лицензии сторонних компонентов |
-| `ASTRA ULTRA HIGH OUTPUT\` | Эталон ASTRA (контрольная реализация; не изменять) |
-| `Latest source code\` | Самодостаточная копия проекта для переноса на другой ПК |
-| `TLOUKIT_QUESTIONS_2_2026-10-28.zip` | Вопросы внешнему ИИ (материалы скинов, текстуры, `shorts_p0`) |
+| `ASTRA ULTRA HIGH OUTPUT\` | Эталон ASTRA (контрольная реализация; **не изменять**) |
 
-Сборка: `python -m PyInstaller --noconfirm --distpath dist_<дата> --workpath build_<дата> TLOUKIT.spec`
-из `src\` (собирать в **новую** папку), затем скопировать `TLOUKIT.exe` и `_internal`
-в корень. Тесты: `src\.venv\Scripts\python.exe -m pytest tests\ -q` из `src\`.
+Снимок `Latest source code/` в проекте не хранится: он собирается по команде по
+рецепту `docs\PRODUCT_REQUIREMENTS.md` §6, когда нужен zip для внешнего чата.
+
+## Сборка и тесты
+
+Сборка из `src\` в **новую** папку, затем скопировать `TLOUKIT.exe` и `_internal`
+в корень:
+
+```powershell
+cd src
+.venv\Scripts\python.exe -m PyInstaller --noconfirm --distpath dist_<дата> --workpath build_<дата> TLOUKIT.spec
+```
+
+Тесты:
+
+```powershell
+cd src
+.venv\Scripts\python.exe -m pytest tests\ -q
+```
+
+Актуальный baseline — в `TLOUKIT_SESSION_CONTEXT.md`; без фикстур в `data\`
+часть тестов честно уходит в skip.
 
 ## Как выглядит результат экспорта
 
@@ -41,6 +61,8 @@ Asset Browser (папку нужно один раз добавить как Ass
 
 ## Ключевые документы
 
+- Правила агента: `AGENTS.md`
+- Состояние и передача: `TLOUKIT_SESSION_CONTEXT.md`
 - Карта документации: `docs\README.md`
 - Журнал изменений: `CHANGELOG.md`
 - Спецификация: `docs\TLOUKIT_SPEC.md`; архитектура: `docs\ARCHITECTURE.md`
@@ -56,15 +78,16 @@ TLOUKIT.exe --preset-list                       # пресеты из табли
 TLOUKIT.exe --scene-smoke  <scene_manifest.json> <blender.exe>
 ```
 
+Для headless-прогонов задавать `TLOUKIT_DATA_DIR=<корень>\TLOUKIT_Data`.
+
 ## Известные честные ограничения
 
 - Экспорт части персонажа без полного набора компонентов даёт «разрозненные»
   куски в Blender — приложение предупреждает об этом до и после экспорта.
-- Материалы кроссоверных скинов: **решено** (29.10) — alias-таблица образов
-  разобрана, замены текстур/материалов доходят до GLB и проверены реальным
-  экспортом (см. `docs\LOOK_DATABASE.md`). Материалы строятся для LOD0-экспорта.
-- «Каша» костей лица: **открыто** — патч длины хвостов не снял жалобу
-  владельца, разбор продолжается (см. CHANGELOG 30.10).
+- Материалы кроссоверных скинов разобраны (29.10), замены текстур/материалов
+  доходят до GLB; материалы строятся для LOD0-экспорта.
+- «Каша» костей лица: данные верны, эффект даёт импортёр glTF (длинные хвосты
+  листовых костей); разбор продолжается.
 - Три сабмеша модовой куртки (`top_p2`, `shorts_p0` ×2) пропускаются с причиной:
   в них `nv=0`/`ni=0` (итог 45/48).
 - Первый запуск строит индекс содержимого архивов и индекс текстур

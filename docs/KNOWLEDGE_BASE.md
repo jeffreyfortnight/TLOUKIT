@@ -1,8 +1,9 @@
 # TLOUKIT — база знаний (сводка проверенных фактов)
 
-> Обновлено: 2026-10-31 (вечер). Это выжимка всей проделанной работы: форматы, правила,
+> Обновлено: 2026-11-08. Это выжимка всей проделанной работы: форматы, правила,
 > ловушки, инструменты. Цель — новые сессии не изучают заново то, что доказано.
-> Журнал изменений — `CHANGELOG.md`; быстрые правила агента — `.workbuddy-ai/memory/MEMORY.md`.
+> Журнал изменений — `CHANGELOG.md`; правила агента — `AGENTS.md`; состояние —
+> `TLOUKIT_SESSION_CONTEXT.md`.
 > Исторический артефакт-приёмка: `docs/evidence/lineup4_2026-10-31.blend` — линейка
 > 5 персонажей (Ellie 16 Patrol, Ellie 14 Swim, Joel Guitar, Clicker Male, Ellie Default),
 > все Success, кости в едином виде — первый «идеальный» прогон, подтверждён владельцем.
@@ -162,7 +163,7 @@
 - `tools/verify_export_scenarios.py`, `tools/audit_presets.py` — headless-харнессы
   реального `_do_export_assets` (список бинденных методов держать синхронным с
   `ui_main.Main` после изменений экспорта!).
-- `tests/` — 356 тестов (2026-11-05); `pytest.ini` с маркерами game/slow; фикстуры Элли
+- `tests/` — актуальный baseline в `TLOUKIT_SESSION_CONTEXT.md`; `pytest.ini` с маркерами game/slow; фикстуры Элли
   восстанавливаются из common.psarc (actor97/ellie-{arms,backpack,body,head,skel}.pak).
 - Сборка: `src\.venv\Scripts\python.exe -m PyInstaller --noconfirm --distpath
   dist_<новая> --workpath build_<новая> TLOUKIT.spec`; копировать exe+_internal в

@@ -82,7 +82,7 @@ The app is intentionally English-only: no new Russian strings, no dead i18n keys
 
 1. Offscreen launch: `QT_QPA_PLATFORM=offscreen` + instantiate `ui_main.Main()`,
    run a short event loop — window must build and close cleanly.
-2. `pytest src/tests` must stay green (344 passed baseline).
+2. `pytest src/tests` must stay green; актуальный baseline — в `TLOUKIT_SESSION_CONTEXT.md`.
 3. Grep every new `.connect(` target for `def <slot>` in the same file.
 4. Walk the scenario by reading the code end-to-end: no game installed →
    select → extract → export → build mod, checking each state the user sees.
