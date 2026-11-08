@@ -289,7 +289,11 @@ def test_modbuild_opens_a_built_mod_and_lists_texture_slots(qtbot, qapp, tmp_pat
     assert view._rows, "the material report is loaded"
     row = view._selected_row()
     assert row is not None
-    assert view.btn_extract.isEnabled()
+    # No texture catalogue in this stub, and the pak carries 64x64 streaming
+    # stubs: the master is unknown, so Extract is refused instead of saving the
+    # stub (KNOWLEDGE_BASE §4.2, test_texture_master_contract.py).
+    assert row.get("master_state") == "unknown"
+    assert not view.btn_extract.isEnabled()
 
     # the editor must refuse to repaint a slot that another material binds
     shared = [r for r in view._rows if not r["editable"]]

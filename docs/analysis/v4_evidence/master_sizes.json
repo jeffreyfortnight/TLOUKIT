@@ -1,0 +1,53 @@
+{
+  "rows": 93,
+  "cells": [
+    [
+      "Colour",
+      "512×512 *"
+    ],
+    [
+      "Surface relief (normal)",
+      "512×512 *"
+    ],
+    [
+      "Transparency01Map",
+      "512×512 *"
+    ],
+    [
+      "Occlusion and roughness",
+      "512×512 *"
+    ],
+    [
+      "Layer: burn, colour",
+      "512×512 *"
+    ],
+    [
+      "Layer: burn, relief",
+      "512×512 *"
+    ],
+    [
+      "Layer: blood, colour",
+      "256×256 *"
+    ],
+    [
+      "Layer: blood, relief",
+      "256×256 *"
+    ],
+    [
+      "2Knit1PurlNormalMap",
+      "64×64"
+    ],
+    [
+      "Detail relief (variant)",
+      "256×256 *"
+    ]
+  ],
+  "hint": "93 slot(s) in 4 material(s) · a shared slot cannot be repainted alone",
+  "preview_note": "preview: master 512×512",
+  "keep_size_enabled": true,
+  "keep_size_tooltip": "Write your PNG at the master's 512×512 instead of its own resolution.\nThe copy inside the pak is a streaming stub, so its size is not the texture's size.",
+  "extract_enabled": true,
+  "states": [
+    "indexed"
+  ]
+}

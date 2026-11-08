@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
     QMessageBox,
-    QProgressBar, QPushButton, QScrollArea, QSplitter, QStackedWidget,
+    QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
     QWidget)
 
@@ -990,6 +990,9 @@ class ModBuildView(QWidget):
         scroll.setWidget(inner)
 
         footer = QWidget()
+        # The footer is a fixed-height strip. Without Maximum it competed with
+        # the inspector scroll for space and pushed "Mod file" out of view.
+        footer.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
         fv2 = QVBoxLayout(footer)
         fv2.setContentsMargins(0, 0, 4, 0)
         fv2.setSpacing(6)
@@ -1000,8 +1003,9 @@ class ModBuildView(QWidget):
         # When the inspector is hidden (nothing open) the footer is the only
         # widget left and would be stretched over the whole column: the build
         # card grew to ~580 px with a dead gap between its field and its
-        # checkboxes. The trailing stretch keeps it at its natural height.
-        outer.addStretch(1)
+        # checkboxes. Stretch 0 means "absorb slack only if nothing else wants
+        # it", so the inspector keeps its space when it is visible.
+        outer.addStretch(0)
         self.build_footer = footer
         return pane
 
@@ -2079,46 +2083,76 @@ class ModBuildView(QWidget):
         short = _short_material(material) if material else "%d material(s)" % len(materials)
         self.crumb.setText("Texture slots · %s · %s"
                            % ((self._pak_name or "").rsplit("/", 1)[-1], short))
-        self.slots_hint.setText(
-            "%d slot(s) in %s · a shared slot cannot be repainted alone"
-            % (len([r for r in rows if not material or r["material"] == material]),
-               short))
+        hint = ("%d slot(s) in %s · a shared slot cannot be repainted alone"
+                % (len([r for r in rows if not material or r["material"] == material]),
+                   short))
+        if any(r.get("master_state") == "unknown" for r in rows):
+            # Say it once, where the numbers are, instead of showing 64x64.
+            hint += (" · the texture catalogue is not built yet, so the master "
+                     "size is unknown (it is built during an export)")
+        self.slots_hint.setText(hint)
         self._material = material
         self._fill_slots()
 
     def _annotate_source_sizes(self, rows):
-        """A pak often carries a 64x64 streaming placeholder, not the master.
+        """Resolve every slot to its master — never to the pak's streaming stub.
 
-        The texture catalog indexes every copy by key, so the largest one is
-        the resolution the game actually streams. Show that instead of the
-        placeholder; the pak's own size stays in the tooltip.
+        A character pak carries a 64x64 streaming stub; the real texture sits in
+        the game dictionary under the same 64-bit key (KNOWLEDGE_BASE §4.2). The
+        stub is not something a modder can inspect or paint on, so it must never
+        be reported as the resolution or drawn in the preview.
+
+        Three states per row:
+
+        ``indexed``   the catalogue knows the key; ``source_*`` is the master
+        ``pak-only``  the catalogue is built but has no such key (a mod with a
+                      new key); the pak copy is the only copy and is real
+        ``unknown``   the catalogue is not built yet — nothing can be claimed,
+                      and the stub must not be repeated as if it were the size
         """
+        db = pathlib.Path(self.main.paths.get("textures") or "")
+        catalog_ready = db.is_file()
         keys = [r["key"] for r in rows]
         missing = [k for k in keys if k not in self._size_cache]
-        if missing:
-            db = pathlib.Path(self.main.paths.get("textures") or "")
+        query_ok = False
+        if missing and catalog_ready:
             found = {}
-            if db.is_file():
+            try:
+                import sqlite3
+                con = sqlite3.connect("file:%s?mode=ro" % db.as_posix(), uri=True)
                 try:
-                    import sqlite3
-                    con = sqlite3.connect("file:%s?mode=ro" % db.as_posix(), uri=True)
-                    try:
-                        marks = ",".join("?" * len(missing))
-                        query = ("SELECT key, width, height FROM textures "
-                                 "WHERE key IN (%s) ORDER BY width*height DESC" % marks)
-                        for key, width, height in con.execute(query, missing):
-                            found.setdefault(key, (int(width), int(height)))
-                    finally:
-                        con.close()
-                except Exception as ex:
-                    self.main.log_msg("WARNING", "texture sizes: %s" % ex)
-            for key in missing:
-                self._size_cache[key] = found.get(key, (0, 0))
+                    marks = ",".join("?" * len(missing))
+                    query = ("SELECT key, width, height FROM textures "
+                             "WHERE key IN (%s) ORDER BY width*height DESC" % marks)
+                    for key, width, height in con.execute(query, missing):
+                        found.setdefault(key, (int(width), int(height)))
+                finally:
+                    con.close()
+                query_ok = True
+            except Exception as ex:
+                self.main.log_msg("WARNING", "texture sizes: %s" % ex)
+            if query_ok:
+                # Only a successful query may cache a miss: caching (0, 0) after
+                # a failure would keep every slot "not in the catalogue" for the
+                # rest of the session, even after the catalogue is built.
+                for key in missing:
+                    self._size_cache[key] = found.get(key, (0, 0))
         for row in rows:
-            width, height = self._size_cache.get(row["key"], (0, 0))
-            row["source_width"] = max(width, row["width"])
-            row["source_height"] = max(height, row["height"])
-            row["placeholder"] = (width * height > row["width"] * row["height"])
+            entry = self._size_cache.get(row["key"])
+            if entry is None:
+                row["source_width"] = row["source_height"] = 0
+                row["placeholder"] = False
+                row["master_state"] = "unknown"
+                continue
+            width, height = entry
+            if width and height:
+                row["source_width"], row["source_height"] = width, height
+                row["placeholder"] = width * height > row["width"] * row["height"]
+                row["master_state"] = "indexed"
+            else:
+                row["source_width"], row["source_height"] = row["width"], row["height"]
+                row["placeholder"] = False
+                row["master_state"] = "pak-only"
 
     def _fill_slots(self, *_):
         needle = self.slot_filter.currentData() or "all"
@@ -2136,9 +2170,16 @@ class ModBuildView(QWidget):
             self.table.insertRow(i)
             status = ("edited" if row["fetch"] in self._dirty
                       else ("shared" if not row["editable"] else ""))
-            size = "%d×%d" % (row["source_width"], row["source_height"])
-            if row.get("placeholder"):
-                size += " *"
+            state = row.get("master_state")
+            if state == "unknown":
+                # The pak's own 64x64 is a streaming stub. Printing it here is
+                # how the stub came back as "the resolution" after it had
+                # already been ruled out (KNOWLEDGE_BASE §4.2).
+                size = "master ?"
+            else:
+                size = "%d×%d" % (row["source_width"], row["source_height"])
+                if row.get("placeholder"):
+                    size += " *"
             cells = [str(row.get("position", i + 1)), row["label"], row["format"],
                      size, status]
             for col, text in enumerate(cells):
@@ -2146,11 +2187,25 @@ class ModBuildView(QWidget):
                 item.setData(Qt.UserRole, row)
                 if col == 0:
                     item.setToolTip("game slot id: %s" % row["slot"])
-                elif col == 3 and row.get("placeholder"):
-                    item.setToolTip(
-                        "the pak holds %d×%d; the game streams the %d×%d master"
-                        % (row["width"], row["height"],
-                           row["source_width"], row["source_height"]))
+                elif col == 3:
+                    if state == "unknown":
+                        item.setToolTip(
+                            "the pak holds a %d×%d streaming stub — the real texture "
+                            "is in the game dictionary and has not been indexed yet"
+                            % (row["width"], row["height"]))
+                    elif row.get("placeholder"):
+                        item.setToolTip(
+                            "the pak holds %d×%d; the game streams the %d×%d master"
+                            % (row["width"], row["height"],
+                               row["source_width"], row["source_height"]))
+                    elif state == "pak-only":
+                        item.setToolTip(
+                            "no copy of this key in the game dictionary; this %d×%d "
+                            "pak copy is the only one" % (row["width"], row["height"]))
+                    else:
+                        item.setToolTip(
+                            "the game's own copy is %d×%d — this is the real size"
+                            % (row["source_width"], row["source_height"]))
                 if col == 4 and status == "edited":
                     item.setForeground(QColor(Theme.color("warning")))
                 elif col == 4 and status == "shared":
@@ -2170,7 +2225,12 @@ class ModBuildView(QWidget):
     def _on_slot_selected(self):
         self._glb_map = None
         row = self._selected_row()
-        self.btn_extract.setEnabled(bool(row))
+        self.btn_extract.setEnabled(bool(row) and row.get("master_state") != "unknown")
+        self.btn_extract.setToolTip(
+            "Save the master texture as a PNG you can edit"
+            if not row or row.get("master_state") != "unknown" else
+            "The master is not indexed yet; exporting this slot would save the "
+            "%d×%d streaming stub" % (row["width"], row["height"]))
         self.btn_replace.setEnabled(bool(row and row.get("editable")))
         self.btn_replace.setToolTip(
             "This texture is shared with another material; replacing it would "
@@ -2182,11 +2242,30 @@ class ModBuildView(QWidget):
             self.preview.setText("no slot selected")
             self.slot_info.setText("")
             return
+        # "Keep original size" is only meaningful when the original is known:
+        # for a streamed slot the pak's own size is a stub, not the texture.
+        known = bool(row.get("source_width") and row.get("source_height"))
+        self.chk_keep_size.setEnabled(known)
+        if not known:
+            self.chk_keep_size.setChecked(False)
+            self.chk_keep_size.setToolTip(
+                "The master size is unknown, so your PNG is written at its own "
+                "resolution.")
+        else:
+            self.chk_keep_size.setToolTip(
+                "Write your PNG at the master's %d×%d instead of its own "
+                "resolution.\nThe copy inside the pak is a streaming stub, so its "
+                "size is not the texture's size." % (row["source_width"],
+                                                     row["source_height"]))
         size = _size_bytes(row["size"])
         key = row["key"][2:] if row["key"].startswith("0x") else row["key"]
-        resolution = "%d×%d" % (row["source_width"], row["source_height"])
-        if row.get("placeholder"):
-            resolution += " (pak: %d×%d)" % (row["width"], row["height"])
+        if row.get("master_state") == "unknown":
+            resolution = ("master not indexed (pak: %d×%d stub)"
+                          % (row["width"], row["height"]))
+        else:
+            resolution = "%d×%d" % (row["source_width"], row["source_height"])
+            if row.get("placeholder"):
+                resolution += " (pak: %d×%d)" % (row["width"], row["height"])
         key = " ".join(key[i:i + 4] for i in range(0, len(key), 4))
         text = ("%s · #%s\n%s\n%s %s · %s\ngame slot id %s · key %s%s"
                 % (row["label"], row.get("position", "?"),
@@ -2272,13 +2351,32 @@ class ModBuildView(QWidget):
             if master is not None:
                 image = _pil_qimage(master[0])
                 note = "preview: master %d×%d" % (image.width(), image.height())
-            else:
+            elif row.get("master_state") == "pak-only":
+                # No copy in the dictionary: this pak copy is the only copy of
+                # the key, so it is the texture (KNOWLEDGE_BASE §4.2).
                 record = PT.record_by_key(self._pak_data, int(row["key"], 16))
                 if record is None:
                     raise ValueError("no VRAM_DESC for this slot")
                 mips = PT.decode(PT.read_payload(self._pak_data, record), record)
                 image = _qimage(mips[0][2])
-                note = "preview: pak copy %d×%d" % (image.width(), image.height())
+                note = "preview: pak copy %d×%d (the only copy)" % (image.width(),
+                                                                    image.height())
+            else:
+                # The pak holds a streaming stub. Drawing it would present 64x64
+                # as the texture the user is about to edit — exactly what must
+                # never happen. Say why instead.
+                self._preview_cache[cache_key] = (None, "")
+                self._preview_note = ""
+                if row.get("master_state") == "unknown":
+                    self.preview.setText(
+                        "master not indexed\nthe pak holds a %d×%d streaming stub"
+                        % (row["width"], row["height"]))
+                else:
+                    self.preview.setText(
+                        "master %d×%d could not be read\nthe pak holds a %d×%d streaming stub"
+                        % (row["source_width"], row["source_height"],
+                           row["width"], row["height"]))
+                return
             pix = QPixmap.fromImage(image).scaled(
                 max(120, self.preview.width() - 8), 240,
                 Qt.KeepAspectRatio, Qt.SmoothTransformation)
@@ -2300,6 +2398,15 @@ class ModBuildView(QWidget):
         row = self._selected_row()
         if not row:
             return
+        if row.get("master_state") == "unknown":
+            # Exporting the stub would hand the user a 64x64 file to paint on.
+            self.status.setText(
+                "Cannot extract: this slot holds a %d×%d streaming stub and the "
+                "master is not indexed yet." % (row["width"], row["height"]))
+            self.main.log_msg(
+                "WARNING", "Extract PNG: master not indexed for %s; the stub was not exported"
+                % row["key"])
+            return
         stem = "%s__%s.png" % (_safe_name(_short_material(row["material"])),
                                _safe_name(row["fetch"].replace("g_tNdFetch", "")))
         start = self._textures_dir()
@@ -2311,10 +2418,15 @@ class ModBuildView(QWidget):
             master = self._master_image(row["key"])
             if master is not None:
                 image = _pil_qimage(master[0])
-            else:
+            elif row.get("master_state") == "pak-only":
                 record = PT.record_by_key(self._pak_data, int(row["key"], 16))
                 mips = PT.decode(PT.read_payload(self._pak_data, record), record)
                 image = _qimage(mips[0][2])
+            else:
+                raise ValueError(
+                    "the %d×%d master could not be read; the pak copy is a %d×%d stub"
+                    % (row["source_width"], row["source_height"],
+                       row["width"], row["height"]))
             if not image.save(target, "PNG"):
                 raise ValueError("Qt could not write %s" % target)
         except Exception as ex:
@@ -2363,10 +2475,14 @@ class ModBuildView(QWidget):
                 raise ValueError("no VRAM_DESC for this slot")
             image = _load_map(src, None)
             keep = self.chk_keep_size.isChecked()
+            target_w, target_h = image.shape[1], image.shape[0]
+            if keep and row.get("source_width") and row.get("source_height"):
+                # "Original size" means the texture the game shows — the master.
+                # record.width is the pak's own copy, which for a streamed slot
+                # is the 64x64 stub: keeping it would write a 64x64 texture.
+                target_w, target_h = row["source_width"], row["source_height"]
             new_pak, info = PT.replace_and_rekey(
-                self._pak_data, record, image,
-                width=record.width if keep else image.shape[1],
-                height=record.height if keep else image.shape[0])
+                self._pak_data, record, image, width=target_w, height=target_h)
         except Exception as ex:
             self.main.log_msg("ERROR", "Replace PNG: %s: %s" % (type(ex).__name__, ex))
             self.status.setText("Replace failed: %s" % ex)
