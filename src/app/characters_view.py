@@ -15,10 +15,36 @@ import json
 import pathlib
 
 from PySide6.QtCore import QModelIndex, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
                                QLineEdit, QProgressBar, QPushButton, QScrollArea,
                                QSplitter, QStackedWidget, QTextEdit, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
+
+_EXPORTED_ICON = None
+
+
+def exported_icon():
+    """The white dot that marks an outfit which already has exported files.
+
+    An icon instead of a text prefix: the label stays the label (search, saved
+    selection and tooltips all compare it), and the dot can simply be removed
+    when the files are gone.
+    """
+    global _EXPORTED_ICON
+    if _EXPORTED_ICON is not None:
+        return _EXPORTED_ICON
+    pm = QPixmap(24, 24)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing, True)
+    p.setPen(QPen(QColor(0, 0, 0, 110), 1.4))
+    p.setBrush(QColor(255, 255, 255, 242))
+    p.drawEllipse(5.0, 5.0, 14.0, 14.0)
+    p.end()
+    pm.setDevicePixelRatio(2.0)
+    _EXPORTED_ICON = QIcon(pm)
+    return _EXPORTED_ICON
 
 ROLE_LABEL = {
     "head": "Head", "hair": "Hair", "shirt": "Outfit", "body": "Body",
@@ -138,8 +164,12 @@ class CharactersView(QWidget):
         self.cb_textures.toggled.connect(self._toggle_textures)
         controls.addWidget(self.cb_textures)
         self.cb_studio = QCheckBox("Studio light")
-        self.cb_studio.setChecked(True)
-        self.cb_studio.setToolTip("Soft three-light studio shading; off = flat preview")
+        # Off until the user asks for it, and then remembered. Forcing it on at
+        # every launch was the owner's complaint: the shaded view is the heavy,
+        # opinionated one, so it has to be a choice.
+        self.cb_studio.setChecked(bool(self.main.cfg.get("preview_studio", False)))
+        self.cb_studio.setToolTip("PBR studio light: soft key with shadows, skin "
+                                  "and hair shading, AgX tone curve. Off = flat preview.")
         self.cb_studio.toggled.connect(self._toggle_studio)
         controls.addWidget(self.cb_studio)
         self.cb_bones = QCheckBox("Skeleton")
@@ -347,13 +377,32 @@ class CharactersView(QWidget):
             self.select_label(saved, apply=False, reveal=True)
 
     def _scan_exported(self):
-        """Assembly names that already have a published GLB (both layouts)."""
-        base = pathlib.Path(self.main.paths.get("output_game") or "")
-        if not base.is_dir():
-            return set()
-        found = {p.name for p in base.glob("*/characters/*") if p.is_dir()}
-        for model in base.glob("*/archives/*/assets/GLB/models/*.glb"):
-            found.add(model.stem)
+        """Assembly names that already have a published GLB, in any layout.
+
+        Three places can hold an export, and a character preset is published to
+        whichever one the recipe uses: ``Output/Game/<job>/characters/<name>/``
+        for a multi-archive selection, ``<job>/archives/<archive>/assets/GLB/
+        models/<name>.glb`` for a selection inside one archive, and
+        ``<job>/archives/<archive>/assets/Standard/<name>/<name>.glb`` for the
+        interchange layout. Exports land in the project's ``source`` folder, not
+        only in ``Output/Game`` — scanning the latter alone is why a finished
+        export never showed a mark.
+        """
+        bases = [pathlib.Path(self.main.paths.get("output_game") or "")]
+        try:
+            import project_store as PS
+            for entry in PS.list_projects(self.main.paths):
+                bases.append(PS.folders(entry["path"])["source"])
+        except Exception:
+            pass
+        found = set()
+        for base in bases:
+            if not base.is_dir():
+                continue
+            found |= {p.name for p in base.glob("*/characters/*") if p.is_dir()}
+            for pattern in ("*/archives/*/assets/GLB/models/*.glb",
+                            "*/archives/*/assets/Standard/*/*.glb"):
+                found |= {p.stem for p in base.glob(pattern)}
         return found
 
     def _fill_tree(self):
@@ -369,11 +418,16 @@ class CharactersView(QWidget):
             f.setBold(True)
             top.setFont(0, f)
             for v in sorted(items, key=lambda x: x.label.casefold()):
-                mark = "● " if v.assembly in getattr(self, "_exported", set()) else ""
-                child = QTreeWidgetItem([mark + v.label])
+                exported = v.assembly in getattr(self, "_exported", set())
+                child = QTreeWidgetItem([v.label])
                 child.setData(0, Qt.UserRole, {"label": v.label})
-                child.setToolTip(0, f"{v.variant_id}\nassembly: {v.assembly}\n"
-                                    f"{len(v.paks)} PAK" + (f"\n{v.note}" if v.note else ""))
+                if exported:
+                    child.setIcon(0, exported_icon())
+                    child.setToolTip(0, f"{v.variant_id}\nassembly: {v.assembly}\n"
+                                        f"{len(v.paks)} PAK\n\nExported — files are in the project.")
+                else:
+                    child.setToolTip(0, f"{v.variant_id}\nassembly: {v.assembly}\n"
+                                        f"{len(v.paks)} PAK" + (f"\n{v.note}" if v.note else ""))
                 top.addChild(child)
             self.tree.addTopLevelItem(top)
         self.tree.collapseAll()
@@ -835,6 +889,11 @@ class CharactersView(QWidget):
     def _toggle_studio(self, on):
         if self._viewer is not None:
             self._viewer.set_studio(on)
+        self.main.cfg["preview_studio"] = bool(on)
+        try:
+            self.main._save_timer.start()
+        except Exception:
+            pass
 
     def _toggle_bones(self, on):
         if self._viewer is not None:
@@ -857,6 +916,11 @@ class CharactersView(QWidget):
                 return
             self._viewer = ModelViewer(self.preview_host)
             self.preview_layout.addWidget(self._viewer)
+            # A new viewer starts on its own defaults; the checkboxes are the
+            # truth, including the studio light the user turned on last time.
+            self._viewer.set_textures(self.cb_textures.isChecked())
+            self._viewer.set_studio(self.cb_studio.isChecked())
+            self._viewer.set_bones(self.cb_bones.isChecked())
         self.stack.setCurrentWidget(self.preview_host)
         if self._viewer_loaded != str(glb):
             self._viewer_loaded = str(glb)
@@ -979,3 +1043,10 @@ class CharactersView(QWidget):
     def on_workspace_shown(self):
         if self._current is not None:
             self._load_export_report(self._current)
+        # The dot has to disappear when the exported files are deleted, and that
+        # happens outside the app. Re-scan on every visit to the workspace.
+        if self._variants:
+            found = self._scan_exported()
+            if found != self._exported:
+                self._exported = found
+                self._fill_tree()

@@ -1,8 +1,27 @@
 """Offline Qt/OpenGL inspection of an exported GLB in its neutral pose.
 
-Reads meshes, materials (base colour / metallic-roughness / AO / normal), the
-skin's bone segments and per-mesh names. Rendering flags (textures, bones) and a
-mesh filter are runtime switches — the CPU parse stays in the worker job.
+Renderer (2026-11-09): OpenGL 3.3 core, not the old fixed-pipeline-compatible
+2.1 path. The reason is quality, not novelty — the preview has to answer "what
+will this look like in the game", and that needs a real light model:
+
+* GGX/Smith/Schlick PBR with the metallic-roughness map the exporter already
+  writes (G = roughness, B = metalness), so buckles and cloth stop looking alike;
+* one shadow map for the key light with 3x3 PCF and a normal-space offset, so
+  the face, the collar and the hair stop reading as a flat cut-out;
+* a studio environment described by 9 spherical-harmonic coefficients built in
+  ``studio_environment`` (gradient sky + three soft boxes). Diffuse ambient uses
+  the cosine-convolved set, specular ambient the radiance set blurred by
+  roughness — the sky/box values are the light rig, not character data;
+* a skin branch keyed on the game's own material names (``.../head``,
+  ``.../arms``, ``playerskin``): wrapped diffuse with curvature-dependent
+  softness, and the scattered term tinted by the albedo itself, which is what
+  makes a terminator read as skin instead of plastic;
+* AgX display transform (minimal implementation by Benjamin Wrensch, MIT — see
+  THIRD_PARTY_NOTICES.md), the transform Blender 4.x uses by default, so the
+  preview and the owner's Blender reference stop disagreeing about contrast.
+
+Rendering flags (textures, studio light, bones) and a mesh filter are runtime
+switches — the CPU parse stays in the worker job.
 """
 import math
 import numpy as np
@@ -11,88 +30,363 @@ from PySide6.QtGui import QImage, QMatrix4x4, QVector3D, QSurfaceFormat
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QProgressBar
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtOpenGL import (QOpenGLShaderProgram, QOpenGLShader, QOpenGLBuffer,
-                              QOpenGLTexture)
+                              QOpenGLTexture, QOpenGLFramebufferObject,
+                              QOpenGLFramebufferObjectFormat, QOpenGLVertexArrayObject,
+                              QOpenGLVersionProfile, QOpenGLVersionFunctionsFactory)
 from glb_validate import GlbReader
 from jobs import Job
 
-VERT = '''#version 120
-attribute vec3 position; attribute vec3 normal; attribute vec2 uv;
-uniform mat4 mvp; varying vec3 N; varying vec3 P; varying vec2 T;
-void main() { N=normal; P=position; T=uv; gl_Position=mvp*vec4(position,1.0); }
-'''
-FRAG = '''#version 120
-varying vec3 N; varying vec3 P; varying vec2 T;
-uniform sampler2D baseMap; uniform sampler2D roughMap;
-uniform sampler2D aoMap; uniform sampler2D normalMap;
-uniform vec3 baseFactor; uniform float roughFactor; uniform int hasNormal;
-uniform vec3 eye; uniform int alphaMode; uniform float alphaFactor;
-uniform int useTexture; uniform int studio; uniform int hair;
+VERT = '''#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUV;
+uniform mat4 uMVP;
+out vec3 vN; out vec3 vP; out vec2 vUV;
 void main() {
- vec3 n=normalize(N); if (!gl_FrontFacing) n=-n;
- vec4 base = useTexture==1 ? texture2D(baseMap,T) : vec4(1.0,1.0,1.0,1.0);
- if (useTexture==1 && hasNormal==1) {
-   vec3 q1=dFdx(P), q2=dFdy(P); vec2 st1=dFdx(T), st2=dFdy(T);
-   float det=st1.x*st2.y-st1.y*st2.x;
-   if (abs(det)>0.00000001) {
-     vec3 tangent=normalize((q1*st2.y-q2*st1.y)/det);
-     tangent=normalize(tangent-n*dot(n,tangent));
-     vec3 bitangent=normalize(cross(n,tangent))*sign(det);
-     n=normalize(mat3(tangent,bitangent,n)*(texture2D(normalMap,T).xyz*2.0-1.0));
-   }
- }
- float alpha=base.a*alphaFactor;
- if (alphaMode==1) {
-   // Coverage dithering: a fragment survives in proportion to its own alpha,
-   // so a hair card keeps its full width and only the cut edge fades away.
-   // A hard 0.5 threshold turned hair into a comb; a fixed 0.4..0.6 band
-   // still threw away half of every strand sheet.
-   // The curve is sharpened first: the flyaway sheets ship a mean alpha of
-   // 0.16, and keeping exactly that fraction paints a dusty veil over the
-   // head instead of separate strands.
-   float a=smoothstep(0.08,0.55,alpha);
-   float d=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-   if (a < d) discard;
- }
- vec3 albedo=pow(base.rgb,vec3(2.2))*baseFactor;
- float rough=clamp((useTexture==1 ? texture2D(roughMap,T).g : 0.8)*roughFactor,0.04,1.0);
- float ao=useTexture==1 ? texture2D(aoMap,T).r : 1.0;
- vec3 key=normalize(vec3(0.38,0.60,0.70));
- vec3 fill=normalize(vec3(-0.72,0.20,0.30));
- vec3 back=normalize(vec3(-0.10,0.42,-0.90));
- vec3 V=normalize(eye-P);
- vec3 sky=vec3(0.58,0.63,0.72), ground=vec3(0.24,0.20,0.16);
- vec3 amb=mix(ground,sky,n.y*0.5+0.5)*0.52*ao;
- float d1=max(dot(n,key),0.0)*1.00;
- float d2=max(dot(n,fill),0.0)*0.24;
- float d3=max(dot(n,back),0.0);
- // Hair is a rough dielectric with a wide sheen, not polished plastic: the
- // specular lobe is capped so strands never flash like a hard surface.
- float specStrength=hair==1 ? 0.09 : 0.35;
- float specPower=hair==1 ? mix(40.0,5.0,rough) : mix(120.0,8.0,rough);
- float spec=pow(max(dot(n,normalize(key+V)),0.0),specPower)*(1.0-rough)*specStrength;
- float fres=pow(1.0-max(dot(n,V),0.0),hair==1 ? 2.6 : 3.0);
- float rim=fres*(0.16+0.30*d3)*(hair==1 ? 0.55 : 1.0);
- vec3 color;
- if (studio==1) {
-   color=albedo*(amb+vec3(1.00,0.96,0.90)*d1+vec3(0.80,0.86,1.00)*d2)
-         +vec3(spec)+rim*vec3(0.62,0.66,0.76);
-   color=color/(color+vec3(1.0));
- } else {
-   // Flat preview: one light, no rim, no tone map — the previous look.
-   float flat_diff=max(dot(n,key),0.0);
-   color=albedo*(0.30*ao+0.80*flat_diff)+vec3(spec*0.35);
- }
- gl_FragColor=vec4(pow(max(color,vec3(0.0)),vec3(1.0/2.2)),alphaMode==2 ? alpha : 1.0);
+  vN = aNormal; vP = aPos; vUV = aUV;
+  gl_Position = uMVP * vec4(aPos, 1.0);
 }
 '''
-LINE_VERT = '''#version 120
-attribute vec3 position; uniform mat4 mvp;
-void main() { gl_Position=mvp*vec4(position,1.0); }
+
+FRAG = '''#version 330 core
+in vec3 vN; in vec3 vP; in vec2 vUV;
+out vec4 fragColor;
+
+uniform sampler2D uBase;
+uniform sampler2D uRough;
+uniform sampler2D uAO;
+uniform sampler2D uNormal;
+uniform sampler2D uShadow;
+
+uniform vec3  uBaseFactor;
+uniform vec3  uEye;
+uniform vec3  uEnvAvg;
+uniform float uRoughFactor;
+uniform float uMetalFactor;
+uniform float uAlphaFactor;
+uniform float uTexelUV;
+uniform float uTexelWorld;
+uniform float uExposure;
+uniform int   uHasNormal;
+uniform int   uHasMR;
+uniform int   uAlphaMode;
+uniform int   uKind;          // 0 cloth, 1 skin, 2 hair, 3 eye
+uniform int   uStudio;
+uniform int   uShadowOn;
+uniform int   uUseTexture;
+uniform vec3  uLightDir[3];
+uniform vec3  uLightColor[3];
+uniform mat4  uShadowMat;
+uniform vec3  uSH[9];         // irradiance, cosine-convolved and divided by pi
+uniform vec3  uSHR[9];        // radiance, for the specular ambient
+
+const float PI = 3.14159265359;
+#define sat(x) clamp(x, 0.0, 1.0)
+
+float hash12(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec3 shIrr(vec3 d) {
+  return max(vec3(0.0),
+      uSH[0] * 0.282095
+    + uSH[1] * (0.488603 * d.y) + uSH[2] * (0.488603 * d.z) + uSH[3] * (0.488603 * d.x)
+    + uSH[4] * (1.092548 * d.x * d.y) + uSH[5] * (1.092548 * d.y * d.z)
+    + uSH[6] * (0.315392 * (3.0 * d.z * d.z - 1.0))
+    + uSH[7] * (1.092548 * d.x * d.z) + uSH[8] * (0.546274 * (d.x * d.x - d.y * d.y)));
+}
+
+vec3 shRad(vec3 d) {
+  return max(vec3(0.0),
+      uSHR[0] * 0.282095
+    + uSHR[1] * (0.488603 * d.y) + uSHR[2] * (0.488603 * d.z) + uSHR[3] * (0.488603 * d.x)
+    + uSHR[4] * (1.092548 * d.x * d.y) + uSHR[5] * (1.092548 * d.y * d.z)
+    + uSHR[6] * (0.315392 * (3.0 * d.z * d.z - 1.0))
+    + uSHR[7] * (1.092548 * d.x * d.z) + uSHR[8] * (0.546274 * (d.x * d.x - d.y * d.y)));
+}
+
+float D_GGX(float ndh, float a) {
+  float a2 = a * a;
+  float d = ndh * ndh * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 1e-7);
+}
+
+float V_Smith(float ndl, float ndv, float a) {
+  float a2 = a * a;
+  float gv = ndl * sqrt(ndv * ndv * (1.0 - a2) + a2);
+  float gl = ndv * sqrt(ndl * ndl * (1.0 - a2) + a2);
+  return 0.5 / max(gv + gl, 1e-6);
+}
+
+vec3 F_Schlick(vec3 f0, float u) {
+  return f0 + (vec3(1.0) - f0) * pow(1.0 - u, 5.0);
+}
+
+// 3x3 PCF. The fragment is pushed along its normal first: hair cards and cloth
+// folds are single-sided sheets, and a depth bias alone still stripes them.
+float shadowAt(vec3 P, vec3 N, float ndl) {
+  if (uShadowOn == 0) return 1.0;
+  vec4 sc = uShadowMat * vec4(P + N * (uTexelWorld * 2.0), 1.0);
+  vec3 q = sc.xyz / sc.w * 0.5 + 0.5;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0;
+  float bias = 0.0008 + 0.0020 * (1.0 - ndl);
+  float lit = 0.0;
+  for (int y = -1; y <= 1; ++y) {
+    for (int x = -1; x <= 1; ++x) {
+      float d = texture(uShadow, q.xy + vec2(float(x), float(y)) * uTexelUV).r;
+      lit += (q.z - bias > d) ? 0.0 : 1.0;
+    }
+  }
+  return lit / 9.0;
+}
+
+// --- AgX minimal (MIT, (c) 2024 Missing Deadlines / Benjamin Wrensch) --------
+vec3 agxContrast(vec3 x) {
+  vec3 x2 = x * x;
+  vec3 x4 = x2 * x2;
+  return + 15.5  * x4 * x2
+         - 40.14 * x4 * x
+         + 31.96 * x4
+         - 6.868 * x2 * x
+         + 0.4298 * x2
+         + 0.1191 * x
+         - 0.00232;
+}
+
+vec3 agx(vec3 val) {
+  const mat3 inset = mat3(
+    0.842479062253094,  0.0423282422610123, 0.0423756549057051,
+    0.0784335999999992, 0.878468636469772,  0.0784336,
+    0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const float min_ev = -12.47393;
+  const float max_ev = 4.026069;
+  val = inset * val;
+  val = clamp(log2(max(val, vec3(1e-10))), min_ev, max_ev);
+  val = (val - min_ev) / (max_ev - min_ev);
+  return agxContrast(val);
+}
+
+vec3 agxEotf(vec3 val) {
+  const mat3 outset = mat3(
+    1.19687900512017,  -0.0528968517574562, -0.0529716355144438,
+    -0.0980208811401368, 1.15190312990417,  -0.0980434501171241,
+    -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  val = outset * val;
+  return pow(val, vec3(2.2));
+}
+
+vec3 agxLook(vec3 val) {
+  // Punchy: a little contrast and saturation, because AgX alone is flat on a
+  // neutral studio and the owner's reference has more separation.
+  val = pow(val, vec3(1.05));
+  const vec3 lw = vec3(0.2126, 0.7152, 0.0722);
+  float luma = dot(val, lw);
+  return luma + 1.08 * (val - luma);
+}
+// ---------------------------------------------------------------------------
+
+void main() {
+  vec3 N = normalize(vN);
+  if (!gl_FrontFacing) N = -N;
+
+  vec4 bc = uUseTexture == 1 ? texture(uBase, vUV) : vec4(1.0);
+  float alpha = bc.a * uAlphaFactor;
+  if (uAlphaMode == 1) {
+    // Coverage dithering: a fragment survives in proportion to its own alpha,
+    // so a hair card keeps its full width and only the cut edge fades away.
+    // The curve is sharpened first: the flyaway sheets ship a mean alpha of
+    // 0.16, and keeping exactly that fraction paints a dusty veil.
+    float a = smoothstep(0.08, 0.55, alpha);
+    if (a < hash12(gl_FragCoord.xy)) discard;
+  }
+
+  vec3 albedo = pow(bc.rgb, vec3(2.2)) * uBaseFactor;
+  vec4 mr = uUseTexture == 1 ? texture(uRough, vUV) : vec4(1.0);
+  float rough = clamp(mr.g * uRoughFactor, 0.045, 1.0);
+  float metal = clamp((uHasMR == 1 ? mr.b : 1.0) * uMetalFactor, 0.0, 1.0);
+  float ao = uUseTexture == 1 ? texture(uAO, vUV).r : 1.0;
+
+  if (uUseTexture == 1 && uHasNormal == 1) {
+    vec3 q1 = dFdx(vP), q2 = dFdy(vP);
+    vec2 st1 = dFdx(vUV), st2 = dFdy(vUV);
+    float det = st1.x * st2.y - st1.y * st2.x;
+    if (abs(det) > 1e-8) {
+      vec3 T = normalize((q1 * st2.y - q2 * st1.y) / det);
+      T = normalize(T - N * dot(N, T));
+      vec3 B = normalize(cross(N, T)) * sign(det);
+      vec3 nt = texture(uNormal, vUV).xyz * 2.0 - 1.0;
+      N = normalize(mat3(T, B, N) * nt);
+    }
+  }
+
+  vec3 V = normalize(uEye - vP);
+  float ndv = max(dot(N, V), 1e-4);
+
+  if (uStudio == 0) {
+    // Flat preview: one light, no shadow, no environment, no display transform
+    // — the quick "is the mesh right" view, deliberately plain.
+    vec3 L = normalize(uLightDir[0]);
+    float ndl = max(dot(N, L), 0.0);
+    float spec = pow(max(dot(N, normalize(L + V)), 0.0), 60.0) * 0.06;
+    vec3 c = albedo * (0.30 * ao + 0.85 * ndl) + vec3(spec);
+    fragColor = vec4(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)),
+                     uAlphaMode == 2 ? alpha : 1.0);
+    return;
+  }
+
+  vec3 F0 = mix(vec3(0.04), albedo, metal);
+  vec3 diffuseColor = albedo * (1.0 - metal);
+  float a2 = rough * rough;
+  vec3 Lo = vec3(0.0);
+
+  for (int i = 0; i < 3; ++i) {
+    vec3 L = normalize(uLightDir[i]);
+    float ndl = dot(N, L);
+    if (ndl <= 0.0) continue;
+    float sh = (i == 0) ? shadowAt(vP, N, ndl) : 1.0;
+    if (sh <= 0.002) continue;
+
+    vec3 H = normalize(L + V);
+    float ndh = max(dot(N, H), 0.0);
+    float vdh = max(dot(V, H), 0.0);
+    vec3 F = F_Schlick(F0, vdh);
+    vec3 spec = D_GGX(ndh, a2) * V_Smith(ndl, ndv, a2) * F;
+    vec3 diff = diffuseColor / PI;
+
+    if (uKind == 1) {
+      // Skin: the terminator softens where the surface curves, and the light
+      // that travelled under the surface comes back tinted by the skin itself.
+      float curv = clamp(length(fwidth(N)) * 6.0, 0.0, 1.0);
+      float wrap = mix(0.22, 0.70, curv);
+      float ndlw = sat((ndl + wrap) / (1.0 + wrap));
+      diff = diffuseColor * (ndlw * 0.88 + diffuseColor * 0.30 * (1.0 - ndlw)) / PI;
+    } else if (uKind == 2) {
+      // Hair: a rough dielectric with a wide sheen, not polished plastic.
+      float sheen = pow(1.0 - vdh, 2.0) * pow(1.0 - rough, 2.0);
+      spec = spec * 0.35 + vec3(0.36, 0.34, 0.31) * sheen * 0.55;
+    }
+
+    Lo += (diff * ndl + spec * ndl) * uLightColor[i] * sh;
+  }
+
+  vec3 ambDiff = diffuseColor * shIrr(N) * ao;
+  vec3 R = reflect(-V, N);
+  vec3 envR = mix(shRad(R), uEnvAvg, rough * rough);
+  vec3 ambSpec = envR * F_Schlick(F0, ndv) * ao * (1.0 - 0.55 * rough);
+
+  vec3 color = Lo + ambDiff + ambSpec;
+
+  color = agx(color * uExposure);
+  color = agxLook(color);
+  color = agxEotf(color);
+
+  fragColor = vec4(color, uAlphaMode == 2 ? alpha : 1.0);
+}
 '''
-LINE_FRAG = '''#version 120
-uniform vec3 color;
-void main() { gl_FragColor=vec4(color,1.0); }
+
+SHADOW_VERT = '''#version 330 core
+layout(location = 0) in vec3 aPos;
+uniform mat4 uLightMVP;
+void main() { gl_Position = uLightMVP * vec4(aPos, 1.0); }
 '''
+SHADOW_FRAG = '''#version 330 core
+out vec4 frag;
+void main() { frag = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }
+'''
+
+LINE_VERT = '''#version 330 core
+layout(location = 0) in vec3 aPos;
+uniform mat4 uMVP;
+void main() { gl_Position = uMVP * vec4(aPos, 1.0); }
+'''
+LINE_FRAG = '''#version 330 core
+uniform vec3 uColor;
+out vec4 frag;
+void main() { frag = vec4(uColor, 1.0); }
+'''
+
+SHADOW_SIZE = 2048
+
+# The light rig. Directions point FROM the surface TOWARD the light; the model
+# faces +Z, so the key sits front-left-above, the fill front-right, the rim
+# behind. Intensities are linear, in the units AgX expects after exposure.
+LIGHT_DIRS = ((0.42, 0.58, 0.70), (-0.72, 0.18, 0.42), (-0.10, 0.32, -0.92))
+LIGHT_COLORS = ((2.85, 2.80, 2.72), (0.86, 0.91, 1.00), (1.05, 1.08, 1.12))
+
+STUDIO = None
+
+
+def studio_environment():
+    """SH9 of the studio rig: gradient sky plus three soft boxes.
+
+    Returns (irradiance_coeffs, radiance_coeffs, average_radiance). The first set
+    is cosine-convolved and divided by pi, so the shader multiplies it by albedo
+    directly; the second is plain radiance for the specular ambient.
+    """
+    global STUDIO
+    if STUDIO is not None:
+        return STUDIO
+    w, h = 128, 64
+    theta = (np.arange(h, dtype=np.float64) + 0.5) / h * np.pi
+    phi = (np.arange(w, dtype=np.float64) + 0.5) / w * 2.0 * np.pi
+    tt, pp = np.meshgrid(theta, phi, indexing='ij')
+    d = np.stack([np.sin(tt) * np.cos(pp), np.cos(tt), np.sin(tt) * np.sin(pp)], axis=-1)
+
+    up = d[..., 1]
+    lit = np.clip(up, 0.0, 1.0)
+    sky = np.stack([0.36 + 0.30 * lit, 0.39 + 0.31 * lit, 0.44 + 0.32 * lit], axis=-1)
+    ground = np.array([0.075, 0.068, 0.060])
+    env = np.where((up < 0.0)[..., None],
+                   ground * (1.0 + 0.5 * np.clip(-up, 0, 1))[..., None], sky)
+    for axis, sharp, color in (
+            (LIGHT_DIRS[0], 14.0, np.array(LIGHT_COLORS[0]) * 1.55),
+            (LIGHT_DIRS[1], 9.0, np.array(LIGHT_COLORS[1]) * 0.85),
+            (LIGHT_DIRS[2], 11.0, np.array(LIGHT_COLORS[2]) * 1.10)):
+        a = np.asarray(axis, dtype=np.float64)
+        a /= np.linalg.norm(a)
+        cosang = np.clip(d @ a, -1.0, 1.0)
+        lobe = np.exp((cosang - 1.0) * sharp) * (cosang > 0.0)
+        env = env + lobe[..., None] * color
+
+    weight = np.sin(tt) * (np.pi / h) * (2.0 * np.pi / w)
+    x, y, z = d[..., 0], d[..., 1], d[..., 2]
+    basis = np.stack([
+        np.full_like(x, 0.282095),
+        0.488603 * y, 0.488603 * z, 0.488603 * x,
+        1.092548 * x * y, 1.092548 * y * z,
+        0.315392 * (3.0 * z * z - 1.0), 1.092548 * x * z,
+        0.546274 * (x * x - y * y)], axis=-1)
+    radiance = np.einsum('ijk,ijl,ij->lk', env, basis, weight)
+    band = np.array([1.0] + [2.0 / 3.0] * 3 + [0.25] * 5)[:, None]
+    irradiance = radiance * band
+    total = float(weight.sum())
+    average = (env * weight[..., None]).sum(axis=(0, 1)) / total
+    STUDIO = (irradiance.astype(np.float32), radiance.astype(np.float32),
+              average.astype(np.float32))
+    return STUDIO
+
+
+SKIN_TOKENS = {'head', 'arms', 'hand', 'hands', 'neck', 'face', 'skin',
+               'torso', 'body', 'playerskin'}
+
+
+def material_kind(mat_name, mesh_name):
+    """Presentation branch for a material, from the game's own naming.
+
+    ``objects/characters/ellie/head:default,<guid>,physical-character.fx`` gives
+    the token ``head``. Only an exact token counts, so ``headband`` or
+    ``hair-thin`` never lands in the skin branch by accident.
+    """
+    head = str(mat_name or '').split(':')[0].split(',')[0]
+    token = head.rsplit('/', 1)[-1].lower() if head else ''
+    low = str(mat_name or '').lower()
+    if 'hair' in low or 'strand' in str(mesh_name or '').lower():
+        return 'hair'
+    if 'eye' in token or 'iris' in token or 'sclera' in token:
+        return 'eye'
+    if token in SKIN_TOKENS or 'playerskin' in token:
+        return 'skin'
+    return 'cloth'
 
 
 def read_scene(path, progress=None, cancel=None, log=None):
@@ -153,14 +447,12 @@ def read_scene(path, progress=None, cancel=None, log=None):
                 raise ValueError('Preview index outside vertices')
             mat = g.get('materials', [])[p['material']] if 'material' in p else {}
             pbr = mat.get('pbrMetallicRoughness', {})
-            # Hair gets its own specular response (wide sheen instead of a hard
-            # lobe). The hint comes from the material the game ships, not from a
-            # guess about the mesh: every hair material is named `.../hair-*`.
-            mat_name = str(mat.get('name') or '').lower()
-            is_hair = 'hair' in mat_name or 'strand_hair' in mesh_name.lower()
+            mat_name = str(mat.get('name') or '')
+            kind = material_kind(mat_name, mesh_name)
             records.append(dict(
                 mesh=mesh_name,
-                hair=1 if is_hair else 0,
+                hair=1 if kind == 'hair' else 0,
+                kind={'cloth': 0, 'skin': 1, 'hair': 2, 'eye': 3}[kind],
                 vertices=np.column_stack((pos, normal, uv))[indices].astype('<f4').tobytes(),
                 indices=indices.tobytes(), count=len(indices),
                 base=texture(pbr.get('baseColorTexture')),
@@ -169,6 +461,8 @@ def read_scene(path, progress=None, cancel=None, log=None):
                 normal=texture(mat.get('normalTexture')),
                 factor=pbr.get('baseColorFactor', [1, 1, 1, 1])[:3],
                 roughness=pbr.get('roughnessFactor', 1),
+                metallic=pbr.get('metallicFactor', 1),
+                has_mr=1 if pbr.get('metallicRoughnessTexture') else 0,
                 alpha=mat.get('alphaMode', 'OPAQUE'),
                 alpha_factor=pbr.get('baseColorFactor', [1, 1, 1, 1])[3]))
             bounds.extend((pos.min(axis=0), pos.max(axis=0)))
@@ -205,18 +499,22 @@ class Canvas(QOpenGLWidget):
         self.owner = owner
         self.records = []
         self.pending = None
-        self.program = None
-        self.line_program = None
+        self.gl = None
+        self.prog = None
+        self.shadow_prog = None
+        self.line_prog = None
         self.bones = []
+        self.bone_vao = None
         self.bone_vbo = None
+        self.shadow_fbo = None
         self.show_textures = True
         self.show_bones = False
         self.studio = True
         self.clear_requested = False
         self.hidden = set()
         fmt = QSurfaceFormat()
-        fmt.setVersion(2, 1)
-        fmt.setProfile(QSurfaceFormat.CompatibilityProfile)
+        fmt.setVersion(3, 3)
+        fmt.setProfile(QSurfaceFormat.CoreProfile)
         fmt.setDepthBufferSize(24)
         fmt.setSamples(4)
         self.setFormat(fmt)
@@ -228,10 +526,28 @@ class Canvas(QOpenGLWidget):
         self.pitch = 0.
         self.pan = QVector3D()
         self.last = None
-        # 2026-11-05 (review): the canvas was mouse-only; arrow keys orbit,
-        # +/- zoom, R/Home reset (keyPressEvent below)
+        self._uniforms = {}
         self.setFocusPolicy(Qt.StrongFocus)
 
+    # ------------------------------------------------------------- helpers
+    def _loc(self, name, program=None):
+        key = (id(program) if program else 0, name)
+        if key not in self._uniforms:
+            self._uniforms[key] = (program or self.prog).uniformLocation(name)
+        return self._uniforms[key]
+
+    def _link(self, vert, frag):
+        program = QOpenGLShaderProgram(self)
+        for kind, source in ((QOpenGLShader.Vertex, vert), (QOpenGLShader.Fragment, frag)):
+            if not program.addShaderFromSourceCode(kind, source):
+                raise RuntimeError(program.log())
+        for i, name in enumerate(('aPos', 'aNormal', 'aUV')):
+            program.bindAttributeLocation(name, i)
+        if not program.link():
+            raise RuntimeError(program.log())
+        return program
+
+    # --------------------------------------------------------------- input
     def keyPressEvent(self, e):
         key = e.key()
         if key in (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down):
@@ -250,58 +566,87 @@ class Canvas(QOpenGLWidget):
         e.accept()
         self.update()
 
+    # ----------------------------------------------------------- lifecycle
     def initializeGL(self):
         try:
-            self.f = self.context().functions()
-            self.f.initializeOpenGLFunctions()
-            self.program = QOpenGLShaderProgram(self)
-            for kind, source in ((QOpenGLShader.Vertex, VERT), (QOpenGLShader.Fragment, FRAG)):
-                if not self.program.addShaderFromSourceCode(kind, source):
-                    raise RuntimeError(self.program.log())
-            for i, name in enumerate(('position', 'normal', 'uv')):
-                self.program.bindAttributeLocation(name, i)
-            if not self.program.link():
-                raise RuntimeError(self.program.log())
-            self.line_program = QOpenGLShaderProgram(self)
-            for kind, source in ((QOpenGLShader.Vertex, LINE_VERT), (QOpenGLShader.Fragment, LINE_FRAG)):
-                if not self.line_program.addShaderFromSourceCode(kind, source):
-                    raise RuntimeError(self.line_program.log())
-            self.line_program.bindAttributeLocation('position', 0)
-            if not self.line_program.link():
-                raise RuntimeError(self.line_program.log())
+            profile = QOpenGLVersionProfile()
+            profile.setVersion(3, 3)
+            profile.setProfile(QSurfaceFormat.CoreProfile)
+            gl = QOpenGLVersionFunctionsFactory.get(profile, self.context())
+            if gl is None:
+                raise RuntimeError('OpenGL 3.3 core is not available on this driver')
+            gl.initializeOpenGLFunctions()
+            self.gl = gl
+            self.prog = self._link(VERT, FRAG)
+            self.shadow_prog = self._link(SHADOW_VERT, SHADOW_FRAG)
+            self.line_prog = self._link(LINE_VERT, LINE_FRAG)
+
+            fmt = QOpenGLFramebufferObjectFormat()
+            fmt.setInternalTextureFormat(0x822E)          # GL_R32F
+            fmt.setAttachment(QOpenGLFramebufferObject.CombinedDepthStencil)
+            self.shadow_fbo = QOpenGLFramebufferObject(SHADOW_SIZE, SHADOW_SIZE, fmt)
+            if not self.shadow_fbo.isValid():
+                raise RuntimeError('shadow map framebuffer is incomplete')
+            gl.glBindTexture(0x0DE1, self.shadow_fbo.texture())
+            gl.glTexParameteri(0x0DE1, 0x2801, 0x2600)    # MIN NEAREST
+            gl.glTexParameteri(0x0DE1, 0x2800, 0x2600)    # MAG NEAREST
+            gl.glTexParameteri(0x0DE1, 0x2802, 0x812F)    # WRAP_S CLAMP_TO_EDGE
+            gl.glTexParameteri(0x0DE1, 0x2803, 0x812F)    # WRAP_T CLAMP_TO_EDGE
+            gl.glBindTexture(0x0DE1, 0)
+            gl.glEnable(0x0B71)                           # GL_DEPTH_TEST
+            gl.glDisable(0x0B44)                          # GL_CULL_FACE
+
             self.context().aboutToBeDestroyed.connect(self.cleanup, Qt.DirectConnection)
-            fmt = self.context().format()
-            self.owner.status.update(ready=True, opengl=f'{fmt.majorVersion()}.{fmt.minorVersion()}')
+            actual = self.context().format()
+            self.owner.status.update(ready=True,
+                                     opengl=f'{actual.majorVersion()}.{actual.minorVersion()}')
         except Exception as ex:
             self.owner.failed(str(ex))
 
     def clear_records(self):
         for r in self.records:
+            if r.get('vao') is not None:
+                r['vao'].destroy()
             r['vbo'].destroy()
             for t in r['textures']:
                 t.destroy()
         self.records = []
         if self.bone_vbo is not None:
+            self.bone_vao.destroy()
             self.bone_vbo.destroy()
+            self.bone_vao = None
             self.bone_vbo = None
 
     def cleanup(self):
         self.makeCurrent()
         self.clear_records()
-        self.program = None
-        self.line_program = None
+        self.prog = None
+        self.shadow_prog = None
+        self.line_prog = None
         self.doneCurrent()
 
     def upload(self):
         data = self.pending
         self.pending = None
         self.clear_records()
+        gl = self.gl
         for cpu in data['records']:
             r = dict(cpu)
             r['vbo'] = QOpenGLBuffer(QOpenGLBuffer.VertexBuffer)
             r['vbo'].create()
+            r['vao'] = QOpenGLVertexArrayObject(self)
+            r['vao'].create()
+            r['vao'].bind()
             r['vbo'].bind()
             r['vbo'].allocate(cpu['vertices'], len(cpu['vertices']))
+            # Qt's wrapper instead of raw glVertexAttribPointer: PySide6 rejects
+            # the raw call's argument values even though the signature matches.
+            self.prog.bind()
+            for i, (offset, count) in enumerate(((0, 3), (12, 3), (24, 2))):
+                self.prog.enableAttributeArray(i)
+                self.prog.setAttributeBuffer(i, 0x1406, offset, count, 32)
+            self.prog.release()
+            r['vao'].release()
             r['vbo'].release()
             r['textures'] = []
             for key in ('base', 'rough', 'ao', 'normal'):
@@ -320,8 +665,16 @@ class Canvas(QOpenGLWidget):
             raw = np.asarray(self.bones, dtype='<f4').reshape(-1)
             self.bone_vbo = QOpenGLBuffer(QOpenGLBuffer.VertexBuffer)
             self.bone_vbo.create()
+            self.bone_vao = QOpenGLVertexArrayObject(self)
+            self.bone_vao.create()
+            self.bone_vao.bind()
             self.bone_vbo.bind()
             self.bone_vbo.allocate(raw.tobytes(), raw.nbytes)
+            self.line_prog.bind()
+            self.line_prog.enableAttributeArray(0)
+            self.line_prog.setAttributeBuffer(0, 0x1406, 0, 3, 12)
+            self.line_prog.release()
+            self.bone_vao.release()
             self.bone_vbo.release()
         self.center = QVector3D(*data['center'])
         self.radius = max(data['radius'], .001)
@@ -362,16 +715,57 @@ class Canvas(QOpenGLWidget):
         self.pan = QVector3D()
         self.update()
 
+    # -------------------------------------------------------------- drawing
+    def _view_matrices(self):
+        yaw = math.radians(self.yaw)
+        pitch = math.radians(self.pitch)
+        target = self.center + self.pan
+        eye = target + QVector3D(math.sin(yaw) * math.cos(pitch), math.sin(pitch),
+                                 math.cos(yaw) * math.cos(pitch)) * self.distance
+        view = QMatrix4x4()
+        view.lookAt(eye, target, QVector3D(0, 1, 0))
+        projection = QMatrix4x4()
+        projection.perspective(45., max(1, self.width()) / max(1, self.height()),
+                               self.radius * .005, self.radius * 100)
+        return eye, view, projection
+
+    def _shadow_matrix(self):
+        key = np.asarray(LIGHT_DIRS[0], dtype=float)
+        key /= np.linalg.norm(key)
+        center = np.array([self.center.x(), self.center.y(), self.center.z()])
+        radius = self.radius
+        dist = radius * 2.2
+        eye = center + key * dist
+        up = np.array([0.0, 1.0, 0.0]) if abs(key[1]) < 0.95 else np.array([0.0, 0.0, 1.0])
+        f = -key
+        s = np.cross(f, up)
+        s /= np.linalg.norm(s)
+        u = np.cross(s, f)
+        m = np.eye(4)
+        m[0, :3], m[1, :3], m[2, :3] = s, u, -f
+        m[:3, 3] = [-float(s @ eye), -float(u @ eye), float(f @ eye)]
+        view = QMatrix4x4(*[float(v) for v in m.flatten()])
+        ortho = QMatrix4x4()
+        half = radius * 1.06
+        ortho.ortho(-half, half, -half, half, 0.01 * dist, 4.0 * dist)
+        return ortho * view
+
+    def _draw_records(self, shadow=False):
+        gl = self.gl
+        for r in self.records:
+            if r['mesh'] in self.hidden:
+                continue
+            if shadow and r['alpha'] == 'BLEND':
+                continue
+            r['vao'].bind()
+            gl.glDrawArrays(0x0004, 0, r['count'])
+            r['vao'].release()
+
     def paintGL(self):
-        if not self.program or not self.owner.status.get('ready'):
+        if not self.prog or not self.owner.status.get('ready'):
             return
         try:
-            f = self.f
-            f.glClearColor(.075, .085, .10, 1)
-            f.glClear(0x4000 | 0x0100)
-            f.glEnable(0x0B71)
-            f.glEnable(0x809D)  # GL_MULTISAMPLE
-            f.glDisable(0x0B44)
+            gl = self.gl
             if self.clear_requested:
                 self.clear_requested = False
                 self.clear_records()
@@ -380,71 +774,109 @@ class Canvas(QOpenGLWidget):
                 self.upload()
             if not self.records:
                 return
-            yaw = math.radians(self.yaw)
-            pitch = math.radians(self.pitch)
-            target = self.center + self.pan
-            eye = target + QVector3D(math.sin(yaw) * math.cos(pitch), math.sin(pitch),
-                                     math.cos(yaw) * math.cos(pitch)) * self.distance
-            view = QMatrix4x4()
-            view.lookAt(eye, target, QVector3D(0, 1, 0))
-            projection = QMatrix4x4()
-            projection.perspective(45., max(1, self.width()) / max(1, self.height()),
-                                   self.radius * .005, self.radius * 100)
-            p = self.program
+            dpr = self.devicePixelRatioF()
+            width = max(1, int(self.width() * dpr))
+            height = max(1, int(self.height() * dpr))
+            eye, view, projection = self._view_matrices()
+            mvp = projection * view
+            shadow_matrix = self._shadow_matrix()
+            use_shadow = 1 if self.studio else 0
+
+            # ---- shadow pass (key light only; the colour attachment carries z)
+            if use_shadow:
+                self.shadow_fbo.bind()
+                gl.glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE)
+                gl.glClearColor(1.0, 1.0, 1.0, 1.0)
+                gl.glClear(0x4000 | 0x0100)
+                sp = self.shadow_prog
+                sp.bind()
+                gl.glUniformMatrix4fv(self._loc('uLightMVP', sp), 1, False,
+                                      shadow_matrix.data())
+                self._draw_records(shadow=True)
+                sp.release()
+                self.shadow_fbo.release()
+
+            # ---- main pass
+            gl.glViewport(0, 0, width, height)
+            gl.glClearColor(0.055, 0.060, 0.070, 1.0)
+            gl.glClear(0x4000 | 0x0100)
+            gl.glEnable(0x0B71)
+            gl.glDisable(0x0BE2)
+
+            p = self.prog
             p.bind()
-            p.setUniformValue(p.uniformLocation('mvp'), projection * view)
-            p.setUniformValue(p.uniformLocation('eye'), eye)
-            # Scalars go through raw GL on purpose. Qt's setUniformValue(int,
-            # float) resolved to the wrong overload for uniform location 0 and
-            # silently left alphaFactor at 0.0, which discarded every
-            # alpha-tested fragment: hair, lashes and brows disappeared and
-            # only the solid `hair-base` shell was left ("clay hair").
-            f.glUniform1i(p.uniformLocation('useTexture'), 1 if self.show_textures else 0)
-            f.glUniform1i(p.uniformLocation('studio'), 1 if self.studio else 0)
-            for i, name in enumerate(('baseMap', 'roughMap', 'aoMap', 'normalMap')):
-                f.glUniform1i(p.uniformLocation(name), i)
-            for r in sorted(self.records, key=lambda r: r['alpha'] == 'BLEND'):
+            gl.glUniformMatrix4fv(self._loc('uMVP'), 1, False, mvp.data())
+            gl.glUniform3f(self._loc('uEye'), eye.x(), eye.y(), eye.z())
+            gl.glUniform1i(self._loc('uUseTexture'), 1 if self.show_textures else 0)
+            gl.glUniform1i(self._loc('uStudio'), 1 if self.studio else 0)
+            gl.glUniform1i(self._loc('uShadowOn'), use_shadow)
+            gl.glUniform1f(self._loc('uTexelUV'), 1.0 / SHADOW_SIZE)
+            gl.glUniform1f(self._loc('uTexelWorld'), 2.0 * self.radius * 1.06 / SHADOW_SIZE)
+            gl.glUniform1f(self._loc('uExposure'), 2.2)
+            gl.glUniformMatrix4fv(self._loc('uShadowMat'), 1, False, shadow_matrix.data())
+
+            irr, rad, avg = studio_environment()
+            for i in range(9):
+                gl.glUniform3f(self._loc('uSH') + i,
+                               float(irr[i][0]), float(irr[i][1]), float(irr[i][2]))
+                gl.glUniform3f(self._loc('uSHR') + i,
+                               float(rad[i][0]), float(rad[i][1]), float(rad[i][2]))
+            gl.glUniform3f(self._loc('uEnvAvg'), float(avg[0]), float(avg[1]), float(avg[2]))
+            for i in range(3):
+                gl.glUniform3f(self._loc('uLightDir') + i, *[float(v) for v in LIGHT_DIRS[i]])
+                gl.glUniform3f(self._loc('uLightColor') + i, *[float(v) for v in LIGHT_COLORS[i]])
+
+            gl.glUniform1i(self._loc('uBase'), 0)
+            gl.glUniform1i(self._loc('uRough'), 1)
+            gl.glUniform1i(self._loc('uAO'), 2)
+            gl.glUniform1i(self._loc('uNormal'), 3)
+            gl.glUniform1i(self._loc('uShadow'), 4)
+
+            for r in sorted(self.records, key=lambda x: x['alpha'] == 'BLEND'):
                 if r['mesh'] in self.hidden:
                     continue
-                f.glUniform1i(p.uniformLocation('alphaMode'),
-                              {'OPAQUE': 0, 'MASK': 1, 'BLEND': 2}[r['alpha']])
-                f.glUniform1f(p.uniformLocation('alphaFactor'), float(r['alpha_factor']))
-                f.glUniform1i(p.uniformLocation('hair'), int(r.get('hair', 0)))
+                gl.glUniform1i(self._loc('uAlphaMode'),
+                               {'OPAQUE': 0, 'MASK': 1, 'BLEND': 2}[r['alpha']])
+                gl.glUniform1f(self._loc('uAlphaFactor'), float(r['alpha_factor']))
+                gl.glUniform1i(self._loc('uKind'), int(r.get('kind', 0)))
+                gl.glUniform3f(self._loc('uBaseFactor'), *[float(c) for c in r['factor'][:3]])
+                gl.glUniform1f(self._loc('uRoughFactor'), float(r['roughness']))
+                gl.glUniform1f(self._loc('uMetalFactor'), float(r.get('metallic', 1.0)))
+                gl.glUniform1i(self._loc('uHasMR'), int(r.get('has_mr', 0)))
+                gl.glUniform1i(self._loc('uHasNormal'),
+                               int(bool(r['normal']) and self.show_textures))
                 if r['alpha'] == 'BLEND':
-                    f.glEnable(0x0BE2)
-                    f.glBlendFunc(0x0302, 0x0303)
+                    gl.glEnable(0x0BE2)
+                    gl.glBlendFunc(0x0302, 0x0303)
                 else:
-                    f.glDisable(0x0BE2)
-                f.glUniform3f(p.uniformLocation('baseFactor'), *[float(c) for c in r['factor'][:3]])
-                f.glUniform1f(p.uniformLocation('roughFactor'), float(r['roughness']))
-                f.glUniform1i(p.uniformLocation('hasNormal'),
-                              int(bool(r['normal']) and self.show_textures))
+                    gl.glDisable(0x0BE2)
                 for i, tex in enumerate(r['textures']):
                     tex.bind(i)
-                r['vbo'].bind()
-                for i, (offset, count) in enumerate(((0, 3), (12, 3), (24, 2))):
-                    p.enableAttributeArray(i)
-                    p.setAttributeBuffer(i, 0x1406, offset, count, 32)
-                f.glDrawArrays(0x0004, 0, r['count'])
-                r['vbo'].release()
+                gl.glActiveTexture(0x84C4)                 # GL_TEXTURE4
+                gl.glBindTexture(0x0DE1, self.shadow_fbo.texture())
+                gl.glActiveTexture(0x84C0)
+                r['vao'].bind()
+                gl.glDrawArrays(0x0004, 0, r['count'])
+                r['vao'].release()
+            gl.glDisable(0x0BE2)
             p.release()
-            if self.show_bones and self.bones and self.bone_vbo is not None:
-                lp = self.line_program
+
+            if self.show_bones and self.bones and self.bone_vao is not None:
+                gl.glDisable(0x0B71)
+                lp = self.line_prog
                 lp.bind()
-                lp.setUniformValue(lp.uniformLocation('mvp'), projection * view)
-                lp.setUniformValue(lp.uniformLocation('color'), QVector3D(0.95, 0.72, 0.25))
-                f.glDisable(0x0B71)
-                self.bone_vbo.bind()
-                lp.enableAttributeArray(0)
-                lp.setAttributeBuffer(0, 0x1406, 0, 3, 12)
-                f.glDrawArrays(0x0001, 0, len(self.bones) * 2)
-                self.bone_vbo.release()
+                gl.glUniformMatrix4fv(self._loc('uMVP', lp), 1, False, mvp.data())
+                gl.glUniform3f(self._loc('uColor', lp), 0.95, 0.72, 0.25)
+                self.bone_vao.bind()
+                gl.glDrawArrays(0x0001, 0, len(self.bones) * 2)
+                self.bone_vao.release()
                 lp.release()
-                f.glEnable(0x0B71)
+                gl.glEnable(0x0B71)
             self.owner.status['frames'] = self.owner.status.get('frames', 0) + 1
         except Exception as ex:
             self.owner.failed(str(ex))
 
+    # ---------------------------------------------------------------- mouse
     def mousePressEvent(self, e):
         self.last = e.position()
         self.setFocus()

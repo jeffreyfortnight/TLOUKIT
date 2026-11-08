@@ -6,3 +6,4 @@
 - Runtime: Python 3.12.14, PySide6/Shiboken 6.11.0, NumPy 2.3.5, Pillow 12.3.0, lz4 4.4.5, texture2ddecoder 1.0.6. Build: PyInstaller 6.22.3, hooks 2026.8. Это версии фактической среды.
 - В portable включены доступные LICENSE/NOTICE установленных runtime packages в ThirdPartyLicenses. Qt использует системные библиотеки Windows. Несовместимый ICU из Poppler не включается. Blender, Node и игровые архивы не поставляются.
 - three.js/WebEngine удалены. Runtime не использует CDN, telemetry, скачиваемые assets или сетевой API.
+- **AgX display transform** в `app/model_viewer.py` — минимальная реализация Benjamin Wrensch (Missing Deadlines), MIT License, Copyright (c) 2024. Источник: https://iolite-engine.com/blog_posts/minimal_agx_implementation; исходная кривая — AgX Troy Sobotka (https://github.com/sobotka/AgX). Встроена в шейдер как текстовые функции, отдельных файлов не добавлено.

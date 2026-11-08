@@ -35,9 +35,13 @@ def core(source,out):
 
 def ui(out, catalog=None, preview=None):
     """Launch the main window offscreen/visible, cycle the workspaces, grab a
-    screenshot and save the state. The old texture-browser stages are gone
-    with the browser itself (2026-11-05); `preview` is accepted for
-    compatibility and ignored."""
+    screenshot and save the state.
+
+    ``preview`` may name a .glb: it is rendered through the real 3D viewer and
+    saved as ``preview.png``. That is the only way to prove the *frozen* build
+    can compile the renderer's shaders — the unit tests run on the offscreen Qt
+    platform, which has no OpenGL context at all.
+    """
     out=Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
     os.environ['TLOUKIT_DATA_DIR']=str(out/'data')
     import settings as S
@@ -48,10 +52,17 @@ def ui(out, catalog=None, preview=None):
     from PySide6.QtWidgets import QApplication
     from PySide6.QtCore import QTimer
     from ui_main import Main
-    app=QApplication([]);w=Main();w.resize(1720,1000);w.show()
+    app=QApplication([])
     start=time.monotonic()
-    report=dict(frozen=bool(getattr(sys,'frozen',False)),qt_platform=app.platformName(),scale_factor=os.environ.get('QT_SCALE_FACTOR','1'),device_pixel_ratio=w.devicePixelRatioF(),
-        restored_workspace=initial.get('workspace'))
+    report=dict(frozen=bool(getattr(sys,'frozen',False)),qt_platform=app.platformName(),
+                scale_factor=os.environ.get('QT_SCALE_FACTOR','1'),
+                restored_workspace=initial.get('workspace'))
+    if preview:
+        # Before Main exists: one GL window, its own loop. Creating a second
+        # GL surface after the main window is up killed the process silently.
+        _preview_shot(app, preview, out, report)
+    w=Main();w.resize(1720,1000);w.show()
+    report['device_pixel_ratio']=w.devicePixelRatioF()
     finished=[False]
     def save(*_):
         if finished[0]:return
@@ -59,7 +70,8 @@ def ui(out, catalog=None, preview=None):
         try:w._save_state()
         except Exception:report['save_error']=True
         report['seconds']=time.monotonic()-start
-        report['ok']=report.get('visible',False) and not report.get('error')
+        report['ok']=(report.get('visible',False) and not report.get('error')
+                      and not report.get('preview_error'))
         (out/'ui_verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         w.close();QTimer.singleShot(1000,app.quit)
     def begin():
@@ -76,3 +88,37 @@ def ui(out, catalog=None, preview=None):
     QTimer.singleShot(60000,timeout)
     app.exec()
     return 0 if report.get('ok') else 1
+
+
+def _preview_shot(app, glb, out, report):
+    """Render one GLB through the real viewer and record what came out.
+
+    This is the only way to prove the *frozen* build can compile the renderer's
+    shaders: the unit tests run on the offscreen Qt platform, which has no
+    OpenGL context at all.
+    """
+    from PySide6.QtCore import QTimer, QEventLoop
+    from model_viewer import ModelViewer
+    view=ModelViewer();view.resize(900,700);view.show()
+    loop=QEventLoop();state={'done':False}
+    def finish(error=None):
+        if state['done']:return
+        state['done']=True
+        if error:
+            report['preview_error']=error
+        else:
+            view.canvas.grabFramebuffer().save(str(out/'preview.png'))
+            report['preview']=str(glb)
+            report['preview_status']={k:v for k,v in view.status.items() if k!='frames'}
+        loop.quit()
+    def poll():
+        st=view.status
+        if st.get('error'):
+            finish(st['error'])
+        elif st.get('loaded') and st.get('frames'):
+            finish()
+    timer=QTimer();timer.timeout.connect(poll);timer.start(120)
+    QTimer.singleShot(45000,lambda: finish('preview timeout'))
+    view.load_glb(str(glb))
+    loop.exec()
+    view.close()

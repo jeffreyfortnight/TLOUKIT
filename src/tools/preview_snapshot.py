@@ -27,6 +27,8 @@ def main(argv=None):
     ap.add_argument('glb', help='exported model GLB')
     ap.add_argument('out', help='destination PNG')
     ap.add_argument('--closeup', action='store_true', help='frame the head instead of the whole model')
+    ap.add_argument('--yaw', type=float, default=0.0, help='camera yaw in degrees (0 = facing the model)')
+    ap.add_argument('--pitch', type=float, default=0.0, help='camera pitch in degrees')
     ap.add_argument('--size', default='1100x800', help='canvas size, e.g. 1100x800')
     ap.add_argument('--timeout', type=float, default=60.0, help='give up after N seconds')
     args = ap.parse_args(argv)
@@ -56,10 +58,12 @@ def main(argv=None):
         state['shot'] = True
         canvas = viewer.canvas
         if args.closeup:
-            canvas.distance = canvas.radius * 0.45
-            canvas.pan = QVector3D(0.0, canvas.radius * 0.78, 0.0)
-            canvas.update()
-            canvas.repaint()
+            canvas.distance = canvas.radius * 0.66
+            canvas.pan = QVector3D(0.0, canvas.radius * 0.74, 0.0)
+        canvas.yaw = args.yaw
+        canvas.pitch = args.pitch
+        canvas.update()
+        canvas.repaint()
         out = pathlib.Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         canvas.grabFramebuffer().save(str(out))

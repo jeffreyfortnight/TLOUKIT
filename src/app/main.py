@@ -37,7 +37,7 @@ USAGE = """TLOUKIT command line (the GUI needs no arguments):
   --scene-smoke <scene_manifest.json> <blender.exe>
   --export-smoke <outdir>
   --verify-core <pak_folder> <report_dir>
-  --verify-ui <report_dir> [--catalog <db>] [--preview <pak>]
+  --verify-ui <report_dir> [--catalog <db>] [--preview <glb>]
   --help       this text
 Everything prints JSON; exit 0 = ok, 1 = failed run, 2 = bad usage."""
 
@@ -74,7 +74,7 @@ def main(argv):
             i = argv.index(flag)
             return argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("--") else None
         if value('--verify-ui') is None:
-            print("usage: TLOUKIT.exe --verify-ui <report_dir> [--catalog <db>] [--preview <pak>]")
+            print("usage: TLOUKIT.exe --verify-ui <report_dir> [--catalog <db>] [--preview <glb>]")
             return 2
         return ui(value('--verify-ui'), value('--catalog'), value('--preview'))
     if "--preset-list" in (argv or []):

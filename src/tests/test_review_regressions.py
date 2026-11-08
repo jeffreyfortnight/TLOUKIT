@@ -284,13 +284,14 @@ def test_preview_flags_hair_and_keeps_coverage_alpha(tmp_path):
     """
     import model_viewer as MV
     # 1. the shader must cut by coverage, not by a fixed band
-    assert 'if (a < d) discard;' in MV.FRAG
-    assert 'smoothstep' in MV.FRAG
+    assert 'smoothstep(0.08, 0.55, alpha)' in MV.FRAG
+    assert 'hash12(gl_FragCoord.xy)) discard' in MV.FRAG
     assert '0.5 + (d-0.5)' not in MV.FRAG
     # 2. scalars must not go through QOpenGLShaderProgram.setUniformValue
     src = Path(MV.__file__).read_text(encoding='utf-8')
     assert "setUniformValue(p.uniformLocation('alphaFactor')" not in src
-    assert "glUniform1f(p.uniformLocation('alphaFactor')" in src
+    assert "setUniformValue(location" not in src
+    assert "glUniform1f(self._loc('uAlphaFactor')" in src
     # 3. a hair material is flagged for the hair shading branch
     from material_export import write_glb
     arrays=[np.array([[0,0,0],[1,0,0],[0,1,0]],dtype='<f4'),
@@ -312,3 +313,81 @@ def test_preview_flags_hair_and_keeps_coverage_alpha(tmp_path):
     p=tmp_path/'hair.glb';write_glb(p,g,data)
     rec=MV.read_scene(p)['records'][0]
     assert rec['alpha']=='MASK' and rec['hair']==1
+
+
+def test_material_kind_reads_the_games_own_names():
+    """The skin/hair branches must follow the game's material naming, not guesses.
+
+    2026-11-09: the studio renderer softens the terminator only for skin. A
+    token that is merely *contained* in a name would put `headband` or
+    `hair-thin` on the wrong branch, so only the exact last path token counts.
+    """
+    from model_viewer import material_kind
+    cases = {
+        'objects/characters/ellie/head:default,abc,physical-character.fx': 'skin',
+        'objects/characters/ellie/arms:default,abc,physical-character.fx': 'skin',
+        'objects/characters/ellie/arms-epilogue-playerskin:default,abc,x': 'skin',
+        'objects/characters/ellie/hair-thin:default,abc,x': 'hair',
+        'objects/characters/ellie/hair-base:default,abc,x': 'hair',
+        'objects/characters/ellie/headband:default,abc,x': 'cloth',
+        'objects/characters/ellie/eyes:default,abc,x': 'eye',
+        'objects/characters/ellie/jacket:default,abc,x': 'cloth',
+        'objects/characters/ellie/pants-uv:default,abc,x': 'cloth',
+    }
+    for name, expected in cases.items():
+        assert material_kind(name, 'mesh') == expected, name
+    # a strand mesh is hair even when its material is generic
+    assert material_kind('objects/characters/ellie/foliage:default,a,b',
+                         'default_strand_hair_loose_lod0') == 'hair'
+
+
+def test_studio_environment_is_a_lit_rig():
+    """SH9 of the studio must be a plausible, non-negative-after-evaluation rig."""
+    import model_viewer as MV
+    irr, rad, avg = MV.studio_environment()
+    assert irr.shape == (9, 3) and rad.shape == (9, 3) and avg.shape == (3,)
+    assert np.isfinite(irr).all() and np.isfinite(rad).all()
+    # the DC term carries the energy of a lit studio; the average is a mid grey
+    assert irr[0].min() > 0.5
+    assert 0.1 < float(avg.mean()) < 3.0
+    # higher bands are a gradient, not a second sun
+    assert np.abs(irr[1:]).max() < irr[0].min() * 2.0
+
+
+def test_material_kind_reads_the_games_own_names():
+    """The skin/hair branches must follow the game's material naming, not guesses.
+
+    2026-11-09: the studio renderer softens the terminator only for skin. A
+    token that is merely *contained* in a name would put `headband` or
+    `hair-thin` on the wrong branch, so only the exact last path token counts.
+    """
+    from model_viewer import material_kind
+    cases = {
+        'objects/characters/ellie/head:default,abc,physical-character.fx': 'skin',
+        'objects/characters/ellie/arms:default,abc,physical-character.fx': 'skin',
+        'objects/characters/ellie/arms-epilogue-playerskin:default,abc,x': 'skin',
+        'objects/characters/ellie/hair-thin:default,abc,x': 'hair',
+        'objects/characters/ellie/hair-base:default,abc,x': 'hair',
+        'objects/characters/ellie/headband:default,abc,x': 'cloth',
+        'objects/characters/ellie/eyes:default,abc,x': 'eye',
+        'objects/characters/ellie/jacket:default,abc,x': 'cloth',
+        'objects/characters/ellie/pants-uv:default,abc,x': 'cloth',
+    }
+    for name, expected in cases.items():
+        assert material_kind(name, 'mesh') == expected, name
+    # a strand mesh is hair even when its material is generic
+    assert material_kind('objects/characters/ellie/foliage:default,a,b',
+                         'default_strand_hair_loose_lod0') == 'hair'
+
+
+def test_studio_environment_is_a_lit_rig():
+    """SH9 of the studio must be a plausible, non-negative-after-evaluation rig."""
+    import model_viewer as MV
+    irr, rad, avg = MV.studio_environment()
+    assert irr.shape == (9, 3) and rad.shape == (9, 3) and avg.shape == (3,)
+    assert np.isfinite(irr).all() and np.isfinite(rad).all()
+    # the DC term carries the energy of a lit studio; the average is a mid grey
+    assert irr[0].min() > 0.5
+    assert 0.1 < float(avg.mean()) < 3.0
+    # higher bands are a gradient, not a second sun
+    assert np.abs(irr[1:]).max() < irr[0].min() * 2.0

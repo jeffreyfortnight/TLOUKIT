@@ -332,5 +332,24 @@
   альфа 0.16, у `hair-flying-alpha` — 0.08; фиксированный порог 0.4–0.6
   выбрасывал половину полотна и оставлял «гребень», а честная доля (16 %)
   рисует пыльную вуаль. Работает кривая `smoothstep(0.08, 0.55, alpha)` плюс
-  дизеринг по покрытию (`if (a < d) discard;`).
+  дизеринг по покрытию (`if (a < hash12(...)) discard;`).
+- **Превью — OpenGL 3.3 core (с 09.11).** Виджет просит 3.3 Core, функции —
+  через `QOpenGLVersionFunctionsFactory`. В PySide6 6.11 **не обёрнуты**
+  `glGenTextures/glGenFramebuffers/glGenVertexArrays` (есть только `glDelete*`),
+  поэтому текстуры — `QOpenGLTexture`, FBO — `QOpenGLFramebufferObject`,
+  VAO — `QOpenGLVertexArrayObject`. `glVertexAttribPointer` вызывается, но
+  отклоняется с «wrong argument values» при совпадающей сигнатуре — атрибуты
+  ставятся через `QOpenGLShaderProgram.setAttributeBuffer`.
+- **Карта теней без depth-текстуры:** `QOpenGLFramebufferObject` с внутренним
+  форматом `GL_R32F` и `CombinedDepthStencil`; глубина пишется в цвет как
+  `gl_FragCoord.z` и сэмплируется как обычный `sampler2D`. Так обходится
+  отсутствие `glGenTextures` и не нужен depth-attachment.
+- **Studio light — по выбору владельца:** состояние в `preview_studio`
+  (по умолчанию `false`), новый `ModelViewer` получает галочки при создании.
+  Рендер — PBR + карта теней + SH9-окружение + AgX; кривая AgX в
+  `model_viewer.FRAG`, лицензия — `THIRD_PARTY_NOTICES.md`.
+- **Метка экспорта в Characters** — иконка в колонке 0, а не префикс текста:
+  поиск и сохранённое выделение сравнивают подпись. Набор экспортированных
+  считается по тем же путям, что `_export_paths` (проект + `Output/Game`,
+  три layout'а), и пересчитывается при входе в раздел.
 - Правило «никакой отсебятины» — фундамент: недоказанное не применяется.
