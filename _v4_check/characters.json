@@ -1,0 +1,14 @@
+{
+  "variants": 1208,
+  "selected": "Ellie — 14 y.o. Epilogue",
+  "title_after_select": "Ellie — 14 y.o. Epilogue",
+  "btn_clear_enabled_after_select": true,
+  "btn_clear_enabled_before_click": true,
+  "title_after_clear": "Pick a character",
+  "subtitle_after_clear": "Selection cleared. The PAK checkboxes in Archives are unchanged.",
+  "btn_clear_enabled_after_clear": false,
+  "btn_export_enabled_after_clear": false,
+  "placeholder_shown": true,
+  "current_is_none": true,
+  "variant_selected_in_cfg": null
+}

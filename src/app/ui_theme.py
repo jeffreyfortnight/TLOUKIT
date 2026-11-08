@@ -220,6 +220,24 @@ QPushButton#modeButton:checked {{
     border-color: {COLORS['primary']};
     font-weight: 700;
 }}
+/* A tertiary action that must be reachable but must not compete with the
+   workspace's primary button (e.g. "Clear selection" next to a title). */
+QPushButton#quietAction {{
+    background: transparent;
+    color: {COLORS['text_muted']};
+    border: 1px solid transparent;
+    padding: 4px 10px;
+    font-weight: 400;
+}}
+QPushButton#quietAction:hover {{
+    color: {COLORS['text']};
+    border-color: {COLORS['border_strong']};
+}}
+QPushButton#quietAction:disabled {{
+    background: transparent;
+    color: {COLORS['text_disabled']};
+    border-color: transparent;
+}}
 QToolButton {{
     background: transparent;
     color: {COLORS['text_soft']};

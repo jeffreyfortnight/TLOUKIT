@@ -409,7 +409,7 @@ def test_modbuild_switches_mod_when_a_pak_of_another_mod_is_clicked(qtbot, qapp,
     assert item_b is not None
     # 2026-11-05: the mod read moved into a background Job (no UI freeze)
     with qtbot.waitSignal(view.mod_read, timeout=10000):
-        view._load_mod(item_b, open_pak=False)      # both branches now expanded
+        view._preload_mod(item_b)      # both branches now expanded
     view._open_pak(item_b.child(0))
 
     assert view._mod_path == arms
@@ -614,3 +614,40 @@ def test_refresh_keeps_the_branches_the_user_opened(qtbot, qapp, tmp_path):
                  .get("path") == str(mod))
     assert item2.isExpanded(), "a watcher refresh must not close the branch"
     assert item2.child(0).isExpanded(), "the pak branch stays open too"
+
+
+def test_clearing_the_selection_returns_the_workspace_to_empty(qtbot, qapp, tmp_path):
+    """Owner report: a restored outfit filled the view with no way back.
+
+    Clearing is deliberately a view action. The PAK checkboxes in Archives are
+    the user's own selection; a clear button that silently unchecked game
+    archives would be a trap, so this test also pins that it does not call
+    ``apply_character_variant``.
+    """
+    main = _MainStub(tmp_path)
+    view = CharactersView(main)
+    qtbot.addWidget(main)
+    view._variants = [SimpleNamespace(character="Ellie", label="Winter Patrol",
+                                      assembly="Ellie_Winter",
+                                      variant_id="ellie-winter",
+                                      paks=[], note="")]
+    view._exported = set()
+    view._fill_tree()
+    view._current = view._variants[0]
+    view.title.setText("Winter Patrol")
+    view.btn_export.setEnabled(True)
+    view.btn_clear.setEnabled(True)
+    main.cfg["variant_selected"] = "Winter Patrol"
+    applied = []
+    main.apply_character_variant = lambda label: applied.append(label)
+
+    view._clear_selection()
+
+    assert view._current is None
+    assert view.title.text() == "Pick a character"
+    assert "unchanged" in view.subtitle.text()
+    assert not view.btn_export.isEnabled()
+    assert not view.btn_clear.isEnabled()
+    assert "variant_selected" not in main.cfg
+    assert view.stack.currentWidget() is view.placeholder_box
+    assert applied == [], "clearing must not touch the archive selection"

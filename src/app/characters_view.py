@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import pathlib
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QModelIndex, Qt, QTimer
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
                                QLineEdit, QProgressBar, QPushButton, QScrollArea,
                                QSplitter, QStackedWidget, QTextEdit, QTreeWidget,
@@ -110,9 +110,22 @@ class CharactersView(QWidget):
         cv = QVBoxLayout(center)
         cv.setContentsMargins(0, 0, 0, 0)
         cv.setSpacing(6)
+        header = QHBoxLayout()
+        header.setSpacing(8)
         self.title = QLabel("Pick a character")
         self.title.setObjectName("panelTitle")
-        cv.addWidget(self.title)
+        header.addWidget(self.title, 1)
+        # Owner report (2026-11-07): a restored outfit filled the preview and
+        # the inspector, but there was no way back to an empty view.
+        self.btn_clear = QPushButton("Clear selection")
+        self.btn_clear.setObjectName("quietAction")
+        self.btn_clear.setToolTip(
+            "Close this outfit: the preview and the inspector go back to empty.\n"
+            "The PAK checkboxes in Archives are left exactly as they are.")
+        self.btn_clear.setEnabled(False)
+        self.btn_clear.clicked.connect(self._clear_selection)
+        header.addWidget(self.btn_clear)
+        cv.addLayout(header)
         self.subtitle = QLabel("")
         self.subtitle.setObjectName("hint")
         self.subtitle.setWordWrap(True)
@@ -412,6 +425,7 @@ class CharactersView(QWidget):
             return
         self._current = v
         self._last_char = v.character
+        self.btn_clear.setEnabled(True)
         if apply:
             self.main.apply_character_variant(label)
             self.main.cfg["character_filter"] = v.character
@@ -422,6 +436,36 @@ class CharactersView(QWidget):
         if reveal:
             self._reveal_in_tree(v)
         self._show_variant(v)
+
+    def _clear_selection(self):
+        """Return the workspace to its empty state.
+
+        A view action, not an archive action: the PAK checkboxes in Archives
+        belong to the user's own selection and are left untouched. Choosing
+        another outfit re-applies that outfit's PAKs anyway, so nothing here
+        needs to touch them — and a clear button that silently unchecks game
+        archives would be a trap.
+        """
+        self._current = None
+        self._last_char = ""
+        self.main.cfg.pop("variant_selected", None)
+        try:
+            self.main._save_timer.start()
+        except Exception:
+            pass
+        self.tree.setCurrentIndex(QModelIndex())
+        self.tree.clearSelection()
+        self.title.setText("Pick a character")
+        self.subtitle.setText("Selection cleared. The PAK checkboxes in Archives "
+                              "are unchanged.")
+        self.parts.clear()
+        self.skeleton_label.setText("Skeleton: —")
+        self.summary.setText("")
+        self._clear_chips()
+        self.placeholder.setText("No outfit selected.")
+        self._show_preview(None)
+        self.btn_export.setEnabled(False)
+        self.btn_clear.setEnabled(False)
 
     def _reveal_in_tree(self, v, scroll=True):
         """Expand the character of this outfit; optionally scroll to it."""
@@ -460,11 +504,24 @@ class CharactersView(QWidget):
         self._set_chips(v)
         self._load_export_report(v)
 
-    def _set_chips(self, v):
+    def _clear_chips(self):
+        """Remove the material chips now, not on the next event loop turn.
+
+        ``deleteLater`` alone leaves the widgets parented and painted until the
+        loop runs, so a cleared workspace still showed the previous outfit's
+        chips for a frame (and in a screenshot for ever).
+        """
         while self.chips.count():
-            w = self.chips.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+            item = self.chips.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.hide()
+                widget.setParent(None)
+                widget.deleteLater()
+        self.chips.addStretch(1)
+
+    def _set_chips(self, v):
+        self._clear_chips()
         roles = {}
         for p in v.paks:
             roles[p.role] = roles.get(p.role, 0) + 1
@@ -472,7 +529,6 @@ class CharactersView(QWidget):
             chip = QLabel(f"{ROLE_LABEL.get(role, role.title())} {n}")
             chip.setObjectName("dataChip")
             self.chips.addWidget(chip)
-        self.chips.addStretch(1)
 
     def _export_paths(self, v):
         """Newest assembly GLB of this outfit, or (None, None).

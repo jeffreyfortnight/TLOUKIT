@@ -575,6 +575,13 @@ class ModBuildView(QWidget):
         self._mod_read_by_path = {}  # path key -> job_id
         self._active_build_glb = None
         self._active_build_plan = False
+        # Explicit editor activations (a click on a mod or a pak, a build
+        # result, a request from another workspace) are numbered. Background
+        # preloads are not: they fill the tree and the cache only. A read that
+        # finishes after a newer explicit open is therefore dropped instead of
+        # overwriting the editor — that race used to clear the slot table a
+        # couple of seconds after a successful build.
+        self._open_seq = 0
         # open mod state
         self._mod_path = None
         self._entries = []            # [(pak name, bytes)] — current state
@@ -1291,7 +1298,10 @@ class ModBuildView(QWidget):
     def _on_tree_expanded(self, item):
         data = item.data(0, Qt.UserRole) or {}
         if data.get("kind") == "mod" and not item.childCount():
-            self._load_mod(item, open_pak=False)
+            # Expanding a branch is not an intent to change the editor: this
+            # also fires when refresh_all() restores saved branches. Fill the
+            # tree and the cache, leave the open mod alone.
+            self._preload_mod(item)
         elif data.get("kind") == "pak" and not item.childCount():
             self._fill_materials(item)
         elif data.get("kind") == "import":
@@ -1324,8 +1334,10 @@ class ModBuildView(QWidget):
             self._select_project(pathlib.Path(data["project"]))
             self._select_import(pathlib.Path(data["path"]))
         elif kind == "mod":
-            if not item.childCount():
-                self._load_mod(item, open_pak=True)
+            path = data.get("path")
+            if not item.childCount() and path:
+                # A click is an explicit intent: it may change the editor.
+                self.open_mod(path)
             elif item.childCount():
                 self.tree.setCurrentItem(item.child(0))
                 self._open_pak(item.child(0))
@@ -1659,11 +1671,23 @@ class ModBuildView(QWidget):
         self.status.setText("Created %s" % folder)
 
     # ------------------------------------------------------------------ mods
-    def _load_mod(self, item, open_pak=True):
-        """Read a mod's paks in the background and hang them under the item."""
+    def _begin_open(self):
+        """Claim the editor for an explicit open and return its token."""
+        self._open_seq += 1
+        return self._open_seq
+
+    def _is_current_open(self, token):
+        return token == self._open_seq
+
+    def _preload_mod(self, item):
+        """Read a mod's paks in the background and hang them under the item.
+
+        Tree bookkeeping only: children plus a warm cache entry. It must never
+        touch the editor — that is what ``_begin_open`` is for.
+        """
         path = pathlib.Path((item.data(0, Qt.UserRole) or {}).get("path") or "")
         self._read_mod(path, lambda entries:
-                       self._load_mod_done(item, path, entries, open_pak))
+                       self._preload_mod_done(item, path, entries))
 
     def _item_alive(self, item):
         """False when the C++ object was deleted while a read was in flight
@@ -1674,7 +1698,7 @@ class ModBuildView(QWidget):
         except RuntimeError:
             return False
 
-    def _load_mod_done(self, item, path, entries, open_pak):
+    def _preload_mod_done(self, item, path, entries):
         if entries is None:
             return
         if not self._item_alive(item):
@@ -1682,7 +1706,12 @@ class ModBuildView(QWidget):
         data = item.data(0, Qt.UserRole) or {}
         if str(data.get("path") or "").casefold() != str(path).casefold():
             return
-        self._set_mod(path, entries)
+        if item.childCount():
+            return      # already filled by an explicit open of the same mod
+        self._fill_mod_children(item, path, entries)
+
+    def _fill_mod_children(self, item, path, entries):
+        """Hang the mod's paks under its tree node (idempotent)."""
         item.takeChildren()
         for name, pak in entries:
             child = QTreeWidgetItem([name.rsplit("/", 1)[-1], _size_bytes(len(pak)), ""])
@@ -1691,12 +1720,46 @@ class ModBuildView(QWidget):
             child.setToolTip(0, name)
             item.addChild(child)
         item.setExpanded(True)
-        self._update_file_box()
-        if open_pak and item.childCount():
-            self.tree.setCurrentItem(item.child(0))
-            self._open_pak(item.child(0))
 
-    def _read_mod(self, path, on_done):
+    def _child_for(self, item, pak=None):
+        """The tree node of one pak inside a mod, or the first pak."""
+        if item is None or not self._item_alive(item) or not item.childCount():
+            return None
+        if pak:
+            for index in range(item.childCount()):
+                data = item.child(index).data(0, Qt.UserRole) or {}
+                if data.get("entry") == pak:
+                    return item.child(index)
+        return item.child(0)
+
+    def _activate_mod(self, token, item, path, entries, pak=None, material=None):
+        """Give the editor to ``path`` — but only if this request is the newest.
+
+        ``token`` comes from ``_begin_open``. A read that finishes after a
+        newer open request is dropped here instead of overwriting the newer
+        mod, which is exactly the race that used to empty the slot table two
+        seconds after a successful build.
+        """
+        if not self._is_current_open(token):
+            return False
+        if entries is None:
+            self.status.setText("Cannot open %s" % pathlib.Path(path).name)
+            return False
+        self._set_mod(path, entries)
+        if item is not None and self._item_alive(item):
+            self._fill_mod_children(item, path, entries)
+            self.tree.setCurrentItem(item)
+            target = self._child_for(item, pak)
+            if target is not None:
+                self.tree.setCurrentItem(target)
+                data = target.data(0, Qt.UserRole) or {}
+                self._open_pak_continue(data.get("entry"), str(path), material)
+        elif pak:
+            # The tree was rebuilt under us; the editor can still show the pak.
+            self._open_pak_continue(pak, str(path), material)
+        return True
+
+    def _read_mod(self, path, on_done, announce=False):
         """Read a mod in the background and deliver every waiter on the UI thread.
 
         A queued connection to a plain Python closure has no QObject receiver
@@ -1704,6 +1767,9 @@ class ModBuildView(QWidget):
         The small completion poll is a recovery path: if the worker has set its
         result but the queued notification was missed, the UI still consumes
         that result and clears the Reading state exactly once.
+
+        ``announce`` is False for preloads: a branch that the tree restores
+        must not rewrite the status line of the mod the user is working on.
         """
         import game_mod as GM
         from jobs import Job, JobCancelled
@@ -1734,7 +1800,8 @@ class ModBuildView(QWidget):
             self._mod_read_by_path.pop(key, None)
 
         self._reading.add(key)
-        self.status.setText("Reading %s…" % path.name)
+        if announce:
+            self.status.setText("Reading %s…" % path.name)
 
         def work(progress=None, cancel=None, log=None):
             if cancel():
@@ -1744,7 +1811,7 @@ class ModBuildView(QWidget):
         job = Job(work, label="mod read")
         self.main._register_job(job, "read_mod", "")
         record = {"job": job, "key": key, "path": path,
-                  "callbacks": [on_done]}
+                  "callbacks": [on_done], "announce": bool(announce)}
         self._mod_read_jobs[job.job_id] = record
         self._mod_read_by_path[key] = job.job_id
 
@@ -1805,18 +1872,22 @@ class ModBuildView(QWidget):
             self._mod_read_by_path.pop(key, None)
         self._reading.discard(key)
         callbacks = list(record.get("callbacks") or [])
+        announce = bool(record.get("announce"))
 
         entries = None
         try:
             if error:
-                self.status.setText("Cannot read %s" % path.name)
+                if announce or self._mod_path is None:
+                    self.status.setText("Cannot read %s" % path.name)
             elif (result or {}).get("cancelled"):
-                self.status.setText("Reading cancelled")
+                if announce:
+                    self.status.setText("Reading cancelled")
             else:
                 err = ((result or {}).get("errors") or [None])[0]
                 if err:
                     self.main.log_msg("ERROR", "Mod Build: %s" % str(err).splitlines()[0])
-                    self.status.setText("Cannot read %s" % path.name)
+                    if announce or self._mod_path is None:
+                        self.status.setText("Cannot read %s" % path.name)
                 else:
                     entries = (result or {}).get("result") or []
                     try:
@@ -1824,12 +1895,14 @@ class ModBuildView(QWidget):
                     except OSError:
                         mtime = 0
                     self._mod_cache[key] = (mtime, entries)
-                    self.status.setText("Read %s" % path.name)
+                    if announce:
+                        self.status.setText("Read %s" % path.name)
         except Exception as ex:
             self.main.log_msg(
                 "ERROR", "Mod Build: read completion failed: %s: %s" %
                 (type(ex).__name__, ex))
-            self.status.setText("Cannot read %s" % path.name)
+            if announce or self._mod_path is None:
+                self.status.setText("Cannot read %s" % path.name)
             entries = None
         finally:
             # One callback must not prevent the remaining waiters from being
@@ -1895,31 +1968,11 @@ class ModBuildView(QWidget):
             item = self._select_path(path)
         if item is None:
             return False
+        token = self._begin_open()
         self._read_mod(path, lambda entries:
-                       self._open_mod_done(item, path, entries, pak, material))
+                       self._activate_mod(token, item, path, entries, pak, material),
+                       announce=True)
         return True
-
-    def _open_mod_done(self, item, path, entries, pak, material):
-        if entries is None:
-            return
-        if not self._item_alive(item):
-            return
-        data = item.data(0, Qt.UserRole) or {}
-        if str(data.get("path") or "").casefold() != str(path).casefold():
-            return
-        if not item.childCount():
-            self._load_mod_done(item, path, entries, open_pak=False)
-        if not item.childCount():
-            return
-        self.tree.setCurrentItem(item)
-        target = item.child(0)
-        if pak:
-            for i in range(item.childCount()):
-                if (item.child(i).data(0, Qt.UserRole) or {}).get("entry") == pak:
-                    target = item.child(i)
-                    break
-        self.tree.setCurrentItem(target)
-        self._open_pak(target, material=material)
 
     def _fill_materials(self, pak_item):
         """Material children under a pak: the tree replaces the old combo box."""
@@ -1964,20 +2017,18 @@ class ModBuildView(QWidget):
             return
         # A pak can be clicked while another mod is open (several expanded
         # branches): switch the editor to the pak's own mod first, otherwise
-        # the table would keep showing the previous mod's textures.
+        # the table would keep showing the previous mod's textures. The click
+        # is an explicit intent, so it takes a token like any other open.
         if mod_path and (self._mod_path is None
                          or str(self._mod_path).casefold() != str(mod_path).casefold()):
-            self._read_mod(pathlib.Path(mod_path),
-                           lambda entries: self._open_pak_done(entry, mod_path,
-                                                               entries, material))
+            token = self._begin_open()
+            path = pathlib.Path(mod_path)
+            parent = item.parent()
+            self._read_mod(path, lambda entries:
+                           self._activate_mod(token, parent, path, entries,
+                                              entry, material),
+                           announce=True)
             return
-        self._open_pak_continue(entry, mod_path, material)
-
-    def _open_pak_done(self, entry, mod_path, entries, material):
-        if entries is None:
-            return
-        # only switch the editor if the read actually produced the clicked mod
-        self._set_mod(mod_path, entries)
         self._open_pak_continue(entry, mod_path, material)
 
     def _open_pak_continue(self, entry, mod_path, material):
@@ -2843,6 +2894,12 @@ class ModBuildView(QWidget):
 
         self._active_build_glb = str(glb)
         self._active_build_plan = bool(slot_plan or textures)
+        # The source can come from a restored setting rather than from the
+        # click that started this build. Say out loud which file will be read
+        # and where the result goes before anything is written: that silence is
+        # how a sandboxed run once nearly wrote into the real data folder.
+        self.main.log_msg("INFO", "Build mod: reading %s" % glb)
+        self.main.log_msg("INFO", "Build mod: writing %s" % out)
         job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods, white,
                   textures, bool(textures), label='mod build')
         self._build_job = job

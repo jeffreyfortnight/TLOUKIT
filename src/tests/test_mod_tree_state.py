@@ -168,7 +168,7 @@ def test_project_build_files_are_visible_and_openable(qtbot, tmp_path, monkeypat
 
     # open_mod() used to return False because _find_item searched one level only.
     requested = []
-    monkeypatch.setattr(view, "_read_mod", lambda path, callback: requested.append(str(path)))
+    monkeypatch.setattr(view, "_read_mod", lambda path, callback, **_kwargs: requested.append(str(path)))
     assert view.open_mod(mod_path) is True
     assert requested == [str(mod_path)]
     assert view.tree.currentItem() is build_file
@@ -259,7 +259,7 @@ def test_open_mod_keeps_custom_output_in_recent_builds(qtbot, tmp_path, monkeypa
     mod_path = external_dir / "custom.psarc"
     mod_path.write_bytes(b"psarc")
     requested = []
-    monkeypatch.setattr(view, "_read_mod", lambda path, callback: requested.append(str(path)))
+    monkeypatch.setattr(view, "_read_mod", lambda path, callback, **_kwargs: requested.append(str(path)))
 
     assert view.open_mod(mod_path) is True
     assert requested == [str(mod_path)]

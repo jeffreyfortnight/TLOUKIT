@@ -58,6 +58,45 @@ DEFAULTS = {
     "blender_path": "",
 }
 
+# Keys that hold a filesystem path inside the portable tree. ``game_root`` and
+# ``blender_path`` are deliberately absent: they point at the game install and
+# at Blender, which live outside the portable folder by design.
+PATH_KEYS = ("output_root", "last_browse", "last_mod_glb")
+_path_rebinds = []
+
+
+def path_rebinds():
+    """Paths that were re-rooted after the portable folder moved (for the log)."""
+    return list(_path_rebinds)
+
+
+def _restore_paths(cfg):
+    """Expand ``<DATA_ROOT>`` and follow a moved data folder."""
+    global _path_rebinds
+    _path_rebinds = []
+    import portable_paths as PP
+    root = data_dir()
+    for key in PATH_KEYS:
+        value = cfg.get(key)
+        if not isinstance(value, str) or not value:
+            continue
+        original = value
+        value, changed = PP.rebase_legacy(value, root)
+        value = PP.decode(value, root)
+        cfg[key] = value
+        if changed:
+            _path_rebinds.append((key, original, value))
+    view = cfg.get("mod_build_view")
+    if isinstance(view, dict):
+        source = view.get("source")
+        if isinstance(source, str) and source:
+            value, changed = PP.rebase_legacy(source, root)
+            view["source"] = PP.decode(value, root)
+            if changed:
+                _path_rebinds.append(("mod_build_view.source", source,
+                                      view["source"]))
+
+
 def ensure_dirs() -> dict:
     p = default_paths()
     for k in ("settings", "state", "cache", "temp", "jobs", "logs", "mods_source",
@@ -137,11 +176,25 @@ def load_settings() -> dict:
                 cfg[k] = _migrate(v, DEFAULTS[k])
             else:
                 cfg[k] = v  # forward-compatible: keep unknown keys
+    _restore_paths(cfg)
     return cfg
 
 def save_settings(cfg: dict) -> None:
     # strip volatile/internal keys if ever present
     payload = {k: v for k, v in cfg.items() if not k.startswith("_")}
+    # Paths inside the portable tree are stored relative to it, so moving the
+    # folder does not leave the app pointing at the old location.
+    import portable_paths as PP
+    root = data_dir()
+    for key in PATH_KEYS:
+        if isinstance(payload.get(key), str):
+            payload[key] = PP.encode(payload[key], root)
+    view = payload.get("mod_build_view")
+    if isinstance(view, dict):
+        view = dict(view)
+        if isinstance(view.get("source"), str):
+            view["source"] = PP.encode(view["source"], root)
+        payload["mod_build_view"] = view
     atomic_write_json(default_paths()["settings"], payload)
 
 # ---------------- persistent extraction/export history (State/) ----------------
