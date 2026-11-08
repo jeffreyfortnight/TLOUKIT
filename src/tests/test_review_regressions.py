@@ -266,3 +266,49 @@ def test_empty_index_is_honest_success_not_failure(tmp_path):
     assert r['status']=='Success' and r['ok']==0 and r['files']==0 and not r['errors'], r
     assert 'no .pak entries' in r.get('note',''), r
 
+
+
+def test_preview_flags_hair_and_keeps_coverage_alpha(tmp_path):
+    """2026-11-08 owner report: preview hair looked like clay.
+
+    Two separate faults were measured with an offscreen render:
+      * every alpha-tested material (hair cards, lashes, brows) was discarded,
+        so only the solid `hair-base` shell was left. Cause: Qt's
+        `setUniformValue(location, float)` resolved to the wrong overload for
+        uniform location 0 and left `alphaFactor` at 0.0 — the shader then
+        discarded every fragment. Fixed by pushing scalars through raw GL.
+      * the fixed 0.4..0.6 cut band threw away half of each strand sheet, so
+        the surviving cards were sparse. Replaced by coverage dithering.
+    This test is a tripwire for both: it checks the record flag the shader
+    needs and the two source contracts that made the failure silent.
+    """
+    import model_viewer as MV
+    # 1. the shader must cut by coverage, not by a fixed band
+    assert 'if (a < d) discard;' in MV.FRAG
+    assert 'smoothstep' in MV.FRAG
+    assert '0.5 + (d-0.5)' not in MV.FRAG
+    # 2. scalars must not go through QOpenGLShaderProgram.setUniformValue
+    src = Path(MV.__file__).read_text(encoding='utf-8')
+    assert "setUniformValue(p.uniformLocation('alphaFactor')" not in src
+    assert "glUniform1f(p.uniformLocation('alphaFactor')" in src
+    # 3. a hair material is flagged for the hair shading branch
+    from material_export import write_glb
+    arrays=[np.array([[0,0,0],[1,0,0],[0,1,0]],dtype='<f4'),
+            np.array([[0,0,1]]*3,dtype='<f4'),
+            np.array([[0,0],[1,0],[0,1]],dtype='<f4'),
+            np.array([0,1,2],dtype='<u4')]
+    data=b'';views=[];acc=[]
+    for i,a in enumerate(arrays):
+        views.append(dict(buffer=0,byteOffset=len(data),byteLength=a.nbytes));data+=a.tobytes()
+        acc.append(dict(bufferView=i,componentType=5125 if i==3 else 5126,count=3,
+                        type=['VEC3','VEC3','VEC2','SCALAR'][i]))
+    mat=dict(name='objects/characters/ellie/hair-thin:default,abc,physical-character.fx',
+             alphaMode='MASK',alphaCutoff=0.5,pbrMetallicRoughness={})
+    g=dict(asset=dict(version='2.0'),buffers=[{}],bufferViews=views,accessors=acc,
+           materials=[mat],
+           meshes=[dict(name='default_hair_thin_lod0',primitives=[dict(
+               attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2),indices=3,material=0)])],
+           nodes=[dict(mesh=0)])
+    p=tmp_path/'hair.glb';write_glb(p,g,data)
+    rec=MV.read_scene(p)['records'][0]
+    assert rec['alpha']=='MASK' and rec['hair']==1

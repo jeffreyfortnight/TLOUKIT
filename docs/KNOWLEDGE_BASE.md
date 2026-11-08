@@ -319,4 +319,18 @@
   `source/`, `blender/`, `textures/`, `build/`). Аддон находит проект по
   `tloukit_project.json` рядом с заданием; экспорт по умолчанию идёт в
   `<project>/blender`.
+- **Превью: скалярный uniform через `QOpenGLShaderProgram.setUniformValue` не
+  доходит до GPU, если его location == 0** (PySide6 6.x, GL 4.6, проверено
+  08.11.2026). Ошибки нет — вызов молча ничего не делает, uniform остаётся 0.
+  Так «пропали» все MASK-материалы: `alphaFactor` оказался на location 0,
+  `alpha = base.a * 0` → `discard` для каждого фрагмента, и от волос оставалась
+  только сплошная шапка `hair-base` («глина»). Скаляры и сэмплеры в
+  `model_viewer.paintGL` пушатся сырыми `glUniform1f/1i/3f`; `setUniformValue`
+  оставлен только для матриц (`mvp`) и `QVector3D` (`eye`). Проверять превью
+  можно без GUI: `python tools/preview_snapshot.py <model.glb> <out.png> --closeup`.
+- **Альфа волос — это coverage, а не «порог».** У `hair-thin-alpha` средняя
+  альфа 0.16, у `hair-flying-alpha` — 0.08; фиксированный порог 0.4–0.6
+  выбрасывал половину полотна и оставлял «гребень», а честная доля (16 %)
+  рисует пыльную вуаль. Работает кривая `smoothstep(0.08, 0.55, alpha)` плюс
+  дизеринг по покрытию (`if (a < d) discard;`).
 - Правило «никакой отсебятины» — фундамент: недоказанное не применяется.

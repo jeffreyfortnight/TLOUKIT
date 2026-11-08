@@ -26,7 +26,7 @@ uniform sampler2D baseMap; uniform sampler2D roughMap;
 uniform sampler2D aoMap; uniform sampler2D normalMap;
 uniform vec3 baseFactor; uniform float roughFactor; uniform int hasNormal;
 uniform vec3 eye; uniform int alphaMode; uniform float alphaFactor;
-uniform int useTexture; uniform int studio;
+uniform int useTexture; uniform int studio; uniform int hair;
 void main() {
  vec3 n=normalize(N); if (!gl_FrontFacing) n=-n;
  vec4 base = useTexture==1 ? texture2D(baseMap,T) : vec4(1.0,1.0,1.0,1.0);
@@ -42,25 +42,40 @@ void main() {
  }
  float alpha=base.a*alphaFactor;
  if (alphaMode==1) {
-   // Dithered cut-out: a hard 0.5 threshold turns hair and lashes into a comb.
+   // Coverage dithering: a fragment survives in proportion to its own alpha,
+   // so a hair card keeps its full width and only the cut edge fades away.
+   // A hard 0.5 threshold turned hair into a comb; a fixed 0.4..0.6 band
+   // still threw away half of every strand sheet.
+   // The curve is sharpened first: the flyaway sheets ship a mean alpha of
+   // 0.16, and keeping exactly that fraction paints a dusty veil over the
+   // head instead of separate strands.
+   float a=smoothstep(0.08,0.55,alpha);
    float d=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-   if (alpha < 0.5 + (d-0.5)*0.20) discard;
+   if (a < d) discard;
  }
  vec3 albedo=pow(base.rgb,vec3(2.2))*baseFactor;
  float rough=clamp((useTexture==1 ? texture2D(roughMap,T).g : 0.8)*roughFactor,0.04,1.0);
  float ao=useTexture==1 ? texture2D(aoMap,T).r : 1.0;
- vec3 key=normalize(vec3(0.45,0.75,0.55));
- vec3 fill=normalize(vec3(-0.65,0.25,-0.35));
+ vec3 key=normalize(vec3(0.38,0.60,0.70));
+ vec3 fill=normalize(vec3(-0.72,0.20,0.30));
+ vec3 back=normalize(vec3(-0.10,0.42,-0.90));
  vec3 V=normalize(eye-P);
- vec3 sky=vec3(0.62,0.70,0.82), ground=vec3(0.20,0.19,0.17);
- vec3 amb=mix(ground,sky,n.y*0.5+0.5)*0.55*ao;
- float d1=max(dot(n,key),0.0)*0.85;
- float d2=max(dot(n,fill),0.0)*0.30;
- float spec=pow(max(dot(n,normalize(key+V)),0.0),mix(120.0,8.0,rough))*(1.0-rough)*0.35;
- float rim=pow(1.0-max(dot(n,V),0.0),3.0)*0.22;
+ vec3 sky=vec3(0.58,0.63,0.72), ground=vec3(0.24,0.20,0.16);
+ vec3 amb=mix(ground,sky,n.y*0.5+0.5)*0.52*ao;
+ float d1=max(dot(n,key),0.0)*1.00;
+ float d2=max(dot(n,fill),0.0)*0.24;
+ float d3=max(dot(n,back),0.0);
+ // Hair is a rough dielectric with a wide sheen, not polished plastic: the
+ // specular lobe is capped so strands never flash like a hard surface.
+ float specStrength=hair==1 ? 0.09 : 0.35;
+ float specPower=hair==1 ? mix(40.0,5.0,rough) : mix(120.0,8.0,rough);
+ float spec=pow(max(dot(n,normalize(key+V)),0.0),specPower)*(1.0-rough)*specStrength;
+ float fres=pow(1.0-max(dot(n,V),0.0),hair==1 ? 2.6 : 3.0);
+ float rim=fres*(0.16+0.30*d3)*(hair==1 ? 0.55 : 1.0);
  vec3 color;
  if (studio==1) {
-   color=albedo*(amb+d1+d2)+vec3(spec)+vec3(rim)*vec3(0.7,0.8,1.0);
+   color=albedo*(amb+vec3(1.00,0.96,0.90)*d1+vec3(0.80,0.86,1.00)*d2)
+         +vec3(spec)+rim*vec3(0.62,0.66,0.76);
    color=color/(color+vec3(1.0));
  } else {
    // Flat preview: one light, no rim, no tone map — the previous look.
@@ -138,8 +153,14 @@ def read_scene(path, progress=None, cancel=None, log=None):
                 raise ValueError('Preview index outside vertices')
             mat = g.get('materials', [])[p['material']] if 'material' in p else {}
             pbr = mat.get('pbrMetallicRoughness', {})
+            # Hair gets its own specular response (wide sheen instead of a hard
+            # lobe). The hint comes from the material the game ships, not from a
+            # guess about the mesh: every hair material is named `.../hair-*`.
+            mat_name = str(mat.get('name') or '').lower()
+            is_hair = 'hair' in mat_name or 'strand_hair' in mesh_name.lower()
             records.append(dict(
                 mesh=mesh_name,
+                hair=1 if is_hair else 0,
                 vertices=np.column_stack((pos, normal, uv))[indices].astype('<f4').tobytes(),
                 indices=indices.tobytes(), count=len(indices),
                 base=texture(pbr.get('baseColorTexture')),
@@ -373,25 +394,31 @@ class Canvas(QOpenGLWidget):
             p.bind()
             p.setUniformValue(p.uniformLocation('mvp'), projection * view)
             p.setUniformValue(p.uniformLocation('eye'), eye)
-            p.setUniformValue(p.uniformLocation('useTexture'), 1 if self.show_textures else 0)
-            p.setUniformValue(p.uniformLocation('studio'), 1 if self.studio else 0)
+            # Scalars go through raw GL on purpose. Qt's setUniformValue(int,
+            # float) resolved to the wrong overload for uniform location 0 and
+            # silently left alphaFactor at 0.0, which discarded every
+            # alpha-tested fragment: hair, lashes and brows disappeared and
+            # only the solid `hair-base` shell was left ("clay hair").
+            f.glUniform1i(p.uniformLocation('useTexture'), 1 if self.show_textures else 0)
+            f.glUniform1i(p.uniformLocation('studio'), 1 if self.studio else 0)
             for i, name in enumerate(('baseMap', 'roughMap', 'aoMap', 'normalMap')):
-                p.setUniformValue(p.uniformLocation(name), i)
+                f.glUniform1i(p.uniformLocation(name), i)
             for r in sorted(self.records, key=lambda r: r['alpha'] == 'BLEND'):
                 if r['mesh'] in self.hidden:
                     continue
-                p.setUniformValue(p.uniformLocation('alphaMode'),
-                                  {'OPAQUE': 0, 'MASK': 1, 'BLEND': 2}[r['alpha']])
-                p.setUniformValue(p.uniformLocation('alphaFactor'), float(r['alpha_factor']))
+                f.glUniform1i(p.uniformLocation('alphaMode'),
+                              {'OPAQUE': 0, 'MASK': 1, 'BLEND': 2}[r['alpha']])
+                f.glUniform1f(p.uniformLocation('alphaFactor'), float(r['alpha_factor']))
+                f.glUniform1i(p.uniformLocation('hair'), int(r.get('hair', 0)))
                 if r['alpha'] == 'BLEND':
                     f.glEnable(0x0BE2)
                     f.glBlendFunc(0x0302, 0x0303)
                 else:
                     f.glDisable(0x0BE2)
-                p.setUniformValue(p.uniformLocation('baseFactor'), QVector3D(*r['factor']))
-                p.setUniformValue(p.uniformLocation('roughFactor'), float(r['roughness']))
-                p.setUniformValue(p.uniformLocation('hasNormal'),
-                                  int(bool(r['normal']) and self.show_textures))
+                f.glUniform3f(p.uniformLocation('baseFactor'), *[float(c) for c in r['factor'][:3]])
+                f.glUniform1f(p.uniformLocation('roughFactor'), float(r['roughness']))
+                f.glUniform1i(p.uniformLocation('hasNormal'),
+                              int(bool(r['normal']) and self.show_textures))
                 for i, tex in enumerate(r['textures']):
                     tex.bind(i)
                 r['vbo'].bind()
