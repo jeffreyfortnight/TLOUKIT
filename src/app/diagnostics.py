@@ -20,7 +20,15 @@ def core(source,out):
     materials=export_asset(db,asset['id'],out/'materials') if asset else {'status':'Unsupported'}
     report=dict(frozen=bool(getattr(sys,'frozen',False)),python=sys.version,source=str(source),
         paks=len(paks),export=result,index=indexed,validations=validations,materials=materials,
-        ok=bool(records) and all(v['ok'] for v in validations) and not result['skipped'] and materials.get('status') in ('Success','Partial'))
+        # A pak with no geometry is a texture/data resource: skipping it is the
+        # correct outcome, not a failure. Counting it as one made every run of
+        # this check report ok=False, which is how a real regression would hide.
+        unexpected_skips=[s for s in (result.get('skipped') or [])
+                          if str(s.get('status') or '') != 'No geometry'],
+        ok=bool(records) and all(v['ok'] for v in validations)
+           and not [s for s in (result.get('skipped') or [])
+                    if str(s.get('status') or '') != 'No geometry']
+           and materials.get('status') in ('Success','Partial'))
     (out/'core_verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     return 0 if report['ok'] else 1
 
