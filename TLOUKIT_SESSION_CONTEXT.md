@@ -13,9 +13,10 @@
   **Archives** (сырые PSARC/PAK).
 - **Рабочая сборка:** `TLOUKIT.exe` + `_internal` в корне, собрана 08.11
   (`dist_2026-11-08_v4b`, после проверки удалена как дубль).
-- **Тесты:** по CHANGELOG на 08.11 — **406 passed, 1 skipped**. Проверять
-  командой, а не по памяти:
-  `cd src && .venv\Scripts\python.exe -m pytest tests\ -q`.
+- **Тесты:** проверено после уборки 08.11 — **406 passed, 1 skipped,
+  26 subtests** (52 с). Проверять командой, а не по памяти:
+  `cd src && .venv\Scripts\python.exe -m pytest tests\ -q`. Процесс может
+  завершиться известным teardown-сегфолтом `0xC0000005` — это не провал тестов.
 - **Mod Build v4:** открытие мода отделено от фонового чтения (токены,
   `_preload_mod` / `_activate_mod`); пути в настройках переносимы
   (`portable_paths.py`).

@@ -23,8 +23,9 @@
 - **Не удалялись:** `ASTRA ULTRA HIGH OUTPUT`, `comunity mods`, `my_projects`,
   `docs/evidence`, `data`, `TLOUKIT_Data/Projects`, `Mods/Source`,
   `State/textures.sqlite` — это эталоны и данные владельца.
-- Тесты в этой уборке не запускались; актуальный baseline — 406 passed,
-  1 skipped (прогон 08.11, до уборки).
+- **Тесты после уборки:** `406 passed, 1 skipped, 26 subtests` за 52 с.
+  Процесс завершился известным teardown-сегфолтом `0xC0000005`; по MEMORY это
+  нестабильность завершения, к результатам тестов отношения не имеет.
 
 ## 2026-11-08 — Заглушка 64×64 больше не выдаётся за текстуру; EXE пересобран
 
