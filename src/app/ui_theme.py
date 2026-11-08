@@ -378,6 +378,32 @@ QGroupBox::title {{
 }}
 QScrollArea {{ background: transparent; border: none; }}
 
+/* Empty workspaces: a hairline, one sentence, one action. Nothing else. */
+QWidget#emptyState {{ background: transparent; }}
+QLabel#emptyRule {{ background: {COLORS['border_strong']}; border: none; }}
+QLabel#emptyTitle {{
+    color: {COLORS['text']};
+    font-size: 15px;
+    font-weight: 600;
+}}
+QLabel#emptyHint {{
+    color: {COLORS['text_muted']};
+    font-size: 12px;
+    padding-top: 4px;
+}}
+QPushButton#emptyAction {{
+    background: transparent;
+    color: {COLORS['text']};
+    border: 1px solid {COLORS['border_strong']};
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-weight: 600;
+}}
+QPushButton#emptyAction:hover {{
+    background: {COLORS['surface_hover']};
+    border-color: {COLORS['text_muted']};
+}}
+
 /* Menus, tooltips and messages */
 QMenu {{
     background: {COLORS['surface_raised']};

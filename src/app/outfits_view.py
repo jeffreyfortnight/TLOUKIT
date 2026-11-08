@@ -20,8 +20,10 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
 
 from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QSplitter, QTreeWidget,
-                               QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QLineEdit, QPushButton, QSplitter, QStackedWidget,
+                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+
+from empty_state import EmptyState
 
 
 def _read_glb_json(path):
@@ -98,7 +100,7 @@ class OutfitsView(QWidget):
         root.setSpacing(6)
 
         head = QHBoxLayout()
-        self.title = QLabel("Outfits")
+        self.title = QLabel("Library")
         self.title.setObjectName("panelTitle")
         head.addWidget(self.title)
         self.subtitle = QLabel("")
@@ -116,7 +118,18 @@ class OutfitsView(QWidget):
 
         split = QSplitter(Qt.Horizontal)
         self.split = split
-        root.addWidget(split, 1)
+        # An empty library is one sentence and one action, not three headed
+        # tables with nothing under them.
+        self.empty = EmptyState(
+            "No exported assets yet",
+            "Choose a look in Characters and press Export. Every part, mesh and "
+            "texture of that export appears here, down to a single PNG.",
+            "Open Characters",
+            lambda: self.main.workspace.setCurrentIndex(0))
+        self.center = QStackedWidget()
+        self.center.addWidget(self.empty)
+        self.center.addWidget(split)
+        root.addWidget(self.center, 1)
 
         left = QWidget()
         lv = QVBoxLayout(left)
@@ -294,7 +307,7 @@ class OutfitsView(QWidget):
         self._outfits = self.scan()
         self._last_scan_at = time.monotonic()
         self._fill_outfits(force_reload=True)
-        self.subtitle.setText("%d exported outfit(s) on disk · mods live in Mod Build"
+        self.subtitle.setText("%d exported asset(s) on disk · mods live in Mod Build"
                               % len(self._outfits))
 
     def _fill_outfits(self, *_, force_reload=False):
@@ -327,6 +340,7 @@ class OutfitsView(QWidget):
                 "Your exported outfits will appear here.")
         else:
             self._clear_outfit("Choose an exported outfit on the left to browse its parts and textures.")
+        self.center.setCurrentWidget(self.empty if not self._outfits else self.split)
 
     def _clear_outfit(self, hint):
         self._current_glb = None
@@ -338,7 +352,7 @@ class OutfitsView(QWidget):
         self.parts_label.setText("Parts")
         self.parts_hint.setText(hint)
         self.parts_hint.show()
-        self.title.setText("Outfits")
+        self.title.setText("Library")
         self.mat_name.setText("Select a mesh")
         self.maps.clear()
         self.thumb.setPixmap(QPixmap())

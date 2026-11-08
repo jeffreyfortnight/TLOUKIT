@@ -532,7 +532,7 @@ class Main(QMainWindow):
         # exported outfit -> part -> mesh -> texture, extract/replace.
         from outfits_view import OutfitsView
         self.outfits_view = OutfitsView(self)
-        self.workspace.insertTab(1, self.outfits_view, 'Outfits')
+        self.workspace.insertTab(1, self.outfits_view, 'Library')
         # 2026-11-04: everything that TURNS something into a mod (build,
         # materials, texture edits of a finished mod) lives in its own
         # workspace; Outfits stays the export browser.
@@ -607,7 +607,7 @@ class Main(QMainWindow):
         if is_characters or is_outfits:
             self.cfg["workspace"] = "characters" if is_characters else "outfits"
             self.status.showMessage("Characters · pick an outfit, then export" if is_characters
-                                    else "Outfits · exported outfits, parts, textures")
+                                    else "Library · exported assets, parts, textures")
             try:
                 if is_characters:
                     self.characters_view.on_workspace_shown()

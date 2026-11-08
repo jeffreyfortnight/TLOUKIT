@@ -863,6 +863,14 @@ class ModBuildView(QWidget):
         self.slots_hint.setWordWrap(True)
         sv.addWidget(self.slots_hint)
         self.stack.addWidget(slots)
+
+        # page 2 — nothing open yet: say it, do not show an empty table
+        from empty_state import EmptyState
+        self.empty_center = EmptyState(
+            "No mod open",
+            "Pick a file in the tree on the left, or start a project with "
+            "New project… and build your first mod. The result opens here.")
+        self.stack.addWidget(self.empty_center)
         return pane
 
     # ----------------------------------------------------------------- right
@@ -989,6 +997,11 @@ class ModBuildView(QWidget):
         fv2.addWidget(self.build_box)
         fv2.addWidget(self.job_row)
         outer.addWidget(footer)
+        # When the inspector is hidden (nothing open) the footer is the only
+        # widget left and would be stretched over the whole column: the build
+        # card grew to ~580 px with a dead gap between its field and its
+        # checkboxes. The trailing stretch keeps it at its natural height.
+        outer.addStretch(1)
         self.build_footer = footer
         return pane
 
@@ -1080,6 +1093,10 @@ class ModBuildView(QWidget):
         self._restore_expanded(expanded)
         if current is not None:
             self._select_path(current)
+        if self._mod_path is None and self._project is None:
+            # Nothing to inspect: the idle page explains the next step instead
+            # of leaving an empty headed table in the middle of the window.
+            self.stack.setCurrentIndex(2)
         self._sync_watchers()
 
     def _watch_paths(self):
