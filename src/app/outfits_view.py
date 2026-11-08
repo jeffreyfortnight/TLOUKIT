@@ -18,6 +18,7 @@ import time
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
+
 from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QLabel,
                                QLineEdit, QPushButton, QSplitter, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -176,8 +177,7 @@ class OutfitsView(QWidget):
         self.thumb = QLabel()
         self.thumb.setMinimumHeight(180)
         self.thumb.setAlignment(Qt.AlignCenter)
-        self.thumb.setStyleSheet("QLabel { background:#191b1e; border:1px solid #353b43;"
-                                 " border-radius:6px; color:#7d858f; }")
+        self.thumb.setObjectName("previewCanvas")
         self.thumb.setText("no map selected")
         rv.addWidget(self.thumb, 1)
         self.maps = QTreeWidget()
@@ -199,6 +199,7 @@ class OutfitsView(QWidget):
         self.btn_extract.clicked.connect(self._extract)
         self.btn_extract.setEnabled(False)
         self.btn_replace = QPushButton("Replace PNG…")
+        self.btn_replace.setObjectName("primaryAction")
         self.btn_replace.setToolTip("Copy an edited PNG over the exported one. The 3D preview "
                                     "updates after the GLB is rebuilt (stage C).")
         self.btn_replace.clicked.connect(self._replace)

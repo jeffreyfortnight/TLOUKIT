@@ -56,107 +56,8 @@ CHILD_CAP = 10000      # one PSARC in this game has 8004 TOC entries; show the f
 EXPAND_PERSIST_CAP = 200
 CHECK_PERSIST_CAP = 100000
 
-QSS = """
-/* TLOUKIT theme — one neutral surface scale, one steel-blue accent.
-   Rules of the system: hairline borders, generous padding, one accent
-   reserved for the primary action and the active tab/selection. */
+from ui_theme import QSS
 
-QWidget { background: #17191c; color: #e8ebee; font-family: "Segoe UI"; font-size: 12px; }
-QMainWindow, QDialog { background: #17191c; }
-
-/* ---- surfaces ---- */
-QToolBar#mainToolbar { background: #1c1f23; border: none; border-bottom: 1px solid #2b3036; spacing: 6px; padding: 8px 10px; }
-QStatusBar { background: #1c1f23; color: #9aa2ac; border-top: 1px solid #2b3036; }
-QTabWidget::pane { border: 1px solid #2b3036; border-radius: 0 0 4px 4px; top: -1px; }
-QTabBar { qproperty-drawBase: 0; }
-QTabBar::tab { background: transparent; color: #9aa2ac; padding: 10px 20px; border-bottom: 2px solid transparent; font-weight: 600; }
-QTabBar::tab:hover { color: #cfd5dc; }
-QTabBar::tab:selected { color: #f2f5f8; border-bottom: 2px solid #6f8fb2; }
-
-/* ---- text ---- */
-QLabel { color: #c9cfd7; background: transparent; }
-/* 2026-11-05 (review): QLabel#title was removed — no widget ever set that
-   objectName, so the rule was dead CSS. panelTitle is the one title style. */
-QLabel#panelTitle { color: #eef0f3; font-size: 13px; font-weight: 600; padding: 3px 1px; }
-QLabel#hint { color: #8a919b; font-size: 11px; }
-
-/* ---- inputs ---- */
-QLineEdit { background: #121417; color: #edf0f3; border: 1px solid #30353c; border-radius: 5px; padding: 7px 10px; selection-background-color: #3d4a5a; }
-QLineEdit:hover { border-color: #3d444c; }
-QLineEdit:focus { border: 1px solid #6f8fb2; }
-QTextEdit, QPlainTextEdit { background: #121417; color: #d3d8de; border: 1px solid #2b3036; border-radius: 5px; padding: 6px; selection-background-color: #3d4a5a; }
-QTextEdit#detailsPane, QTextEdit#activityLog { background: #121417; color: #d8dce1; border: 1px solid #2b3036; }
-QComboBox { background: #23272c; color: #e6e9ed; border: 1px solid #31363d; border-radius: 5px; padding: 6px 10px; min-height: 20px; }
-QComboBox:hover { border-color: #3d444c; }
-QComboBox:focus { border-color: #6f8fb2; }
-QComboBox::drop-down { border: none; width: 22px; }
-QComboBox::down-arrow { image: none; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #8a919b; margin-right: 8px; }
-QComboBox QAbstractItemView { background: #1e2126; color: #e8eaed; selection-background-color: #35414f; selection-color: #ffffff; border: 1px solid #31363d; outline: 0; }
-
-/* ---- buttons ---- */
-QPushButton { background: #26292e; color: #e6e9ed; border: 1px solid #3a3f46; border-radius: 5px; padding: 7px 12px; min-height: 18px; }
-QPushButton:hover { background: #2f333a; border-color: #4d545d; }
-QPushButton:pressed { background: #1e2125; border-color: #6f8fb2; }
-QPushButton:focus { border: 1px solid #6f8fb2; }
-QPushButton:disabled { background: #1f2125; color: #6d747d; border-color: #2b2f34; }
-QPushButton:checked, QPushButton#modeButton:checked { background: #2f3a47; color: #ffffff; border-color: #52687f; }
-QPushButton#primaryAction { background: #3f5878; border-color: #55708f; color: #ffffff; font-weight: 600; }
-QPushButton#primaryAction:hover { background: #4a6689; border-color: #6f8fb2; }
-QPushButton#primaryAction:pressed { background: #3a5070; }
-QPushButton#primaryAction:disabled { background: #242a31; color: #6d747d; border-color: #2b3036; }
-QToolButton { background: transparent; color: #d3d8de; border: 1px solid transparent; border-radius: 5px; padding: 6px 10px; }
-QToolButton:hover { background: #262a2f; border-color: #3a3f46; }
-QToolButton:pressed, QToolButton:checked { background: #2f3a47; border-color: #52687f; }
-QToolButton#activityToggle { border: 1px solid #31363d; border-radius: 4px; padding: 2px 8px; color: #d3d8de; background: #1c1f23; }
-
-/* ---- check boxes and radio buttons (dark theme needs explicit indicators) ---- */
-QCheckBox, QRadioButton { color: #c9cfd7; spacing: 8px; background: transparent; }
-QCheckBox::indicator, QRadioButton::indicator { width: 16px; height: 16px; border: 1px solid #4a515a; background: #121417; }
-QCheckBox::indicator { border-radius: 4px; }
-QRadioButton::indicator { border-radius: 8px; }
-QCheckBox::indicator:hover, QRadioButton::indicator:unchecked:hover { border-color: #6f8fb2; background: #1a1e23; }
-QCheckBox::indicator:checked { background: #4f6b8f; border-color: #6f8fb2; image: none; }
-QRadioButton::indicator:checked { background: #4f6b8f; border: 3px solid #6f8fb2; }
-QCheckBox::indicator:checked:hover, QRadioButton::indicator:checked:hover { border-color: #8aa5c4; }
-QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { border-color: #2b2f34; background: #1c1f23; }
-
-/* ---- item views ---- */
-QTreeWidget, QTreeView, QListWidget { background: #1b1e22; color: #e3e7eb; border: 1px solid #2b3036; alternate-background-color: #1f2226; outline: 0; }
-QTreeWidget::item, QTreeView::item { padding: 4px 3px; border: none; }
-QTreeWidget::item:hover, QTreeView::item:hover { background: #262b31; }
-QTreeWidget::item:selected, QTreeView::item:selected { background: #35414f; color: #ffffff; }
-QTreeWidget#assetTree { font-size: 12px; }
-QTableWidget { background: #1b1e22; alternate-background-color: #1f2226; color: #e3e7eb; gridline-color: #2b3036; selection-background-color: #35414f; selection-color: #ffffff; border: 1px solid #2b3036; }
-QHeaderView { background: #20242a; }
-QHeaderView::section { background: #20242a; color: #b9c0c9; border: none; border-right: 1px solid #2b3036; border-bottom: 1px solid #2b3036; padding: 7px 9px; font-size: 11px; font-weight: 600; }
-
-/* ---- scrollbars: slim, out of the way ---- */
-QScrollBar:vertical { background: transparent; width: 10px; margin: 2px 3px 2px 1px; }
-QScrollBar::handle:vertical { background: #33383f; border-radius: 4px; min-height: 32px; }
-QScrollBar::handle:vertical:hover { background: #454c55; }
-QScrollBar:horizontal { background: transparent; height: 10px; margin: 1px 2px 3px 2px; }
-QScrollBar::handle:horizontal { background: #33383f; border-radius: 4px; min-width: 32px; }
-QScrollBar::handle:horizontal:hover { background: #454c55; }
-QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
-QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
-
-/* ---- progress, splitters, groups ---- */
-QProgressBar { background: #121417; border: 1px solid #2b3036; border-radius: 4px; text-align: center; color: #e6e8eb; height: 17px; }
-QProgressBar::chunk { background: #4f6b8f; border-radius: 3px; }
-QSplitter::handle { background: #262a2f; }
-QSplitter::handle:hover { background: #3d4a5a; }
-QGroupBox { color: #c9cfd7; border: 1px solid #2b3036; border-radius: 6px; margin-top: 12px; padding: 10px 8px 8px 8px; font-weight: 600; }
-QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; color: #9aa2ac; }
-
-/* ---- menus, tooltips, messages ---- */
-QMenu { background: #1e2126; color: #e8eaed; border: 1px solid #31363d; padding: 5px; }
-QMenu::item { padding: 7px 26px 7px 12px; border-radius: 4px; }
-QMenu::item:selected { background: #35414f; }
-QMenu::separator { height: 1px; background: #2b3036; margin: 5px 8px; }
-QToolTip { background: #22262b; color: #e6e9ed; border: 1px solid #3a3f46; padding: 6px 8px; font-size: 11px; }
-QMessageBox { background: #1d2024; }
-QMessageBox QLabel { color: #dde2e8; }
-"""
 
 
 def _resolve_material_overrides(path, owners, overrides_by_source, sid_by_source,
@@ -299,7 +200,8 @@ class Main(QMainWindow):
         tb.setMovable(False)
         tb.setFloatable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.addToolBar(tb)
+        # Archive source controls belong to Archives, not to every workspace.
+        self.main_toolbar = tb
         # 2026-11-02 (owner screenshot): two QWidgetActions side by side were
         # painted twice — a ghost row of buttons hung above Game/Mods. One
         # container widget avoids the double paint and reads as a segmented
@@ -311,11 +213,15 @@ class Main(QMainWindow):
         self.btn_game = QPushButton()
         self.btn_game.setCheckable(True)
         self.btn_game.setObjectName("modeButton")
+        self.btn_game.setAccessibleName("Game archive source")
+        self.btn_game.setToolTip("Browse the original game archives")
         self.btn_game.clicked.connect(lambda: self.set_mode("Game"))
         mode_lay.addWidget(self.btn_game)
         self.btn_mods = QPushButton()
         self.btn_mods.setCheckable(True)
         self.btn_mods.setObjectName("modeButton")
+        self.btn_mods.setAccessibleName("Mod archive source")
+        self.btn_mods.setToolTip("Browse your installed and built mod archives")
         self.btn_mods.clicked.connect(lambda: self.set_mode("Mods"))
         mode_lay.addWidget(self.btn_mods)
         tb.addWidget(mode_box)
@@ -326,14 +232,19 @@ class Main(QMainWindow):
         # entirely — the tooltip and the Sources panel carry the same data.
         self.btn_game_path = QPushButton("Game Path")
         self.btn_game_path.setToolTip("Choose the game folder")
+        self.btn_game_path.setAccessibleName("Choose game folder")
         self.btn_game_path.clicked.connect(self.browse)
-        tb.addWidget(self.btn_game_path)
+        # Keep the QWidgetAction handle: hiding only its child button is
+        # undone by QToolBar relayout (for example during translation).
+        self.btn_game_path_action = tb.addWidget(self.btn_game_path)
         tb.addSeparator()
 
         self.btn_refresh = QPushButton()
+        self.btn_refresh.setAccessibleName("Refresh archive list")
         self.btn_refresh.clicked.connect(self.initial_scan)
         tb.addWidget(self.btn_refresh)
         self.btn_rescan = QPushButton()
+        self.btn_rescan.setAccessibleName("Rebuild archive index")
         self.btn_rescan.clicked.connect(lambda: self.initial_scan(full=True))
         tb.addWidget(self.btn_rescan)
 
@@ -403,6 +314,7 @@ class Main(QMainWindow):
         self.assets_hint.setObjectName("hint")
         _head.addWidget(self.assets_hint)
         _ap.addLayout(_head)
+        _ap.addWidget(self.main_toolbar)
         _ap.addWidget(self.split, 1)
         self.workspace.addTab(self.assets_page, 'Archives')
         root.addWidget(self.workspace, 1)
@@ -671,6 +583,11 @@ class Main(QMainWindow):
         is_mod_build = widget is getattr(self, "mod_build_view", None)
         is_archives = widget is getattr(self, "assets_page", None)
         chrome = not (is_characters or is_outfits or is_mod_build)
+        # Game/Mods, game path and archive maintenance are meaningful only in
+        # the raw Archives workspace. Keeping them visible everywhere made the
+        # global shell compete with the active task and implied false context.
+        self.main_toolbar.setVisible(is_archives)
+        self.btn_game_path_action.setVisible(is_archives and self.mode == "Game")
         self.bot.setVisible(chrome and self.btn_log_toggle.isChecked())
         self.btn_window.setVisible(chrome)
         # The log drawer is hidden in Characters, so its toggle must be
@@ -1162,6 +1079,10 @@ class Main(QMainWindow):
                 0, "Game content only — switch back to Game" if is_mods else "")
             if is_mods:
                 self.workspace.setCurrentWidget(self.assets_page)
+            # Source-mode changes do not emit currentChanged when Archives is
+            # already selected, so update this context action explicitly.
+            self.btn_game_path_action.setVisible(
+                self.workspace.currentWidget() is self.assets_page and not is_mods)
         except Exception:
             pass
         self._apply_lang(); self.reload_tree()

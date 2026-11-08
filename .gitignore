@@ -54,3 +54,11 @@ TLOUKIT_Data_Test/
 
 # owner scratch: test mods built by hand (Jordan swap and friends)
 my_projects/
+
+# external AI review hand-off (source snapshots, screenshots, chat transcripts).
+# The findings worth keeping live in docs/; the raw artefacts do not belong in
+# the repository — they are regenerated for every review round.
+aioutput/
+ui_evidence/
+post_patch_evidence/
+v3_evidence/

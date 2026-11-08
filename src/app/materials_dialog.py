@@ -21,6 +21,8 @@ import pathlib
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
+import ui_theme as Theme
+
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget,
@@ -70,12 +72,13 @@ class MaterialSlotsDialog(QDialog):
         head.setWordWrap(True)
         root.addWidget(head)
         legend = QLabel(
-            "<span style='color:#8fd6a6;'>Green</span> — a slot that takes one of "
+            f"<span style='color:{Theme.color('success')}'>Green</span> — a slot that takes one of "
             "your maps (colour, relief, occlusion/roughness). "
-            "<span style='color:#e59a9a;'>Red</span> — a layer slot that can be "
+            f"<span style='color:{Theme.color('danger')}'>Red</span> — a layer slot that can be "
             "blanked, otherwise it draws the old part's details. "
-            "<span style='color:#8a919b;'>Grey</span> — shared with another "
+            f"<span style='color:{Theme.color('text_muted')}'>Grey</span> — shared with another "
             "material, locked.")
+        legend.setObjectName("statusLegend")
         legend.setWordWrap(True)
         root.addWidget(legend)
 
@@ -160,11 +163,11 @@ class MaterialSlotsDialog(QDialog):
     def _tint(self, index, row):
         """Green = takes a map, red = can be blanked, grey = shared."""
         if not row["editable"]:
-            colour, text = QColor("#2a2d31"), QColor("#8a919b")
+            colour, text = QColor(Theme.color("info_bg")), QColor(Theme.color("text_muted"))
         elif row["recommend"] == REPLACE:
-            colour, text = QColor("#1f3a2b"), QColor("#cfe8d8")
+            colour, text = QColor(Theme.color("success_bg")), QColor(Theme.color("success"))
         elif row["recommend"] == NEUTRALISE:
-            colour, text = QColor("#3a2222"), QColor("#f0c9c9")
+            colour, text = QColor(Theme.color("danger_bg")), QColor(Theme.color("danger"))
         else:
             return
         for column in (0, 1, 2):

@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-11-07 — UX v3: Mod Build read reliability and v2 hotfixes
+
+- Incorporated the three Windows hotfixes found during the owner's real-data
+  run: the `imports` tree role now maps to the on-disk `blender` folder;
+  Game Path visibility is controlled through the `QWidgetAction` returned by
+  `QToolBar.addWidget`; and the offscreen button sweep skips `InstantPopup`
+  menus rather than opening an unclosable popup.
+- Replaced the Mod Build reader's queued plain-function callback with a bound
+  `@Slot(dict)` receiver on `ModBuildView`, preserving Qt thread affinity.
+- Added a completion poll as a recovery path when a worker has completed but
+  its queued notification was missed. Finalization is idempotent, clears the
+  per-path `Reading` marker before calling waiters, fans out to concurrent
+  callers, and isolates callback exceptions.
+- Added Qt regressions for async read cleanup/recovery, concurrent read
+  coalescing, Game Path relayout, and project Build-folder rendering.
+- Local validation: changed Python sources compile; 7 available pure-Python UX
+  tests pass. PySide6/pytest-qt are not installed in this review container, so
+  the Qt regression tests and Windows GUI have not been run here. The owner's
+  prior 388 passed / 1 skipped result applies to the hotfixed v2 tree, not this
+  additional v3 reader change.
+
+## 2026-11-06 — UX-патч: единая тёмная тема и контекстная навигация
+
+- Добавлен `src/app/ui_theme.py`: единая палитра, единый стиль кнопок, полей,
+  таблиц, вкладок, скроллбаров и полос прогресса. Основа — почти чёрный фон и
+  белые главные действия; зелёный/янтарный/красный оставлены только для
+  семантических статусов.
+- Панель Game/Mods, Game Path, Refresh, Rescan и меню обслуживания архивов
+  перенесена внутрь Archives. В Characters, Outfits и Mod Build эти элементы
+  больше не занимают место и не создают ложный контекст.
+- Game Path видна только для источника Game; обновление видимости работает и
+  при смене режима без смены текущей вкладки.
+- Preview canvas, data chips и цветные легенды Materials используют общую
+  дизайн-систему; Replace PNG в Outfits оформлена как главное контекстное
+  действие.
+- Базовый размер шрифта немного увеличен. Добавлены тесты палитры/QSS и
+  Qt-регрессия контекстной панели.
+- Форматы архивов, экспорт, материал-планер и сборка модов не менялись.
+- Проверка в этой среде ограничена синтаксисом и headless-тестами: PySide6 здесь
+  не установлен, поэтому запуск окна и Windows-визуальная проверка не выполнены.
+  Подробности и список нужных screenshot-состояний: `docs/UX_REVIEW_2026-11-06.md`.
+
 ## 2026-11-06 (ночь 3) — Materials переделан в тот дизайн, который владелец выбрал
 
 Владелец: «91.png мне не нравится, какие-то пути; 90.png куда понятнее и без

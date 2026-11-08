@@ -17,7 +17,7 @@ import re
 import shutil
 import time
 
-from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
+from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget)
 
 from outfits_view import _read_glb_json
+import ui_theme as Theme
 
 _BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
 
@@ -364,10 +365,11 @@ class MultiTargetsDialog(QDialog):
         head.setWordWrap(True)
         root.addWidget(head)
         legend = QLabel(
-            "<span style='color:#8fd6a6;'>Green</span> — takes one of your maps. "
-            "<span style='color:#e59a9a;'>Red</span> — layer slot, blanked. "
-            "<span style='color:#8a919b;'>Grey</span> — shared, or not on every "
+            f"<span style='color:{Theme.color('success')}'>Green</span> — takes one of your maps. "
+            f"<span style='color:{Theme.color('danger')}'>Red</span> — layer slot, blanked. "
+            f"<span style='color:{Theme.color('text_muted')}'>Grey</span> — shared, or not on every "
             "submesh; left alone.")
+        legend.setObjectName("statusLegend")
         legend.setWordWrap(True)
         root.addWidget(legend)
 
@@ -526,11 +528,11 @@ class MultiTargetsDialog(QDialog):
     def _tint(self, index, row):
         action = self._action_for(row)
         if not row.get("editable_count"):
-            colour, text = QColor("#2a2d31"), QColor("#8a919b")
+            colour, text = QColor(Theme.color("info_bg")), QColor(Theme.color("text_muted"))
         elif action == REPLACE:
-            colour, text = QColor("#1f3a2b"), QColor("#cfe8d8")
+            colour, text = QColor(Theme.color("success_bg")), QColor(Theme.color("success"))
         elif action == BLANK:
-            colour, text = QColor("#3a2222"), QColor("#f0c9c9")
+            colour, text = QColor(Theme.color("danger_bg")), QColor(Theme.color("danger"))
         else:
             return
         for column in (0, 1, 2):
@@ -569,6 +571,8 @@ class ModBuildView(QWidget):
         self._build_busy = False
         self._build_job = None
         self._reading = set()   # mod paths with a read in flight
+        self._mod_read_jobs = {}  # job_id -> {job, key, path, callbacks}
+        self._mod_read_by_path = {}  # path key -> job_id
         self._active_build_glb = None
         self._active_build_plan = False
         # open mod state
@@ -589,6 +593,8 @@ class ModBuildView(QWidget):
         self._mod_cache = {}          # str(path) -> (mtime, [(pak, bytes)])
         self._project = None
         self._glb_map = None
+        self._glb_material_active = False
+        self._recent_build_paths = []
         self._watcher = QFileSystemWatcher(self)
         self._watcher.directoryChanged.connect(self._schedule_refresh)
         self._watcher.fileChanged.connect(self._schedule_refresh)
@@ -596,6 +602,13 @@ class ModBuildView(QWidget):
         self._refresh_timer.setSingleShot(True)
         self._refresh_timer.setInterval(600)
         self._refresh_timer.timeout.connect(self._on_watch_refresh)
+        # A bound QObject slot is the primary delivery path. This timer is a
+        # low-cost recovery path for a completed Job whose queued signal was
+        # not delivered (for example while the UI was rebuilding). It only
+        # runs while at least one mod read is in flight.
+        self._mod_read_poll = QTimer(self)
+        self._mod_read_poll.setInterval(300)
+        self._mod_read_poll.timeout.connect(self._poll_mod_read_jobs)
         self._pending_refresh = False
         # Expanded branches restored from settings before the tree exists (the
         # view is built, then _restore_state runs, then the first scan fills the
@@ -610,6 +623,7 @@ class ModBuildView(QWidget):
         self._split_dragged = False
         self._placing = False
         self._build()
+        self._update_file_box()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -857,6 +871,7 @@ class ModBuildView(QWidget):
         outer.setSpacing(6)
 
         scroll = QScrollArea()
+        self.inspector_scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
         outer.addWidget(scroll, 1)
@@ -866,14 +881,13 @@ class ModBuildView(QWidget):
         v.setSpacing(8)
 
         slot_box = QGroupBox("Texture slot")
+        self.slot_box = slot_box
         sv = QVBoxLayout(slot_box)
         sv.setSpacing(6)
         self.preview = QLabel("no slot selected")
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumHeight(160)
-        self.preview.setStyleSheet(
-            "QLabel { background:#191b1e; border:1px solid #353b43;"
-            " border-radius:6px; color:#7d858f; }")
+        self.preview.setObjectName("previewCanvas")
         sv.addWidget(self.preview)
         self.slot_info = QLabel("")
         self.slot_info.setObjectName("hint")
@@ -907,6 +921,7 @@ class ModBuildView(QWidget):
         v.addWidget(slot_box)
 
         file_box = QGroupBox("Mod file")
+        self.file_box = file_box
         fv = QVBoxLayout(file_box)
         fv.setSpacing(6)
         self.file_info = QLabel("No mod open")
@@ -963,9 +978,11 @@ class ModBuildView(QWidget):
         fv2 = QVBoxLayout(footer)
         fv2.setContentsMargins(0, 0, 4, 0)
         fv2.setSpacing(6)
-        fv2.addWidget(self._build_build_box())
+        self.build_box = self._build_build_box()
+        fv2.addWidget(self.build_box)
         fv2.addWidget(self.job_row)
         outer.addWidget(footer)
+        self.build_footer = footer
         return pane
 
     def _build_build_box(self):
@@ -1049,6 +1066,7 @@ class ModBuildView(QWidget):
         self.tree.clear()
         projects = self._fill_projects()
         mods = self._fill_mods()
+        self._fill_recent_builds()
         self.tree_hint.setText(
             "%d project(s) · %d mod file(s). Double-click a file to open it."
             % (projects, mods))
@@ -1124,15 +1142,20 @@ class ModBuildView(QWidget):
                                               "path": str(folder),
                                               "target": str(source or "")})
             if source is None:
-                src_item.setForeground(1, QColor("#8a919b"))
+                src_item.setForeground(1, QColor(Theme.color("text_muted")))
             item.addChild(src_item)
             for role, label, files in (
                     ("imports", "Blender imports", scans["imports"]),
                     ("textures", "Textures", scans["textures"]),
                     ("build", "Build", scans["builds"])):
                 folder_item = QTreeWidgetItem([label, str(len(files)), ""])
+                # The tree calls this role "imports", while project_store's
+                # on-disk folder is named "blender". Keep the UI role stable
+                # and translate only at the storage boundary.
+                storage_role = "blender" if role == "imports" else role
                 folder_item.setData(0, Qt.UserRole, {"kind": "folder", "role": role,
-                                                     "path": str(folder)})
+                                                     "path": str(folder),
+                                                     "folder": str(PS.folders(folder)[storage_role])})
                 item.addChild(folder_item)
                 if role == "imports":
                     for path in files:
@@ -1147,10 +1170,24 @@ class ModBuildView(QWidget):
                         child.setToolTip(0, str(path))
                         child.addChild(QTreeWidgetItem(["", "", ""]))
                         folder_item.addChild(child)
+                elif role == "build":
+                    # Build used to show only a count. The published .psarc
+                    # files were therefore invisible to the tree model, which
+                    # also made open_mod() fail immediately after a build.
+                    # Make each output a real, openable node just like a mod
+                    # under Game mods / TLOUKIT source.
+                    for path in files:
+                        child = QTreeWidgetItem([path.name, _size(path), "built"])
+                        child.setData(0, Qt.UserRole, {
+                            "kind": "mod", "path": str(path), "toggle": False,
+                            "project": str(folder), "role": "build",
+                        })
+                        child.setToolTip(0, str(path))
+                        folder_item.addChild(child)
         if not items:
             empty = QTreeWidgetItem(["No projects yet", "export from Characters", ""])
             empty.setData(0, Qt.UserRole, {"kind": "hint"})
-            empty.setForeground(0, QColor("#8a919b"))
+            empty.setForeground(0, QColor(Theme.color("text_muted")))
             group.addChild(empty)
         return len(items)
 
@@ -1175,30 +1212,78 @@ class ModBuildView(QWidget):
                                               "toggle": is_game})
                 item.setToolTip(0, str(path))
                 if state == "off":
-                    item.setForeground(2, QColor("#8a919b"))
+                    item.setForeground(2, QColor(Theme.color("text_muted")))
                 elif state == "src":
-                    item.setForeground(2, QColor("#7f93a8"))
+                    item.setForeground(2, QColor(Theme.color("info")))
                 group.addChild(item)
                 count += 1
         return count
 
+    def _fill_recent_builds(self):
+        """Keep manually redirected build outputs reachable in this session.
+
+        Most builds live in Project/build or the configured mod folder. The
+        Save dialog still allows a user-selected destination outside those
+        roots; without a small Recent builds branch that file would be written
+        successfully but could not be selected in the editor tree.
+        """
+        paths = []
+        for value in self._recent_build_paths:
+            path = pathlib.Path(value)
+            if not path.is_file() or self._find_item(path) is not None:
+                continue
+            paths.append(path)
+        self._recent_build_paths = [str(path) for path in paths[:8]]
+        if not paths:
+            return
+        group = QTreeWidgetItem(["Recent builds", "", ""])
+        group.setData(0, Qt.UserRole, {"kind": "group", "path": "recent-builds"})
+        _bold(group)
+        group.setExpanded(True)
+        self.tree.addTopLevelItem(group)
+        for path in paths:
+            item = QTreeWidgetItem([path.name, _size(path), "recent"])
+            item.setData(0, Qt.UserRole, {
+                "kind": "mod", "path": str(path), "toggle": False,
+                "role": "recent",
+            })
+            item.setToolTip(0, str(path))
+            item.setForeground(2, QColor(Theme.color("info")))
+            group.addChild(item)
+
     def _find_item(self, path):
-        """The tree item for a path, without touching the selection."""
-        path = str(path).casefold()
+        """Find a path at any tree depth without changing the selection.
+
+        Project build files are nested under Projects > project > Build. A
+        one-level search worked for game/source mods but silently missed these
+        files, so callers such as open_mod() could never select a new build.
+        """
+        wanted = str(path).casefold()
+
+        def walk(item):
+            data = item.data(0, Qt.UserRole) or {}
+            if str(data.get("path", "")).casefold() == wanted:
+                return item
+            for index in range(item.childCount()):
+                found = walk(item.child(index))
+                if found is not None:
+                    return found
+            return None
+
         for i in range(self.tree.topLevelItemCount()):
-            group = self.tree.topLevelItem(i)
-            for j in range(group.childCount()):
-                item = group.child(j)
-                data = item.data(0, Qt.UserRole) or {}
-                if str(data.get("path", "")).casefold() == path:
-                    return item
+            found = walk(self.tree.topLevelItem(i))
+            if found is not None:
+                return found
         return None
 
     def _select_path(self, path):
         """Re-select a tree item by path after a refresh."""
         item = self._find_item(path)
         if item is not None:
-            item.parent().setExpanded(True)
+            parent = item.parent()
+            while parent is not None:
+                parent.setExpanded(True)
+                parent = parent.parent()
             self.tree.setCurrentItem(item)
         return item
 
@@ -1218,7 +1303,9 @@ class ModBuildView(QWidget):
         if kind == "project":
             self._open_folder(pathlib.Path(data["path"]))
         elif kind == "folder":
-            target = data.get("target") or data.get("path")
+            # "path" identifies the owning project for selection/state;
+            # "folder" is the actual subfolder the user double-clicked.
+            target = data.get("target") or data.get("folder") or data.get("path")
             if target:
                 self._open_folder(pathlib.Path(target))
         elif kind == "import":
@@ -1423,7 +1510,7 @@ class ModBuildView(QWidget):
         images = doc.get("images") or []
         if not materials:
             hint = QTreeWidgetItem(["no materials in this export", "", ""])
-            hint.setForeground(0, QColor("#8a919b"))
+            hint.setForeground(0, QColor(Theme.color("text_muted")))
             item.addChild(hint)
             return
         for index, material in enumerate(materials):
@@ -1460,6 +1547,7 @@ class ModBuildView(QWidget):
 
     def _show_glb_material(self, data):
         self._glb_map = None
+        self._glb_material_active = True
         self.btn_extract.setEnabled(False)
         self.btn_replace.setEnabled(False)
         self.btn_replace.setToolTip(
@@ -1469,6 +1557,7 @@ class ModBuildView(QWidget):
         self.slot_info.setText("%s\n%s" % (data.get("name") or "material",
                                             data.get("path") or ""))
         self.slot_info.setToolTip(self.slot_info.text())
+        self._update_file_box()
 
     def _show_glb_map(self, data):
         try:
@@ -1481,9 +1570,12 @@ class ModBuildView(QWidget):
             self.preview.setPixmap(QPixmap())
             self.preview.setText(str(ex)[:90])
             self._glb_map = None
+            self._glb_material_active = False
             self.btn_extract.setEnabled(False)
+            self._update_file_box()
             return
         self._glb_map = dict(data)
+        self._glb_material_active = False
         pix = QPixmap.fromImage(image).scaled(max(120, self.preview.width() - 8), 240,
                                               Qt.KeepAspectRatio, Qt.SmoothTransformation)
         self.preview.setPixmap(pix)
@@ -1498,6 +1590,7 @@ class ModBuildView(QWidget):
         self.btn_replace.setToolTip(
             "Replace works on a texture slot inside a built mod, not on a map "
             "inside an export — use Extract PNG here")
+        self._update_file_box()
 
     def _fill_imports(self, files):
         self.imports_table.setRowCount(0)
@@ -1514,7 +1607,7 @@ class ModBuildView(QWidget):
                 cell.setData(Qt.UserRole, {"path": str(path),
                                            "targets": targets})
                 if not targets and col == 1:
-                    cell.setForeground(QColor("#c98a6a"))
+                    cell.setForeground(QColor(Theme.color("warning")))
                 self.imports_table.setItem(row, col, cell)
             self.imports_table.item(row, 0).setToolTip(str(path))
         if files:
@@ -1522,6 +1615,14 @@ class ModBuildView(QWidget):
 
     def _select_import(self, path):
         self.stack.setCurrentIndex(0)
+        self._glb_map = None
+        self._glb_material_active = False
+        self.preview.setPixmap(QPixmap())
+        self.preview.setText("no slot selected")
+        self.slot_info.setText("")
+        self.btn_extract.setEnabled(False)
+        self.btn_replace.setEnabled(False)
+        self._update_file_box()
         for i in range(self.imports_table.rowCount()):
             data = self.imports_table.item(i, 0).data(Qt.UserRole) or {}
             if str(data.get("path", "")).casefold() == str(path).casefold():
@@ -1596,13 +1697,17 @@ class ModBuildView(QWidget):
             self._open_pak(item.child(0))
 
     def _read_mod(self, path, on_done):
-        """Read a mod's paks in a background Job; on_done(entries|None) on the
-        UI thread. Reading a 24 MB psarc used to freeze the window on every
-        click under a WaitCursor; repeat clicks hit the cache and are instant.
-        A read already in flight is not duplicated — the caller just waits.
+        """Read a mod in the background and deliver every waiter on the UI thread.
+
+        A queued connection to a plain Python closure has no QObject receiver
+        whose thread affinity Qt can use. Use this view's bound slot instead.
+        The small completion poll is a recovery path: if the worker has set its
+        result but the queued notification was missed, the UI still consumes
+        that result and clears the Reading state exactly once.
         """
         import game_mod as GM
         from jobs import Job, JobCancelled
+
         path = pathlib.Path(path)
         key = str(path)
         try:
@@ -1613,46 +1718,132 @@ class ModBuildView(QWidget):
         if cached and cached[0] == mtime:
             on_done(cached[1])
             return
+
+        # Coalesce concurrent requests for one file, but never drop a caller:
+        # opening a second tree row while the first read is running simply adds
+        # another completion callback to the same Job.
         if key in self._reading:
-            return
+            job_id = self._mod_read_by_path.get(key)
+            record = self._mod_read_jobs.get(job_id)
+            if record is not None:
+                record["callbacks"].append(on_done)
+                return
+            # Defensive recovery from a stale marker left by an interrupted
+            # shutdown or a failed Job.start().
+            self._reading.discard(key)
+            self._mod_read_by_path.pop(key, None)
+
         self._reading.add(key)
         self.status.setText("Reading %s…" % path.name)
 
         def work(progress=None, cancel=None, log=None):
             if cancel():
                 raise JobCancelled("mod read cancelled")
-            # Jobs return a dict: the entries travel under "result"
             return {"result": list(GM.read_mod_paks(str(path)))}
 
-        job = Job(work, label='mod read')
+        job = Job(work, label="mod read")
         self.main._register_job(job, "read_mod", "")
+        record = {"job": job, "key": key, "path": path,
+                  "callbacks": [on_done]}
+        self._mod_read_jobs[job.job_id] = record
+        self._mod_read_by_path[key] = job.job_id
 
-        def _done(res):
-            self._reading.discard(key)
-            if res.get("cancelled"):
-                self.status.setText("Reading cancelled")
-                self.mod_read.emit(key)
-                return
-            err = (res.get("errors") or [None])[0]
-            if err:
-                self.main.log_msg("ERROR", "Mod Build: %s" % err.splitlines()[0])
-                self.status.setText("Cannot read %s" % path.name)
-                on_done(None)
-                self.mod_read.emit(key)
-                return
-            entries = res.get("result") or []
+        # This receiver is a QObject method on the GUI thread. Do not replace
+        # it with a lambda/closure: those do not provide the same receiver
+        # affinity guarantees for QueuedConnection.
+        job.signals.finished.connect(self._on_mod_read_finished,
+                                     Qt.QueuedConnection)
+        if not self._mod_read_poll.isActive():
+            self._mod_read_poll.start()
+        try:
+            job.start()
+        except Exception as ex:
+            self.main.log_msg(
+                "ERROR", "Mod Build: could not start mod read: %s: %s" %
+                (type(ex).__name__, ex))
+            self._complete_mod_read(record, None, error=str(ex))
+
+    def _poll_mod_read_jobs(self):
+        """Recover completed reads if Qt did not deliver their queued signal."""
+        for job_id, record in list(self._mod_read_jobs.items()):
+            job = record.get("job")
             try:
-                mtime = path.stat().st_mtime
-            except OSError:
-                mtime = 0
-            self._mod_cache[key] = (mtime, entries)
-            self.status.setText("Read %s" % path.name)
-            on_done(entries)
-            # last: followers (and tests) may rely on everything on_done built
-            self.mod_read.emit(key)
+                completed = bool(job is not None and job._done.is_set())
+                result = job._result if completed else None
+            except Exception:
+                completed, result = False, None
+            if completed:
+                # The bound slot may already be queued. _complete_mod_read
+                # removes the record first, so a late queued delivery is inert.
+                self._on_mod_read_finished(result or {"job_id": job_id,
+                                                       "errors": ["Mod read returned no result"]})
+        if not self._mod_read_jobs and self._mod_read_poll.isActive():
+            self._mod_read_poll.stop()
 
-        job.signals.finished.connect(_done, Qt.QueuedConnection)
-        job.start()
+    @Slot(dict)
+    def _on_mod_read_finished(self, result):
+        """Bound Qt receiver for worker completion (always executes on UI thread)."""
+        job_id = str((result or {}).get("job_id") or "")
+        record = self._mod_read_jobs.get(job_id)
+        if record is None:
+            return  # already consumed by the primary slot or recovery poll
+        self._complete_mod_read(record, result or {})
+
+    def _complete_mod_read(self, record, result, error=None):
+        """Finalize a read once, notify all waiters, and always clear state."""
+        job_id = None
+        for candidate, current in list(self._mod_read_jobs.items()):
+            if current is record:
+                job_id = candidate
+                break
+        if job_id is not None:
+            self._mod_read_jobs.pop(job_id, None)
+
+        key = record["key"]
+        path = record["path"]
+        if self._mod_read_by_path.get(key) == job_id:
+            self._mod_read_by_path.pop(key, None)
+        self._reading.discard(key)
+        callbacks = list(record.get("callbacks") or [])
+
+        entries = None
+        try:
+            if error:
+                self.status.setText("Cannot read %s" % path.name)
+            elif (result or {}).get("cancelled"):
+                self.status.setText("Reading cancelled")
+            else:
+                err = ((result or {}).get("errors") or [None])[0]
+                if err:
+                    self.main.log_msg("ERROR", "Mod Build: %s" % str(err).splitlines()[0])
+                    self.status.setText("Cannot read %s" % path.name)
+                else:
+                    entries = (result or {}).get("result") or []
+                    try:
+                        mtime = path.stat().st_mtime
+                    except OSError:
+                        mtime = 0
+                    self._mod_cache[key] = (mtime, entries)
+                    self.status.setText("Read %s" % path.name)
+        except Exception as ex:
+            self.main.log_msg(
+                "ERROR", "Mod Build: read completion failed: %s: %s" %
+                (type(ex).__name__, ex))
+            self.status.setText("Cannot read %s" % path.name)
+            entries = None
+        finally:
+            # One callback must not prevent the remaining waiters from being
+            # notified or the public completion signal from being emitted.
+            for callback in callbacks:
+                try:
+                    callback(entries)
+                except Exception as ex:
+                    self.main.log_msg(
+                        "ERROR", "Mod Build: read callback failed: %s: %s" %
+                        (type(ex).__name__, ex))
+            self.mod_read.emit(key)
+            if not self._mod_read_jobs and self._mod_read_poll.isActive():
+                self._mod_read_poll.stop()
 
     def _read_mod_cached(self, path):
         """Cache-only lookup for flows that must not wait for a read."""
@@ -1674,6 +1865,8 @@ class ModBuildView(QWidget):
         self._dirty = set()
         self._texture_sources = {}
         self._preview_cache.clear()
+        self._glb_map = None
+        self._glb_material_active = False
         self._pak_name = None
         self._pak_data = None
         self._material = None
@@ -1689,6 +1882,15 @@ class ModBuildView(QWidget):
         path = pathlib.Path(path)
         item = self._select_path(path)
         if item is None:
+            self.refresh_all()
+            item = self._select_path(path)
+        if item is None and path.is_file():
+            # A user may choose a custom Save location outside project/mod
+            # roots. Keep it accessible instead of reporting a false failure.
+            key = str(path)
+            self._recent_build_paths = [key] + [
+                value for value in self._recent_build_paths
+                if value.casefold() != key.casefold()]
             self.refresh_all()
             item = self._select_path(path)
         if item is None:
@@ -1882,9 +2084,9 @@ class ModBuildView(QWidget):
                         % (row["width"], row["height"],
                            row["source_width"], row["source_height"]))
                 if col == 4 and status == "edited":
-                    item.setForeground(QColor("#e2c46a"))
+                    item.setForeground(QColor(Theme.color("warning")))
                 elif col == 4 and status == "shared":
-                    item.setForeground(QColor("#8a919b"))
+                    item.setForeground(QColor(Theme.color("text_muted")))
                 self.table.setItem(i, col, item)
         if self.table.rowCount() and self.table.currentRow() < 0:
             self.table.selectRow(0)
@@ -2157,7 +2359,17 @@ class ModBuildView(QWidget):
             self.btn_save_mod.setEnabled(False)
             self.btn_revert_all.setEnabled(False)
             self.btn_project.setEnabled(False)
+            # In a project/build workflow there is no mod texture inspector to
+            # show. Keep the right pane focused on the next action (Build mod)
+            # until the user selects a GLB material map or opens a built mod.
+            show_slot = bool(self._glb_map is not None or self._glb_material_active)
+            self.slot_box.setVisible(show_slot)
+            self.file_box.hide()
+            self.inspector_scroll.setVisible(show_slot)
             return
+        self.slot_box.show()
+        self.file_box.show()
+        self.inspector_scroll.show()
         changed = sum(1 for a, b in zip(self._entries, self._original) if a[1] != b[1])
         self.file_info.setText("%s\n%d slot(s) changed in %d pak(s)"
                                % (self._mod_path.name, len(self._dirty), changed))
@@ -2703,19 +2915,31 @@ class ModBuildView(QWidget):
             pass
         targets = stats.get("targets") or []
         siblings = stats.get("siblings") or []
-        extra = ("\n\nNot replaced: %d other LOD submesh(es) of the same part\n"
-                 "(they still show the original geometry at distance)."
-                 % len(siblings)) if siblings else ""
         if len(targets) > 1:
             detail = "%d targets replaced in one mod" % len(targets)
         else:
             detail = "%s" % (stats.get("submesh", "") or "one submesh replaced")
-        QMessageBox.information(
-            self, "Build mod",
-            "Mod written:\n%s\n\n%s\n%.1f MB%s" % (
-                mod_path, detail, stats.get("mod_bytes", 0) / 2 ** 20, extra))
+
+        size_mb = float(stats.get("mod_bytes") or pathlib.Path(mod_path).stat().st_size) / 2 ** 20
+        # A successful build is a routine completion, not a decision point.
+        # Keep the user in the workspace and put the result directly in the
+        # editor instead of forcing an OK click before the next useful action.
+        self.status.setText("Built %s · %s · %.1f MB · opening for inspection…"
+                            % (pathlib.Path(mod_path).name, detail, size_mb))
+        self.main.log_msg(
+            "INFO", "Build mod: wrote %s (%s, %.1f MB)%s" % (
+                mod_path, detail, size_mb,
+                "; %d other LOD submesh(es) were not replaced" % len(siblings)
+                if siblings else ""))
         self.refresh_all()
-        self.open_mod(mod_path)
+        if not self.open_mod(mod_path):
+            # Do not disguise a navigation failure as success. The artifact is
+            # safe on disk; explain where it landed and leave a useful log line.
+            self.status.setText("Built %s, but it could not be opened. Check Recent builds or the output folder."
+                                % pathlib.Path(mod_path).name)
+            self.main.log_msg(
+                "WARNING", "Build mod: %s was written but could not be opened from the project tree"
+                % mod_path)
 
     # ---------------------------------------------------------------- state
     @staticmethod
@@ -2727,7 +2951,11 @@ class ModBuildView(QWidget):
             # forgot whether they were open, because group nodes had no key and
             # _fill_mods re-expanded them on every start.
             return "group|%s" % (data.get("path") or item.text(0))
-        if kind in ("project", "folder", "mod", "import"):
+        if kind == "folder":
+            # Several folder rows belong to the same project path; include the
+            # role or expansion state would collide (Build vs Textures).
+            return "folder|%s|%s" % (data.get("role") or "", data.get("path") or "")
+        if kind in ("project", "mod", "import"):
             return "%s|%s" % (kind, data.get("path") or data.get("target") or "")
         if kind == "pak":
             return "pak|%s|%s" % (data.get("mod"), data.get("entry"))

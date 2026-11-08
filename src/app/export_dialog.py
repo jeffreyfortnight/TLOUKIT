@@ -95,11 +95,7 @@ class ExportDialog(QDialog):
             "baseColor, metallicRoughness (G=roughness, B=metalness), normal,\n"
             "occlusion and alpha. Texture channels are re-packed from the game\n"
             "format (R=roughness, G=AO, B=metalness). PNG copies go beside the GLB.")
-        self.cb_materials.setStyleSheet(
-            "QCheckBox { color: #e5e8ec; spacing: 10px; padding: 5px 2px; }"
-            "QCheckBox::indicator { width: 17px; height: 17px; border-radius: 4px;"
-            " border: 2px solid #9aa4b0; background: #191b1e; }"
-            "QCheckBox::indicator:checked { border: 2px solid #d7e0e9; background: #9eafc2; }")
+        self.cb_materials.setObjectName("largeCheckBox")
         av.addWidget(self.cb_materials)
         self.cmb_scene = QComboBox()
         self.cmb_scene.addItem("Scene: off (GLB only)", "none")
@@ -110,9 +106,6 @@ class ExportDialog(QDialog):
             ".blend rebuilds every material as a node graph: sclera+iris on the\n"
             "computed UV with parallax, layer masks with per-family switches.\n"
             "FBX keeps the Principled inputs for other DCC tools.")
-        self.cmb_scene.setStyleSheet(
-            "QComboBox { background: #191b1e; color: #d9dee5; border: 1px solid #3a3e44;"
-            " border-radius: 6px; padding: 6px 8px; }")
         av.addWidget(self.cmb_scene)
         row_tex = QHBoxLayout()
         row_tex.addWidget(QLabel("Texture resolution:"))
@@ -127,12 +120,6 @@ class ExportDialog(QDialog):
             "Default is the largest copy shipped in the game (texturedict3 master).\n"
             "A cap downscales only when the chosen texture is larger; the manifest\n"
             "records the requested cap, the chosen size and the source.")
-        self.cb_texcap.setStyleSheet(
-            "QComboBox { background: #191b1e; color: #d9dee5; border: 1px solid #3a3e44;"
-            " padding: 3px 6px; }"
-            "QComboBox QAbstractItemView { background: #191b1e; color: #d9dee5;"
-            " selection-background-color: #3a4a5c; selection-color: #ffffff;"
-            " border: 1px solid #3a3e44; }")
         row_tex.addWidget(self.cb_texcap, 1)
         av.addLayout(row_tex)
         self.cb_materials.toggled.connect(self.cb_texcap.setEnabled)
@@ -158,7 +145,7 @@ class ExportDialog(QDialog):
         if assembly_notes:
             warn = QLabel("\n".join(assembly_notes))
             warn.setWordWrap(True)
-            warn.setStyleSheet("QLabel { color: #e8b96a; }")
+            warn.setObjectName("warningText")
             lv.addWidget(warn)
 
         self.lbl_blender = QLabel()

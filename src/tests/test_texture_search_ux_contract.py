@@ -17,12 +17,15 @@ def test_single_search_contract_is_retired():
 
 
 def test_export_dialog_radio_indicators_are_explicitly_visible():
-    # 2026-11-05: the per-dialog stylesheet was removed; the global theme in
-    # ui_main owns the radio indicators for every dialog
+    # The central theme owns radio indicators for every dialog; ui_main applies
+    # it once at the root, and ui_theme is the single source of the QSS.
     source = (ROOT / "app" / "ui_main.py").read_text(encoding="utf-8")
-    assert "QRadioButton::indicator" in source
-    assert "QRadioButton::indicator:checked" in source
-    assert "QRadioButton::indicator:unchecked:hover" in source
+    theme = (ROOT / "app" / "ui_theme.py").read_text(encoding="utf-8")
+    assert "from ui_theme import QSS" in source
+    assert "self.setStyleSheet(QSS)" in source
+    assert "QRadioButton::indicator" in theme
+    assert "QRadioButton::indicator:checked" in theme
+    assert "QRadioButton::indicator:unchecked:hover" in theme
 
 
 def test_export_completion_reports_skip_reasons_and_blender_checks():

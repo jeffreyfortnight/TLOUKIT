@@ -470,8 +470,7 @@ class CharactersView(QWidget):
             roles[p.role] = roles.get(p.role, 0) + 1
         for role, n in sorted(roles.items()):
             chip = QLabel(f"{ROLE_LABEL.get(role, role.title())} {n}")
-            chip.setStyleSheet("QLabel { border:1px solid #3a3e44; border-radius:9px;"
-                               " padding:2px 8px; color:#aeb6c0; font-size:11px; }")
+            chip.setObjectName("dataChip")
             self.chips.addWidget(chip)
         self.chips.addStretch(1)
 

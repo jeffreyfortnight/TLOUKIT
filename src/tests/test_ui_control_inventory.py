@@ -154,7 +154,7 @@ def test_click_every_button(window, monkeypatch, capfd):
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
     from PySide6.QtWidgets import (QAbstractButton, QFileDialog, QInputDialog,
-                                   QMessageBox)
+                                   QMessageBox, QToolButton)
 
     app, w = window
     # Cancel every modal and never open a shell folder from a test.
@@ -175,6 +175,11 @@ def test_click_every_button(window, monkeypatch, capfd):
         app.processEvents()
         for button in _controls(page, (QAbstractButton,)):
             if not (button.isVisible() and button.isEnabled()):
+                continue
+            # InstantPopup opens a menu on click; offscreen Qt cannot
+            # dismiss it reliably and the sweep would hang forever.
+            if (isinstance(button, QToolButton) and
+                    button.popupMode() == QToolButton.InstantPopup):
                 continue
             text = _label(button) or button.objectName() or type(button).__name__
             try:
@@ -197,3 +202,35 @@ def test_click_every_button(window, monkeypatch, capfd):
     # A sweep that presses nothing proves nothing (the inventory test would be
     # the only guard left).
     assert pressed >= 15, f"only {pressed} buttons were pressed"
+
+
+def test_archive_controls_are_visible_only_in_archives(window, monkeypatch):
+    """The Game/Mods and archive-maintenance toolbar must not leak into other
+    workspaces, and Game Path must disappear for the Mods source.
+    """
+    app, w = window
+    for name, page in _tabs(w):
+        w.workspace.setCurrentWidget(page)
+        app.processEvents()
+        assert w.main_toolbar.isVisible() == (page is w.assets_page), name
+
+    w.workspace.setCurrentWidget(w.assets_page)
+    app.processEvents()
+    assert w.btn_game_path.isVisible()
+
+    # Avoid rescanning a real installation while still exercising the state
+    # transition and the toolbar's contextual visibility logic.
+    monkeypatch.setattr(w, "reload_tree", lambda: None)
+    monkeypatch.setattr(w, "_restore_variant_selection", lambda: None)
+    w.set_mode("Mods")
+    w._apply_lang()  # triggers the relayout that used to undo setVisible()
+    app.processEvents()
+    assert w.main_toolbar.isVisible()
+    assert not w.btn_game_path_action.isVisible()
+    assert not w.btn_game_path.isVisible()
+
+    w.set_mode("Game")
+    w._apply_lang()
+    app.processEvents()
+    assert w.btn_game_path_action.isVisible()
+    assert w.btn_game_path.isVisible()

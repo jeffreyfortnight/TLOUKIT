@@ -1,6 +1,6 @@
 # Архитектура
 
-Обновлено: 2026-11-03 (добавлены рабочие пространства Characters/Outfits и сборка мода; до этого — 30.10).
+Обновлено: 2026-11-06 (четыре рабочих пространства и общая UI-тема).
 
 `main.py → ui_main.Main → фоновые jobs → queued Qt signals → интерфейс`.
 
@@ -11,7 +11,7 @@
 | Слой | Реализация | Ответственность |
 |---|---|---|
 | Запуск / диагностика | main.py, diagnostics.py | Обычный запуск и отдельные проверки source/frozen (`--verify-core`, `--verify-ui`, `--preset-list`, `--scene-smoke`, `--export-smoke`, `--build-mod`, `--swap-texture`) |
-| Основное окно | ui_main.py, tree_paths.py, selection_index.py, export_dialog.py, i18n.py (только EN) | `QTabWidget` из трёх рабочих пространств, дерево архивов, поиск, Game/Mods, пресеты (варианты), диспетчер экспорта. **Известный долг:** 5526 строк, экспортный пайплайн живёт методами окна; кандидат на выделение — ExportService |
+| Основное окно | ui_main.py, ui_theme.py, tree_paths.py, selection_index.py, export_dialog.py, i18n.py (только EN) | `QTabWidget` из четырёх рабочих пространств; дерево архивов, поиск, диспетчер экспорта. Контролы Game/Mods и обслуживание источников находятся только в Archives. **Известный долг:** около 5.5k строк, экспортный пайплайн живёт методами окна; кандидат на выделение — ExportService. `ui_theme.py` — единый источник цветов и QSS |
 | Characters | characters_view.py | Образ → превью (Qt OpenGL) → состав (части, материалы, проблемы) → экспорт. Game-only |
 | Outfits | outfits_view.py | Уже экспортированные образы: часть → меш → материал → карта; `Extract/Replace PNG`; `Materials…` (слоты шейдера); `Build mod…` через общий `jobs.Job` |
 | Архивы | ui_main.py (assets_page) | Сырые PSARC/PAK: дерево, извлечение, экспорт выбранных PAK (в Mods — единственный путь экспорта) |
