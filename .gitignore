@@ -62,3 +62,7 @@ aioutput/
 ui_evidence/
 post_patch_evidence/
 v3_evidence/
+
+# scratch sandbox for live GUI checks (scripts stay; data and shots are made
+# again on demand). The evidence worth keeping is copied to docs/analysis/.
+_v4_check/
