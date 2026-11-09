@@ -14,7 +14,7 @@
 - **Рабочая сборка:** `TLOUKIT.exe` + `_internal` в корне, собрана 08.11
   (`dist_2026-11-08_v5`, exe 5.98 МБ, после проверки удалена как дубль;
   предыдущий exe — `backups/TLOUKIT_before_preview_fix_2026-11-08.exe`).
-- **Тесты:** проверено 09.11 — **409 passed, 1 skipped, 26 subtests** (60 с).
+- **Тесты:** проверено 09.11 — **410 passed, 1 skipped, 26 subtests** (48 с).
   Проверять командой, а не по памяти:
   `cd src && .venv\Scripts\python.exe -m pytest tests\ -q`. Процесс может
   завершиться известным teardown-сегфолтом `0xC0000005` — это не провал тестов.
@@ -27,6 +27,14 @@
 - **Метка экспорта (09.11):** белый кружок слева от имени в Characters, если у
   образа уже есть файлы; набор считается по путям проекта и `Output/Game`,
   пересканируется при входе в раздел (удалённые файлы снимают кружок).
+- **Gore-материалы (09.11):** белые меши Bloater/Stalker — ошибка экспорта;
+  альбедо берётся из слоя `g_tNdFetchBaseGoreDecalBaseColorMap`
+  (`material_export.gore_base_layer`). Кадры —
+  `docs/analysis/fixes_2026-11-09/`.
+- **Животные (09.11):** `dc1/look2/animals.bin` → 152 варианта (`kind="animal"`)
+  внизу списка: Horse 88, Dog 19, Bird 15, Cat 6, Sheep 6 и т.д.
+- **Превью (09.11):** волосы — Kajiya-Kay (`uHairAxis`, по умолчанию V);
+  SSAO — prepass + 16 сэмплов + blur, только в studio-режиме.
 - **Mod Build v4:** открытие мода отделено от фонового чтения (токены,
   `_preload_mod` / `_activate_mod`); пути в настройках переносимы
   (`portable_paths.py`).

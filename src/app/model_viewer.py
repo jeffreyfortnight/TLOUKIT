@@ -57,6 +57,7 @@ uniform sampler2D uRough;
 uniform sampler2D uAO;
 uniform sampler2D uNormal;
 uniform sampler2D uShadow;
+uniform sampler2D uSsao;
 
 uniform vec3  uBaseFactor;
 uniform vec3  uEye;
@@ -71,9 +72,12 @@ uniform int   uHasNormal;
 uniform int   uHasMR;
 uniform int   uAlphaMode;
 uniform int   uKind;          // 0 cloth, 1 skin, 2 hair, 3 eye
+uniform int   uHairAxis;      // -1 = wide sheen, 0 = strand along U, 1 = along V
 uniform int   uStudio;
 uniform int   uShadowOn;
 uniform int   uUseTexture;
+uniform int   uSsaoOn;
+uniform vec2  uScreen;
 uniform vec3  uLightDir[3];
 uniform vec3  uLightColor[3];
 uniform mat4  uShadowMat;
@@ -120,6 +124,15 @@ float V_Smith(float ndl, float ndv, float a) {
 
 vec3 F_Schlick(vec3 f0, float u) {
   return f0 + (vec3(1.0) - f0) * pow(1.0 - u, 5.0);
+}
+
+// Kajiya-Kay hair highlight: the strand is a cylinder, so the highlight depends
+// on the angle between the tangent and the half vector, not on the normal.
+// Returns sin(T,H)^2, which the caller raises to the lobe exponent.
+float kajiyaKay(vec3 T, vec3 N, vec3 H, float shift) {
+  vec3 Ts = normalize(T + N * shift);
+  float d = dot(Ts, H);
+  return max(0.0, 1.0 - d * d);
 }
 
 // 3x3 PCF. The fragment is pushed along its normal first: hair cards and cloth
@@ -206,16 +219,22 @@ void main() {
   float metal = clamp((uHasMR == 1 ? mr.b : 1.0) * uMetalFactor, 0.0, 1.0);
   float ao = uUseTexture == 1 ? texture(uAO, vUV).r : 1.0;
 
-  if (uUseTexture == 1 && uHasNormal == 1) {
+  // Tangent frame from the UV gradient. Kept even without a normal map: hair
+  // needs the strand direction, and that is the U (or V) axis of the card.
+  vec3 T = vec3(1.0, 0.0, 0.0);
+  vec3 B = vec3(0.0, 1.0, 0.0);
+  {
     vec3 q1 = dFdx(vP), q2 = dFdy(vP);
     vec2 st1 = dFdx(vUV), st2 = dFdy(vUV);
     float det = st1.x * st2.y - st1.y * st2.x;
     if (abs(det) > 1e-8) {
-      vec3 T = normalize((q1 * st2.y - q2 * st1.y) / det);
+      T = normalize((q1 * st2.y - q2 * st1.y) / det);
       T = normalize(T - N * dot(N, T));
-      vec3 B = normalize(cross(N, T)) * sign(det);
-      vec3 nt = texture(uNormal, vUV).xyz * 2.0 - 1.0;
-      N = normalize(mat3(T, B, N) * nt);
+      B = normalize(cross(N, T)) * sign(det);
+      if (uUseTexture == 1 && uHasNormal == 1) {
+        vec3 nt = texture(uNormal, vUV).xyz * 2.0 - 1.0;
+        N = normalize(mat3(T, B, N) * nt);
+      }
     }
   }
 
@@ -260,8 +279,17 @@ void main() {
       float wrap = mix(0.22, 0.70, curv);
       float ndlw = sat((ndl + wrap) / (1.0 + wrap));
       diff = diffuseColor * (ndlw * 0.88 + diffuseColor * 0.30 * (1.0 - ndlw)) / PI;
+    } else if (uKind == 2 && uHairAxis >= 0) {
+      // Hair, Kajiya-Kay: two shifted lobes. The tight one is the white
+      // reflection of the cuticle, the wide one carries the hair colour.
+      // Which UV axis is the strand is not in the GLB, so it is a switch the
+      // caller sets — both are rendered for the owner to compare.
+      vec3 hairT = (uHairAxis == 1) ? B : T;
+      float k1 = kajiyaKay(hairT, N, H, 0.12);
+      float k2 = kajiyaKay(hairT, N, H, -0.12);
+      spec = vec3(0.90) * pow(k1, 70.0) * 0.38 + albedo * pow(k2, 18.0) * 0.30;
     } else if (uKind == 2) {
-      // Hair: a rough dielectric with a wide sheen, not polished plastic.
+      // Hair without anisotropy: a rough dielectric with a wide sheen.
       float sheen = pow(1.0 - vdh, 2.0) * pow(1.0 - rough, 2.0);
       spec = spec * 0.35 + vec3(0.36, 0.34, 0.31) * sheen * 0.55;
     }
@@ -269,10 +297,11 @@ void main() {
     Lo += (diff * ndl + spec * ndl) * uLightColor[i] * sh;
   }
 
-  vec3 ambDiff = diffuseColor * shIrr(N) * ao;
+  float ssao = uSsaoOn == 1 ? texture(uSsao, gl_FragCoord.xy / uScreen).r : 1.0;
+  vec3 ambDiff = diffuseColor * shIrr(N) * ao * ssao;
   vec3 R = reflect(-V, N);
   vec3 envR = mix(shRad(R), uEnvAvg, rough * rough);
-  vec3 ambSpec = envR * F_Schlick(F0, ndv) * ao * (1.0 - 0.55 * rough);
+  vec3 ambSpec = envR * F_Schlick(F0, ndv) * ao * ssao * (1.0 - 0.55 * rough);
 
   vec3 color = Lo + ambDiff + ambSpec;
 
@@ -304,6 +333,90 @@ uniform vec3 uColor;
 out vec4 frag;
 void main() { frag = vec4(uColor, 1.0); }
 '''
+
+# ---- screen-space ambient occlusion --------------------------------------
+# A depth/normal prepass, then a hemisphere-kernel AO pass at half resolution,
+# then a box blur. Ambient occlusion from the AO texture alone cannot darken a
+# belt against the back or a hand against a jacket; this can.
+PREPASS_FRAG = '''#version 330 core
+in vec3 vN; in vec3 vP; in vec2 vUV;
+uniform mat4 uView;
+layout(location = 0) out vec4 oPos;
+layout(location = 1) out vec4 oNormal;
+void main() {
+  oPos = vec4((uView * vec4(vP, 1.0)).xyz, 1.0);
+  oNormal = vec4(normalize(vN) * 0.5 + 0.5, 1.0);
+}
+'''
+
+FULL_VERT = '''#version 330 core
+out vec2 vUV;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUV = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+'''
+
+SSAO_FRAG = '''#version 330 core
+in vec2 vUV;
+out vec4 fragColor;
+uniform sampler2D uPosMap;
+uniform sampler2D uNormMap;
+uniform mat4  uProj;
+uniform vec3  uKernel[16];
+uniform float uRadius;
+uniform float uBias;
+uniform float uIntensity;
+
+float hash12(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void main() {
+  vec3 P = texture(uPosMap, vUV).xyz;
+  vec3 N = normalize(texture(uNormMap, vUV).xyz * 2.0 - 1.0);
+  if (texture(uPosMap, vUV).w < 0.5) { fragColor = vec4(1.0); return; }
+
+  // Random rotation around the normal so 16 samples do not turn into bands.
+  float a = hash12(vUV * 1024.0) * 6.2831853;
+  vec3 rnd = vec3(cos(a), sin(a), 0.0);
+  vec3 tang = normalize(rnd - N * dot(rnd, N));
+  vec3 bit = cross(N, tang);
+  mat3 TBN = mat3(tang, bit, N);
+
+  float occ = 0.0;
+  for (int i = 0; i < 16; ++i) {
+    vec3 sp = P + TBN * uKernel[i] * uRadius;
+    vec4 clip = uProj * vec4(sp, 1.0);
+    vec2 suv = clip.xy / clip.w * 0.5 + 0.5;
+    if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
+    float sampleZ = texture(uPosMap, suv).z;
+    // View space looks down -Z, so a nearer sample has the larger z.
+    float range = smoothstep(0.0, 1.0, uRadius / max(abs(P.z - sampleZ), 1e-5));
+    if (sampleZ >= sp.z + uBias) occ += range;
+  }
+  float ao = 1.0 - (occ / 16.0) * uIntensity;
+  fragColor = vec4(clamp(ao, 0.0, 1.0));
+}
+'''
+
+BLUR_FRAG = '''#version 330 core
+in vec2 vUV;
+out vec4 fragColor;
+uniform sampler2D uMap;
+uniform vec2 uTexel;
+void main() {
+  float sum = 0.0;
+  for (int y = -2; y <= 2; ++y) {
+    for (int x = -2; x <= 2; ++x) {
+      sum += texture(uMap, vUV + vec2(float(x), float(y)) * uTexel).r;
+    }
+  }
+  fragColor = vec4(sum / 25.0);
+}
+'''
+# --------------------------------------------------------------------------
 
 SHADOW_SIZE = 2048
 
@@ -507,9 +620,19 @@ class Canvas(QOpenGLWidget):
         self.bone_vao = None
         self.bone_vbo = None
         self.shadow_fbo = None
+        self.gbuf = None
+        self.ssao_fbo = None
+        self.blur_fbo = None
+        self.empty_vao = None
+        self.prepass_prog = None
+        self.ssao_prog = None
+        self.blur_prog = None
+        self.kernel = None
+        self.ssao_on = True
         self.show_textures = True
         self.show_bones = False
         self.studio = True
+        self.hair_axis = 1       # -1 sheen, 0 strand along U, 1 along V
         self.clear_requested = False
         self.hidden = set()
         fmt = QSurfaceFormat()
@@ -580,6 +703,17 @@ class Canvas(QOpenGLWidget):
             self.prog = self._link(VERT, FRAG)
             self.shadow_prog = self._link(SHADOW_VERT, SHADOW_FRAG)
             self.line_prog = self._link(LINE_VERT, LINE_FRAG)
+            self.prepass_prog = self._link(VERT, PREPASS_FRAG)
+            self.ssao_prog = self._link(FULL_VERT, SSAO_FRAG)
+            self.blur_prog = self._link(FULL_VERT, BLUR_FRAG)
+            self.empty_vao = QOpenGLVertexArrayObject(self)
+            self.empty_vao.create()
+            rng = np.random.default_rng(7)
+            k = rng.normal(size=(16, 3))
+            k[:, 2] = np.abs(k[:, 2])
+            k /= np.maximum(np.linalg.norm(k, axis=1)[:, None], 1e-6)
+            k *= np.linspace(0.12, 1.0, 16)[:, None]
+            self.kernel = k.astype(np.float32)
 
             fmt = QOpenGLFramebufferObjectFormat()
             fmt.setInternalTextureFormat(0x822E)          # GL_R32F
@@ -623,6 +757,9 @@ class Canvas(QOpenGLWidget):
         self.prog = None
         self.shadow_prog = None
         self.line_prog = None
+        self.prepass_prog = None
+        self.ssao_prog = None
+        self.blur_prog = None
         self.doneCurrent()
 
     def upload(self):
@@ -698,6 +835,11 @@ class Canvas(QOpenGLWidget):
         self.show_bones = bool(on)
         self.update()
 
+    def set_hair_axis(self, axis):
+        """Which UV axis is the strand direction for Kajiya-Kay (-1 = off)."""
+        self.hair_axis = int(axis)
+        self.update()
+
     def set_filter(self, names):
         """Show only the meshes whose name starts with one of the given prefixes."""
         names = {n for n in (names or []) if n}
@@ -750,16 +892,41 @@ class Canvas(QOpenGLWidget):
         ortho.ortho(-half, half, -half, half, 0.01 * dist, 4.0 * dist)
         return ortho * view
 
-    def _draw_records(self, shadow=False):
+    def _draw_records(self, skip_blend=False):
         gl = self.gl
         for r in self.records:
             if r['mesh'] in self.hidden:
                 continue
-            if shadow and r['alpha'] == 'BLEND':
+            if skip_blend and r['alpha'] == 'BLEND':
                 continue
             r['vao'].bind()
             gl.glDrawArrays(0x0004, 0, r['count'])
             r['vao'].release()
+
+    def _ensure_targets(self, width, height):
+        """G-buffer and half-resolution AO targets, rebuilt when the canvas resizes."""
+        if self.gbuf is not None and self.gbuf.width() == width and self.gbuf.height() == height:
+            return
+        self.gbuf = self.ssao_fbo = self.blur_fbo = None
+        fmt = QOpenGLFramebufferObjectFormat()
+        fmt.setInternalTextureFormat(0x881A)          # GL_RGBA16F: view position
+        fmt.setAttachment(QOpenGLFramebufferObject.CombinedDepthStencil)
+        g = QOpenGLFramebufferObject(width, height, fmt)
+        g.addColorAttachment(width, height, 0x8058)   # GL_RGBA8: view normal
+        if not g.isValid():
+            raise RuntimeError('G-buffer framebuffer is incomplete')
+        half = QOpenGLFramebufferObjectFormat()
+        half.setInternalTextureFormat(0x8229)         # GL_R8
+        hw, hh = max(1, width // 2), max(1, height // 2)
+        self.gbuf = g
+        self.ssao_fbo = QOpenGLFramebufferObject(hw, hh, half)
+        self.blur_fbo = QOpenGLFramebufferObject(hw, hh, half)
+        self._ssao_size = (hw, hh)
+
+    def _fullscreen(self):
+        self.empty_vao.bind()
+        self.gl.glDrawArrays(0x0004, 0, 3)
+        self.empty_vao.release()
 
     def paintGL(self):
         if not self.prog or not self.owner.status.get('ready'):
@@ -792,9 +959,68 @@ class Canvas(QOpenGLWidget):
                 sp.bind()
                 gl.glUniformMatrix4fv(self._loc('uLightMVP', sp), 1, False,
                                       shadow_matrix.data())
-                self._draw_records(shadow=True)
+                self._draw_records(skip_blend=True)
                 sp.release()
                 self.shadow_fbo.release()
+
+            # ---- ambient occlusion: prepass, AO, blur
+            use_ssao = 1 if (self.studio and self.ssao_on) else 0
+            if use_ssao:
+                self._ensure_targets(width, height)
+                self.gbuf.bind()
+                gl.glViewport(0, 0, width, height)
+                gl.glClearColor(0.0, 0.0, 0.0, 0.0)
+                gl.glClear(0x4000 | 0x0100)
+                pp = self.prepass_prog
+                pp.bind()
+                gl.glUniformMatrix4fv(self._loc('uMVP', pp), 1, False, mvp.data())
+                gl.glUniformMatrix4fv(self._loc('uView', pp), 1, False, view.data())
+                self._draw_records(skip_blend=True)
+                pp.release()
+                self.gbuf.release()
+
+                hw, hh = self._ssao_size
+                texs = self.gbuf.textures()
+                gl.glActiveTexture(0x84C0)
+                gl.glBindTexture(0x0DE1, texs[0])
+                gl.glActiveTexture(0x84C1)
+                gl.glBindTexture(0x0DE1, texs[1])
+                gl.glActiveTexture(0x84C0)
+                self.ssao_fbo.bind()
+                gl.glViewport(0, 0, hw, hh)
+                gl.glClearColor(1.0, 1.0, 1.0, 1.0)
+                gl.glClear(0x4000)
+                sp = self.ssao_prog
+                sp.bind()
+                gl.glUniform1i(self._loc('uPosMap', sp), 0)
+                gl.glUniform1i(self._loc('uNormMap', sp), 1)
+                gl.glUniformMatrix4fv(self._loc('uProj', sp), 1, False, projection.data())
+                kbase = self._loc('uKernel', sp)
+                for i in range(16):
+                    gl.glUniform3f(kbase + i, float(self.kernel[i][0]),
+                                   float(self.kernel[i][1]), float(self.kernel[i][2]))
+                gl.glUniform1f(self._loc('uRadius', sp), self.radius * 0.038)
+                gl.glUniform1f(self._loc('uBias', sp), self.radius * 0.0008)
+                gl.glUniform1f(self._loc('uIntensity', sp), 2.10)
+                self._fullscreen()
+                sp.release()
+                self.ssao_fbo.release()
+
+                gl.glActiveTexture(0x84C0)
+                gl.glBindTexture(0x0DE1, self.ssao_fbo.texture())
+                self.blur_fbo.bind()
+                gl.glViewport(0, 0, hw, hh)
+                gl.glClearColor(1.0, 1.0, 1.0, 1.0)
+                gl.glClear(0x4000)
+                bp = self.blur_prog
+                bp.bind()
+                gl.glUniform1i(self._loc('uMap', bp), 0)
+                gl.glUniform2f(self._loc('uTexel', bp), 1.0 / hw, 1.0 / hh)
+                self._fullscreen()
+                bp.release()
+                self.blur_fbo.release()
+                gl.glActiveTexture(0x84C0)
+                gl.glBindTexture(0x0DE1, 0)
 
             # ---- main pass
             gl.glViewport(0, 0, width, height)
@@ -810,6 +1036,7 @@ class Canvas(QOpenGLWidget):
             gl.glUniform1i(self._loc('uUseTexture'), 1 if self.show_textures else 0)
             gl.glUniform1i(self._loc('uStudio'), 1 if self.studio else 0)
             gl.glUniform1i(self._loc('uShadowOn'), use_shadow)
+            gl.glUniform1i(self._loc('uHairAxis'), int(self.hair_axis))
             gl.glUniform1f(self._loc('uTexelUV'), 1.0 / SHADOW_SIZE)
             gl.glUniform1f(self._loc('uTexelWorld'), 2.0 * self.radius * 1.06 / SHADOW_SIZE)
             gl.glUniform1f(self._loc('uExposure'), 2.2)
@@ -831,6 +1058,9 @@ class Canvas(QOpenGLWidget):
             gl.glUniform1i(self._loc('uAO'), 2)
             gl.glUniform1i(self._loc('uNormal'), 3)
             gl.glUniform1i(self._loc('uShadow'), 4)
+            gl.glUniform1i(self._loc('uSsao'), 5)
+            gl.glUniform1i(self._loc('uSsaoOn'), use_ssao)
+            gl.glUniform2f(self._loc('uScreen'), float(width), float(height))
 
             for r in sorted(self.records, key=lambda x: x['alpha'] == 'BLEND'):
                 if r['mesh'] in self.hidden:
@@ -854,6 +1084,9 @@ class Canvas(QOpenGLWidget):
                     tex.bind(i)
                 gl.glActiveTexture(0x84C4)                 # GL_TEXTURE4
                 gl.glBindTexture(0x0DE1, self.shadow_fbo.texture())
+                if use_ssao:
+                    gl.glActiveTexture(0x84C5)             # GL_TEXTURE5
+                    gl.glBindTexture(0x0DE1, self.blur_fbo.texture())
                 gl.glActiveTexture(0x84C0)
                 r['vao'].bind()
                 gl.glDrawArrays(0x0004, 0, r['count'])

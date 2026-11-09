@@ -352,4 +352,21 @@
   поиск и сохранённое выделение сравнивают подпись. Набор экспортированных
   считается по тем же путям, что `_export_paths` (проект + `Output/Game`,
   три layout'а), и пересчитывается при входе в раздел.
+- **Gore-материалы не имеют базовой карты.** У `bloater-gore-cap`,
+  `bloater-gore-cap-head`, `stalker-fungus` нет `g_tNdFetchBaseColor01Map`;
+  альбедо — слой `g_tNdFetchBaseGoreDecalBaseColorMap`. Правило одно и то же в
+  Blender-сборщике и в glTF (`material_export.gore_base_layer`); до 09.11
+  glTF-путь его не применял и отдавал белые меши. `BaseColor02..07` — **слои
+  бленда**, не база (тест `test_layer_slots_are_not_primary`), их как базу не
+  подставлять.
+- **Животные — отдельная таблица** `bin.psarc :: dc1/look2/animals.bin`
+  (163 look'а: horse/dog/cat/bird/sheep/…). Читается тем же
+  `look_database.LookDatabase`, что и `characters.bin`. Части лежат в
+  `actor97/<part>.pak`, скелет резолвится обычными правилами
+  (`horse-main-body` → `horse-main-skel.pak`). В списке — группы `kind="animal"`
+  внизу.
+- **Превью: анизотропия волос** — Kajiya-Kay по касательной из UV-градиента.
+  Ось пряди в GLB не хранится, поэтому `uHairAxis` (-1 выкл, 0 U, 1 V);
+  по умолчанию V. **SSAO** — prepass позиции/нормали, 16 сэмплов полусферы на
+  half-res, blur 5×5, умножение ambient; включается только в studio-режиме.
 - Правило «никакой отсебятины» — фундамент: недоказанное не применяется.

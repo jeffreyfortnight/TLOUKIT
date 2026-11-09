@@ -410,7 +410,15 @@ class CharactersView(QWidget):
         for v in self._variants:
             by_char.setdefault(v.character, []).append(v)
         self.tree.clear()
-        for char in sorted(by_char, key=str.casefold):
+
+        def group_key(char):
+            # Animals (horse, dog, cat, bird, sheep) are their own look table and
+            # belong under the cast, not between "Ellie" and "Fedra".
+            animal = any(getattr(v, "kind", "character") == "animal"
+                         for v in by_char[char])
+            return (animal, char.casefold())
+
+        for char in sorted(by_char, key=group_key):
             items = by_char[char]
             top = QTreeWidgetItem([f"{char}  ({len(items)})"])
             top.setData(0, Qt.UserRole, {"char": char})

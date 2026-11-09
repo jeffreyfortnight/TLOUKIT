@@ -58,6 +58,9 @@ class Variant:
     note: str = ""
     render: str = ""  # file name inside the delivered renders/ folder
     material_overrides: tuple = ()
+    # "character" or "animal". Animals come from a different look table and are
+    # grouped at the bottom of the list instead of between the characters.
+    kind: str = "character"
 
 
 def _p(archive, stem, role):
@@ -536,6 +539,29 @@ def _looks_from_bin_psarc(root, index):
         arc.close()
 
 
+def _animals_from_bin_psarc(root):
+    """(looks, source_label) from `dc1/look2/animals.bin`, or ({}, "").
+
+    Animals live in their own look table. `characters.bin` has no horse, dog,
+    cat, bird or sheep, which is why they never appeared in the list — the
+    table itself parses with the same reader (163 looks, verified 2026-11-09).
+    """
+    import look_database as LD
+    root = pathlib.Path(root)
+    candidates = [root / "build/pc/main/bin.psarc"] + sorted(root.glob("**/bin.psarc"))
+    archive = next((p for p in candidates if p.is_file()), None)
+    if archive is None:
+        return {}, ""
+    from archive_io import Archive
+    arc = Archive(archive)
+    try:
+        entry = arc.entry("dc1/look2/animals.bin")
+        db = LD.LookDatabase(entry.read(0, entry.size))
+        return {l["name"]: l for l in db.looks()}, f"{archive.name} :: dc1/look2/animals.bin"
+    finally:
+        arc.close()
+
+
 def load_from_game(root, index, cache_dir=None):
     """Replace the preset catalog with the game's own look table.
 
@@ -781,7 +807,59 @@ def load_from_game(root, index, cache_dir=None):
             continue
     if not built:
         return False
-    built.sort(key=lambda v: (_CHARACTER_ORDER.index(v.character)
+    # ---- animals: their own look table, appended after every character so the
+    # list keeps its usual shape and the animals sit at the bottom.
+    try:
+        animal_looks, animal_source = _animals_from_bin_psarc(root)
+    except Exception as ex:
+        animal_looks, animal_source = {}, ""
+        bad_looks.append("animals.bin: %s: %s" % (type(ex).__name__, ex))
+    animals_built = 0
+    for look in sorted(animal_looks):
+        try:
+            data = animal_looks[look] or {}
+            paks, missing = [], []
+            skel = data.get("skeleton")
+            if skel:
+                toc = f"actor97/{skel}.pak"
+                arch = owner.get(toc.casefold())
+                if arch:
+                    paks.append(PakRef(archive=pathlib.Path(arch).name, path=toc,
+                                       role="skeleton"))
+                else:
+                    missing.append(skel)
+            for part in data.get("parts") or []:
+                toc = f"actor97/{part}.pak"
+                arch = owner.get(toc.casefold())
+                if not arch:
+                    missing.append(part)
+                    continue
+                paks.append(PakRef(archive=pathlib.Path(arch).name, path=toc,
+                                   role=_role_of(part)))
+            if not paks:
+                continue
+            species = look.split("-", 1)[0].capitalize()
+            stem = "".join(w.capitalize() for w in look.replace("-", " ").split())
+            built.append(Variant(
+                variant_id="animal:" + look,
+                label=_pretty_label(look, species),
+                character=species,
+                paks=tuple(paks),
+                assembly=f"{stem}_LOD0",
+                verified=True,
+                kind="animal",
+                note=("animal look '%s'; skeleton %s; %d part(s)%s"
+                      % (look, skel, len(paks),
+                         "; not indexed: " + ", ".join(missing) if missing else "")),
+            ))
+            animals_built += 1
+        except Exception as ex:
+            bad_looks.append("%s: %s: %s" % (look, type(ex).__name__, ex))
+            continue
+    if animals_built and animal_source:
+        source = f"{source}; {animal_source} ({animals_built} animal look(s))"
+    built.sort(key=lambda v: (v.kind != "character",
+                              _CHARACTER_ORDER.index(v.character)
                               if v.character in _CHARACTER_ORDER else len(_CHARACTER_ORDER),
                               v.character.casefold(), v.label.casefold()))
     VARIANTS = tuple(built)

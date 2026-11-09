@@ -594,6 +594,20 @@ def _override_for(material_name):
     return None
 
 
+def gore_base_layer(layer_records):
+    """The layer a gore-decal shader uses as its albedo, or None.
+
+    `bloater-gore-cap`, `bloater-gore-cap-head` and `stalker-fungus` ship no
+    `g_tNdFetchBaseColor01Map`: the game names one of their layers
+    `g_tNdFetchBaseGoreDecalBaseColorMap` and that layer is the surface colour.
+    The Blender builder has read it this way since the beginning; the glTF path
+    did not, so those meshes exported pure white.
+    """
+    return next((l for l in (layer_records or [])
+                 if 'basegoredecalbasecolor' in str(l.get('slot') or '').lower()
+                 and l.get('png')), None)
+
+
 def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
     """Return (gltf material, record dict) for one mesh."""
     maps = []
@@ -746,6 +760,11 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
     # costs no extra disk.
     layer_records, layer_images = _export_layers(cat, layers, output_root, ctx, cap,
                                                  slot_dir=folder)
+    # Gore-decal shaders (bloater-gore-cap, stalker-fungus) ship no PBR colour
+    # map: their albedo is the layer the game itself names
+    # `g_tNdFetchBaseGoreDecalBaseColorMap`. The Blender builder already reads it
+    # that way; the glTF path did not, so those meshes came out pure white.
+    gore_layer = gore_base_layer(layer_records)
     mat = {
         'name': mat_name,
         'doubleSided': True,
@@ -817,6 +836,19 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
             except Exception as ex:
                 iris_meta = dict(applied=False,
                                  reason=f'composite failed: {type(ex).__name__}')
+    elif gore_layer is not None:
+        # The game names this layer "base gore decal colour" and ships no PBR
+        # colour map for the material, so the layer IS the albedo. Same rule the
+        # Blender builder applies; recorded as its own source kind so nobody
+        # reads it as an authored base map.
+        try:
+            base_image = Image.open(Path(output_root) / gore_layer['png']).convert('RGB')
+        except Exception:
+            base_image = None
+        if base_image is not None:
+            mat['extras'] = {'tloukit': {'color_source':
+                'g_tNdFetchBaseGoreDecalBaseColorMap (gore-decal shader, '
+                'no PBR colour map in the game data)'}}
     elif alpha is not None:
         # 2026-11-01 (audit): this placeholder used to be a bare (24, 22, 21)
         # constant with no provenance, unlike every other colour branch. It is
@@ -850,6 +882,16 @@ def build_material(cat, mesh_name, subs, writer, output_root, cap, ctx):
         if base is not None:
             rec = record(MM.BASE_COLOR, tex, base_image, base)
             rec['png'] = str(save_png(base_image, 'baseColor.png').relative_to(output_root))
+        elif gore_layer is not None:
+            maps.append(dict(
+                role=MM.BASE_COLOR, channel='rgb', slot=gore_layer.get('slot'),
+                evidence='gore-decal shader: the game names this layer '
+                         '"base gore decal colour" and ships no PBR colour map',
+                width=base_image.width, height=base_image.height, format='PNG',
+                gltf_texture=tex, source=gore_layer.get('png'),
+                source_kind='layer', canon=gore_layer.get('canon'),
+                manual=False, downscaled=False,
+                png=str(save_png(base_image, 'baseColor.png').relative_to(output_root))))
         if alpha is not None:
             rec = record(MM.TRANSPARENCY, tex, base_image, alpha,
                          {'applied_as': 'baseColor alpha channel',

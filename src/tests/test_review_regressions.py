@@ -391,3 +391,27 @@ def test_studio_environment_is_a_lit_rig():
     assert 0.1 < float(avg.mean()) < 3.0
     # higher bands are a gradient, not a second sun
     assert np.abs(irr[1:]).max() < irr[0].min() * 2.0
+
+
+def test_gore_decal_material_uses_its_named_base_layer():
+    """2026-11-09 owner report (screenshots 96/97): white meshes on two exports.
+
+    `bloater-gore-cap`, `bloater-gore-cap-head` and `stalker-fungus` ship no
+    `g_tNdFetchBaseColor01Map`. The game names one of their layers
+    `g_tNdFetchBaseGoreDecalBaseColorMap`, and that layer is the surface colour —
+    the Blender builder already read it that way, the glTF path did not, so the
+    meshes exported pure white. The rule must stay: prefer the layer the game
+    names, and never invent one when the material ships none.
+    """
+    from material_export import gore_base_layer
+    layers = [
+        dict(slot='g_tNdFetchBaseGoreDecalFatColorMap', png='fat.png'),
+        dict(slot='g_tNdFetchBaseGoreDecalBaseColorMap', png='gore-base.png'),
+        dict(slot='g_tNdFetchMultiBlend03Map', png='mask.png'),
+    ]
+    assert gore_base_layer(layers)['png'] == 'gore-base.png'
+    # a layer that was never written to disk cannot be the base
+    assert gore_base_layer([dict(slot='g_tNdFetchBaseGoreDecalBaseColorMap', png=None)]) is None
+    # a normal material is untouched by this rule
+    assert gore_base_layer([dict(slot='g_tNdFetchBaseColor01Map', png='a.png')]) is None
+    assert gore_base_layer([]) is None

@@ -28,6 +28,8 @@ def main(argv=None):
     ap.add_argument('out', help='destination PNG')
     ap.add_argument('--closeup', action='store_true', help='frame the head instead of the whole model')
     ap.add_argument('--yaw', type=float, default=0.0, help='camera yaw in degrees (0 = facing the model)')
+    ap.add_argument('--hair-axis', type=int, default=-1, choices=(-1, 0, 1),
+                    help='hair highlight: -1 wide sheen, 0 strand along U, 1 along V')
     ap.add_argument('--pitch', type=float, default=0.0, help='camera pitch in degrees')
     ap.add_argument('--size', default='1100x800', help='canvas size, e.g. 1100x800')
     ap.add_argument('--timeout', type=float, default=60.0, help='give up after N seconds')
@@ -60,6 +62,7 @@ def main(argv=None):
         if args.closeup:
             canvas.distance = canvas.radius * 0.66
             canvas.pan = QVector3D(0.0, canvas.radius * 0.74, 0.0)
+        canvas.set_hair_axis(args.hair_axis)
         canvas.yaw = args.yaw
         canvas.pitch = args.pitch
         canvas.update()
