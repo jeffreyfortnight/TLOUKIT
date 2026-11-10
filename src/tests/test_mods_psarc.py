@@ -529,24 +529,3 @@ def test_export_publishes_into_a_project_source_folder(monkeypatch, tmp_path):
         close_main(w)
 
 
-@needs_real
-def test_export_publishes_into_a_project_source_folder(monkeypatch, tmp_path):
-    """Characters exports go to <project>/source, not the global Output root."""
-    w = make_main(monkeypatch, tmp_path)
-    try:
-        w.mods_files = [mod_entry(MOD_PSARC)]
-        cst = GAME_COMMON.stat()
-        w.archives = [dict(path=str(GAME_COMMON), bytes=cst.st_size, mtime=int(cst.st_mtime))]
-        w._index_cache = {str(GAME_COMMON): {"bytes": cst.st_size, "mtime": int(cst.st_mtime),
-                                             "names": ["actor97/ellie-skel.pak"]}}
-        project_source = tmp_path / "Projects" / "Ellie_Test" / "source"
-        jobs = [(str(MOD_PSARC), "actor97/ellie-bandage-bicep-l.pak", "x")]
-        res = w._do_export_assets(jobs, "all", "Game", out_root=project_source)
-        assert res["reports"], res
-        root = Path(res["output_root"]).resolve()
-        assert project_source.resolve() in root.parents, (root, project_source)
-        report = Path(res["reports"][0])
-        assert project_source.resolve() in report.resolve().parents
-        assert (report / "reports" / "export_manifest.json").is_file()
-    finally:
-        close_main(w)

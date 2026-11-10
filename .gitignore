@@ -7,6 +7,8 @@
 # built program and its runtime
 _internal/
 *.exe
+# previous exe renamed away by Windows while the running app was replaced
+*.exe.running-*
 
 # backups and scratch
 backups/
@@ -62,6 +64,10 @@ aioutput/
 ui_evidence/
 post_patch_evidence/
 v3_evidence/
+
+# owner's working screenshots: disposable, replaced for every task. The folder
+# stays on disk as a scratch area, its contents are never versioned (10.11).
+screenshots/
 
 # scratch sandbox for live GUI checks (scripts stay; data and shots are made
 # again on demand). The evidence worth keeping is copied to docs/analysis/.

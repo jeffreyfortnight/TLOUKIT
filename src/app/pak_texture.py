@@ -501,6 +501,12 @@ ROLE_PATTERNS = {
            'g_tNdFetchRoughness01Map', 'g_tNdFetchRoughness02Map'),
 }
 
+# A hair card's strand mask is a separate single-channel texture: the base
+# colour is BC1 and carries no alpha, so the coverage lives here. `alpha` is a
+# role of its own and never a layer: blanking it to "opaque" turns every card
+# into a solid quad (2026-11-10, owner's Grace hair).
+ALPHA_SLOTS = ('g_tNdFetchTransparency01Map', 'g_tNdFetchTransparency02Map')
+
 
 def resolve_slot(rows, role):
     """The binding a role should use, or None. Preference order, not one name."""
@@ -592,6 +598,19 @@ def apply_slots(data, material, replace=None, neutralise=None, size=None,
                                % (binding['key'], fetch))
         if action == 'replace':
             image = replace[fetch]
+            if neutral_role(fetch) == 'opacity':
+                # A coverage slot is one channel: take the strand mask out of
+                # the chosen PNG instead of writing its (often flat) red.
+                image = opacity_image(image)
+            elif fetch in SURFACE_SLOTS:
+                # The surface slot is one channel of roughness inside a packed
+                # map; the export may keep it in green (glTF) or in blue.
+                rough, source = roughness_channel(image)
+                if rough is not None and source != 'red of the surface map':
+                    old = decode(read_payload(out, record), record)[0][2]
+                    image = surface_image(old, rough[..., 0])
+                    if log:
+                        log('roughness taken from the %s' % source)
             w = h = size
             if size is None:
                 w, h = image.shape[1], image.shape[0]
@@ -658,13 +677,19 @@ def apply_material(data, material, images, salt=0, size=None):
 # overwritten with a value that contributes nothing.
 MASK_WORDS = ('Mask', 'Blend')
 COLOUR_WORDS = ('Color', 'Colour')
+# A slot named "transparency" is a coverage/opacity map, not a layer mask: its
+# neutral value is 1.0 (opaque), not 0. Blanking it to zero makes an alpha-tested
+# part disappear instead of "adding nothing" (2026-11-10, hair cards).
+OPACITY_WORDS = ('Transparency', 'Opacity', 'Alpha')
 
 
 def neutral_role(fetch):
-    """'normal' | 'mask' | 'colour' for a shader slot name."""
+    """'normal' | 'opacity' | 'mask' | 'colour' for a shader slot name."""
     name = fetch.replace('g_tNdFetch', '')
     if 'Normal' in name:
         return 'normal'
+    if any(w in name for w in OPACITY_WORDS):
+        return 'opacity'
     if any(w in name for w in MASK_WORDS):
         return 'mask'
     if any(w in name for w in COLOUR_WORDS):
@@ -673,7 +698,7 @@ def neutral_role(fetch):
 
 
 def neutral_image(role, width, height):
-    """A map that adds nothing: flat normal, zero mask, black colour."""
+    """A map that adds nothing: flat normal, opaque alpha, zero mask, black colour."""
     shape = (height, width)
     if role == 'normal':
         data = np.dstack([np.full(shape, 128, np.uint8),
@@ -683,9 +708,100 @@ def neutral_image(role, width, height):
     elif role == 'colour':
         data = np.dstack([np.zeros(shape, np.uint8)] * 3
                          + [np.full(shape, 255, np.uint8)])
+    elif role == 'opacity':
+        data = np.dstack([np.full(shape, 255, np.uint8)] * 4)
     else:
         data = np.dstack([np.zeros(shape, np.uint8)] * 4)
     return data
+
+
+def opacity_image(image):
+    """The single channel a coverage slot stores, from whatever the modder has.
+
+    Two conventions exist and both are common: a hair card's strand mask is the
+    *alpha* of the base colour PNG (the RGB is flat white), while a hand-made
+    mask is a grey image. Taking alpha when it varies and red otherwise serves
+    both without asking the modder which one their file follows. Writing the
+    red channel blindly put 255 (opaque) into every hair slot — solid cards
+    (2026-11-10).
+    """
+    image = np.asarray(image)
+    alpha = image[..., 3]
+    channel = alpha if int(alpha.max()) - int(alpha.min()) > 2 else image[..., 0]
+    channel = np.ascontiguousarray(channel, dtype=np.uint8)
+    return np.dstack([channel, channel, channel,
+                      np.full(channel.shape, 255, np.uint8)])
+
+
+# The material's surface slot: the engine reads roughness from it, and falls
+# back to AO when the material has no separate roughness slot (see
+# docs/MATERIALS_RESEARCH_2026-10-27.md §2.3).
+SURFACE_SLOTS = ('g_tNdFetchAo01Map', 'g_tNdFetchPack_RO_AO_01Map',
+                 'g_tNdFetchRoughness01Map', 'g_tNdFetchRoughness02Map')
+
+
+def _grey(channel):
+    channel = np.ascontiguousarray(channel, dtype=np.uint8)
+    return np.dstack([channel, channel, channel,
+                      np.full(channel.shape, 255, np.uint8)])
+
+
+def _varies(channel, threshold=12):
+    return int(channel.max()) - int(channel.min()) > threshold
+
+
+def roughness_channel(surface):
+    """(grayscale image, where it came from) — the roughness the export carries.
+
+    Three packings are in the wild and the game wants one channel:
+    * a glTF metallic/roughness texture keeps roughness in green (this app's
+      own exporter writes exactly that: `metallicRoughness.png` = 255, R, 0);
+    * the source assets of this game pack it in blue with red and green flat —
+      Grace's hair map is 255, 255, B, and blue is the strand roughness
+      (mean 0.63, full 0..255 range);
+    * a hand-made mask is a grey image in red.
+
+    The order is a preference, not a guess: green first because it is the glTF
+    convention, then blue, then red. Whatever was used is logged, so the modder
+    can see where the number came from.
+
+    Blue of the *normal* map is deliberately not a candidate: it is the normal's
+    Z (it matches sqrt(1 - R² - G²) to within 0.5%), not roughness.
+    """
+    if surface is None:
+        return None, ""
+    s = np.asarray(surface)
+    if s.ndim != 3 or s.shape[2] < 3:
+        return None, ""
+    for index, name in ((1, "green of the surface map"),
+                        (2, "blue of the surface map"),
+                        (0, "red of the surface map")):
+        if _varies(s[..., index]):
+            return _grey(s[..., index]), name
+    return None, ""
+
+
+def surface_image(old, roughness):
+    """Put the roughness into the channel the game reads, keep the rest.
+
+    The packed surface map is R = roughness, G = AO, B = spare (proved by
+    round-tripping the game's own material: `roughness.png` is the red channel
+    of `Pack_RO_AO_01Map`, `occlusion.png` its green). Only red is replaced, so
+    the ambient occlusion that is already in the pak survives.
+    """
+    out = np.array(old, copy=True)
+    if out.ndim != 3:
+        return _grey(roughness)
+    if out.shape[2] == 1:
+        return _grey(roughness)
+    if out.shape[:2] != roughness.shape[:2]:
+        from PIL import Image
+        out = np.array(Image.fromarray(out).resize(
+            (roughness.shape[1], roughness.shape[0]), Image.LANCZOS), copy=True)
+    out[..., 0] = roughness
+    if out.shape[2] == 2:
+        out[..., 1] = 255
+    return out
 
 
 def neutralise_material(data, material, keep=('color', 'normal', 'ao'), log=None,
@@ -764,6 +880,8 @@ SLOT_LABELS = (
     ('Normal03Map', 'Surface relief, layer 3'),
     ('Pack_RO_AO_01Map', 'Occlusion and roughness'),
     ('Ao01Map', 'Occlusion and roughness'),
+    ('Transparency01Map', 'Transparency (strand mask)'),
+    ('Transparency02Map', 'Transparency (strand mask)'),
     ('Roughness', 'Roughness'),
     ('LinearBlend', 'Material blending'),
     ('BaseColorAdjustMask', 'Colour blend mask'),
@@ -832,7 +950,10 @@ def material_report(data, material=None):
         if role is None:
             role = next((k for k, names in ROLE_PATTERNS.items()
                          if r['fetch'] in names), None)
-        if role is not None:
+        alpha = role is None and r['fetch'] in ALPHA_SLOTS
+        if alpha:
+            role = 'alpha'
+        if role is not None and not alpha:
             recommend = 'replace'
         elif not shared:
             recommend = 'neutralise'

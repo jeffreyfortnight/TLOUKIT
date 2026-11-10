@@ -83,23 +83,28 @@ file under the project — no hunting for the right folder.
 2. Open the exported `.glb`/`.blend` in Blender, bring your own mesh, fit it.
 3. In the add-on: **Replace part** (your mesh + the game part) or **Bind to
    bone** for a rigid prop. The add-on writes to `<project>/blender`.
-4. **Mod Build** → select the project → the import appears in the list →
-   **Build this import…** → the `.psarc` lands in `<project>/build`.
+4. **Mod Build** → select the project → the newest Bridge export is picked
+   automatically (or use **Browse…**) → **Build mod…**. The one review dialog
+   shows what will be replaced (parts, PAK files, distinct meshes, hidden
+   copies), the export's maps and the slots they go into, the LOD /
+   white-vertex-colour / map options and the output path. **Change materials…**
+   opens the full slot table for an unusual export; **Build mod** writes the
+   `.psarc` into `<project>/build`.
 5. Copy the `.psarc` into the game's `mods` folder (or build straight there),
    launch the game.
 
 ### Texture work
 
 - **In an export** — Outfits → pick the mesh → its maps → Extract/Replace PNG.
-- **From a Blender export** — Mod Build → project → `Blender imports` →
-  **Extract all maps…** writes every material map of the GLB into the project's
-  `textures/` in one go. `Materials…` then applies the export's colour and
-  normal to **every** replaced submesh in one pass, blanks the layer slots that
-  would paint the old part's details (mud, stitching, panels — the switch under
-  the maps), and names every miss (no matching slot, slot shared with a material
-  outside the set) before anything is built. One submesh needs different maps,
-  must keep the game's textures, or must keep its layers? Select it and press
-  **Own maps for this submesh…** — the rest keep using the common set.
+- **From a Blender export** — the GLB's maps are extracted automatically when
+  the export is selected, and the build review shows colour, normal,
+  roughness / AO and the strand mask going into the matching slots of **every**
+  replaced submesh. Layer slots that would paint the old part's details (mud,
+  stitching, panels) are blanked; every miss — no matching slot, or a slot
+  shared with a material outside the set — is named in the log.
+  **Change materials…** in the review opens the full table: keep, replace with
+  a file or blank each slot, for all submeshes or just one ("Applies to").
+  Unticking **Apply the export's maps — ON** builds geometry only.
 - **In a built mod** — Mod Build → expand the mod → its pak → its material →
   a slot → **Replace…** → **Save mod…**. The geometry is not touched: the
   pak keeps every byte except the texture payload and its 8-byte key. Nothing
@@ -225,23 +230,26 @@ JSON-манифест.
    подогнать.
 3. В аддоне: **Replace part** (свой меш + игровая часть) или **Bind to bone**
    для жёсткого пропа. Аддон пишет в `<project>/blender`.
-4. **Mod Build** → выбрать проект → импорт появился в списке →
-   **Build this import…** → `.psarc` ложится в `<project>/build`.
+4. **Mod Build** → выбрать проект → последний экспорт Bridge подставляется сам
+   (или **Browse…**) → **Build mod…**. Одно окно показывает, что заменится
+   (части, PAK-файлы, уникальные меши, скрытые копии), карты экспорта и слоты,
+   куда они лягут, опции LOD / белого вертекс-цвета / карт и путь файла.
+   **Change materials…** открывает полную таблицу слотов для нестандартного
+   экспорта; **Build mod** пишет `.psarc` в `<project>/build`.
 5. Скопировать `.psarc` в папку `mods` игры (или собирать сразу туда),
    запустить игру.
 
 ### Текстуры
 
 - **В экспорте** — Outfits → выбрать меш → его карты → Extract/Replace PNG.
-- **Из экспорта Blender** — Mod Build → проект → `Blender imports` →
-  **Extract all maps…** одной кнопкой кладёт все карты материалов GLB в
-  `textures/` проекта. Дальше `Materials…` кладёт colour и normal экспорта во
-  **все** заменяемые сабмеши за один проход, гасит слои, которые рисовали бы
-  детали старой детали (грязь, шов, панели — переключатель под картами), и до
-  сборки называет каждый промах (нет подходящего слота, слот общий с материалом
-  вне набора). Нужны свои карты одному сабмешу, или он должен остаться с
-  текстурами игры, или сохранить свои слои — выделить его и нажать
-  **Own maps for this submesh…**; остальные продолжают брать общий набор.
+- **Из экспорта Blender** — карты GLB извлекаются сами при выборе экспорта, а
+  окно сборки показывает, что цвет, нормаль, roughness / AO и маска прядей
+  идут в нужные слоты **всех** заменяемых сабмешей. Слои, которые рисовали бы
+  детали старой детали (грязь, шов, панели), гасятся; каждый промах (нет
+  подходящего слота, слот общий с материалом вне набора) назван в логе.
+  **Change materials…** открывает полную таблицу: оставить, заменить файлом
+  или погасить каждый слот — для всех сабмешей или одного («Applies to»).
+  Если снять **Apply the export's maps — ON**, соберётся только геометрия.
 - **В собранном моде** — Mod Build → раскрыть мод → его pak → материал →
   слот → **Replace…** → **Save mod…**. Геометрия не трогается: в pak'е
   меняются только payload текстуры и её 8-байтный ключ. До сохранения ничего

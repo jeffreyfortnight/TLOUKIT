@@ -19,9 +19,10 @@ import time
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
 
-from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QSplitter, QStackedWidget,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFileDialog, QGridLayout, QHBoxLayout, QHeaderView,
+                               QLabel, QLineEdit, QPushButton, QSplitter,
+                               QStackedWidget, QTreeWidget, QTreeWidgetItem,
+                               QVBoxLayout, QWidget)
 
 from empty_state import EmptyState
 
@@ -145,9 +146,15 @@ class OutfitsView(QWidget):
         self.list.setHeaderLabels(["Outfit", "Kind", "When"])
         self.list.setRootIsDecorated(False)
         self.list.setAlternatingRowColors(True)
-        self.list.setColumnWidth(0, 190)
-        self.list.setColumnWidth(1, 70)
-        self.list.setColumnWidth(2, 90)
+        # QTreeWidget stretches the LAST section by default, so any divider
+        # drag was undone on the next layout pass — the owner's "the column
+        # moves strangely" (2026-11-09). Only the outfit name takes the spare
+        # width; Kind and When size themselves from their own text, so the
+        # timestamp is never cut and no divider can be dragged at all.
+        self.list.header().setStretchLastSection(False)
+        self.list.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        for _col in (1, 2):
+            self.list.header().setSectionResizeMode(_col, QHeaderView.ResizeToContents)
         self.list.itemClicked.connect(self._pick_outfit)
         lv.addWidget(self.list, 1)
         left.setMinimumWidth(280)
@@ -160,20 +167,26 @@ class OutfitsView(QWidget):
         mv.setSpacing(6)
         self.parts_label = QLabel("Parts")
         self.parts_label.setObjectName("panelTitle")
+        # Match the filter field above the outfit list; otherwise the two
+        # header rows below them start at different heights.
+        self.parts_label.setMinimumHeight(self.filter.sizeHint().height())
         mv.addWidget(self.parts_label)
         self.parts_hint = QLabel(
             "Choose an exported outfit on the left to browse its parts and textures.")
         self.parts_hint.setObjectName("hint")
         self.parts_hint.setWordWrap(True)
-        mv.addWidget(self.parts_hint)
         self.parts = QTreeWidget()
         self.parts.setObjectName("assetTree")
         self.parts.setHeaderLabels(["Part / mesh", "Verts"])
         self.parts.setAlternatingRowColors(True)
-        self.parts.setColumnWidth(0, 320)
-        self.parts.setColumnWidth(1, 70)
+        self.parts.header().setStretchLastSection(False)
+        self.parts.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.parts.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.parts.itemClicked.connect(self._pick_mesh)
         mv.addWidget(self.parts, 1)
+        # Below the table: above it, its height moved the header row out of
+        # line with the outfit list on the left.
+        mv.addWidget(self.parts_hint)
         split.addWidget(middle)
 
         right = QWidget()
@@ -182,6 +195,7 @@ class OutfitsView(QWidget):
         rv.setSpacing(6)
         self.mat_label = QLabel("Material")
         self.mat_label.setObjectName("panelTitle")
+        self.mat_label.setMinimumHeight(self.filter.sizeHint().height())
         rv.addWidget(self.mat_label)
         self.mat_name = QLabel("Select a mesh")
         self.mat_name.setObjectName("hint")
@@ -199,9 +213,10 @@ class OutfitsView(QWidget):
         self.maps.setRootIsDecorated(False)
         self.maps.setAlternatingRowColors(True)
         self.maps.setMaximumHeight(200)
-        self.maps.setColumnWidth(0, 110)
-        self.maps.setColumnWidth(1, 90)
-        self.maps.setColumnWidth(2, 70)
+        self.maps.header().setStretchLastSection(False)
+        self.maps.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        for _col in (1, 2):
+            self.maps.header().setSectionResizeMode(_col, QHeaderView.ResizeToContents)
         self.maps.itemClicked.connect(self._pick_map)
         rv.addWidget(self.maps)
         row = QGridLayout()
@@ -241,8 +256,7 @@ class OutfitsView(QWidget):
     # ---------------------------------------------------------------- state
     def state(self):
         try:
-            return {"split": list(self.split.sizes()),
-                    "cols": [self.list.columnWidth(i) for i in range(3)]}
+            return {"split": list(self.split.sizes())}
         except Exception:
             return {}
 
@@ -250,15 +264,20 @@ class OutfitsView(QWidget):
         try:
             sizes = (data or {}).get("split")
             if sizes and len(sizes) == 3:
-                # A saved 56-pixel browser column is unusable; keep every pane
-                # above the width its own header needs.
-                self.split.setSizes([max(260, int(sizes[0])),
-                                     max(320, int(sizes[1])),
-                                     max(360, int(sizes[2]))])
-            cols = (data or {}).get("cols")
-            if cols and len(cols) == 3:
-                for i, width in enumerate(cols):
-                    self.list.setColumnWidth(i, int(width))
+                # A saved 56-pixel browser column is unusable, and a saved size
+                # above a pane's ceiling is worse: QSplitter stops the widget at
+                # the ceiling and leaves the handle where the size was, i.e. a
+                # dead gap beside the pane (the defect the owner hit in Mod
+                # Build on 2026-11-09). Clamp into each pane's real band.
+                wanted = [max(260, int(sizes[0])),
+                          max(320, int(sizes[1])),
+                          max(360, int(sizes[2]))]
+                for i in range(3):
+                    pane = self.split.widget(i)
+                    wanted[i] = min(wanted[i], pane.maximumWidth())
+                self.split.setSizes(wanted)
+            # Column widths are not restored any more: the outfit name stretches
+            # and Kind/When size themselves from their own text.
         except Exception:
             pass
 

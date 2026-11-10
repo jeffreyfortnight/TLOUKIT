@@ -224,55 +224,6 @@ def test_no_page_exceeds_one_megabyte():
         assert max(sizes) <= G.MAX_PAGE, (name, max(sizes))
 
 
-# ------------------------------------------------------------- page size limit
-def test_no_page_exceeds_one_megabyte():
-    """Every page of every vanilla pak and of the working community mod is
-    <= 1 048 576 B. A 2.6 MB page made the game read only the first megabyte
-    and the replaced mesh exploded into shards, so the builder splits pages."""
-    import game_mod as G
-    assert G.MAX_PAGE == 1024 * 1024
-    for name in ("vanilla_body.pak", "vanilla_arms.pak", "mod_arms.pak"):
-        path = BODY.parent / name
-        if not path.exists():
-            continue
-        sizes = [size for _start, size, _flag in T.pak_pages(path.read_bytes())]
-        assert max(sizes) <= G.MAX_PAGE, (name, max(sizes))
-
-
-# ------------------------------------------------------ neutralising layer slots
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_neutral_role_classifies_every_shoe_slot():
-    data = BODY.read_bytes()
-    rows = T.material_bindings(data, "ellie/shoes")
-    roles = {r["fetch"]: T.neutral_role(r["fetch"]) for r in rows}
-    assert roles["g_tNdFetchWetnessMask04Map"] == "mask"
-    assert roles["g_tNdFetchLinearBlend02Map"] == "mask"
-    assert roles["g_tNdFetchStitchesColorMap"] == "colour"
-    assert roles["g_tNdFetchVar1NormalMap"] == "normal"
-    assert roles["g_tNdFetchDirtNormalMap"] == "normal"
-
-
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_neutralise_keeps_three_slots_and_clears_the_exclusive_rest():
-    data = BODY.read_bytes()
-    before = {r["fetch"]: r["key"] for r in T.material_bindings(data, "ellie/shoes")}
-    out, report = T.neutralise_material(data, "ellie/shoes")
-    done = {r["fetch"] for r in report if not r["skipped"]}
-    assert done == {"g_tNdFetchSnowMask04Map", "g_tNdFetchArtistMudMask04Map",
-                    "g_tNdFetchDirtMask04Map", "g_tNdFetchLinearBlend02Map",
-                    "g_tNdFetchLinearBlend03Map", "g_tNdFetchLinenANormalMap"}
-    assert len(out) == len(data)             # the 256-byte row floor keeps sizes
-    after = {r["fetch"]: r["key"] for r in T.material_bindings(out, "ellie/shoes")}
-    for role, fetch in T.ROLE_SLOTS.items():
-        assert after[fetch] == before[fetch], role      # the Jordan slots survive
-    for fetch in done:
-        assert after[fetch] != before[fetch]
-        assert T.key_offsets(out, int(before[fetch], 16)) == []
-    for r in T.read_records(out):
-        if r.fmt in T.BLOCK_BYTES:
-            assert r.size == r.expected_size(), r
-
-
 # ------------------------------------------------------ neutralising layer slots
 @pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
 def test_neutral_role_classifies_every_shoe_slot():
@@ -325,38 +276,6 @@ def test_neutralise_never_repaints_another_material():
     assert len(done) == 6 and len(skipped) == 17
     for row in skipped:
         assert row["shared_with"], row
-
-
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_neutralise_never_repaints_another_material():
-    """The shoe shares snow/mud/dirt/stitch/burn maps with Ellie's Jordan pants
-    and t-shirt. Rekeying a shared texture rewrites every binding, so a slot may
-    only be neutralised when the shoe material is its sole owner."""
-    data = BODY.read_bytes()
-    others = ("ellie-jordan-pants", "ellie-jordan-tshirt", "dina-bracelet")
-    before = {m: {r["fetch"]: r["key"] for r in T.material_bindings(data, m)}
-              for m in others}
-    out, report = T.neutralise_material(data, "ellie/shoes")
-    for m in others:
-        after = {r["fetch"]: r["key"] for r in T.material_bindings(out, m)}
-        assert after == before[m], m
-    done = [r for r in report if not r["skipped"]]
-    skipped = [r for r in report if r["skipped"]]
-    assert len(done) == 6 and len(skipped) == 17
-    for row in skipped:
-        assert row["shared_with"], row
-
-
-# --------------------------------------------------- roles on other materials
-def test_role_patterns_prefer_the_first_numbered_slot():
-    rows = [{"fetch": n} for n in ("g_tNdFetchBaseColor03Map",
-                                   "g_tNdFetchBaseColor02Map",
-                                   "g_tNdFetchNormal02Map",
-                                   "g_tNdFetchPack_RO_AO_01Map")]
-    assert T.resolve_slot(rows, "color")["fetch"] == "g_tNdFetchBaseColor02Map"
-    assert T.resolve_slot(rows, "normal")["fetch"] == "g_tNdFetchNormal02Map"
-    assert T.resolve_slot(rows, "ao")["fetch"] == "g_tNdFetchPack_RO_AO_01Map"
-    assert T.resolve_slot(rows, "roughness") is None
 
 
 # --------------------------------------------------- roles on other materials
@@ -420,50 +339,86 @@ def test_apply_slots_writes_a_plan():
             assert r.size == r.expected_size(), r
 
 
-# ------------------------------------------------------------ slot inspector
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_material_report_explains_every_slot():
-    data = BODY.read_bytes()
-    rows = T.material_report(data, "ellie/shoes")
-    assert len(rows) == 26
-    by_fetch = {r["fetch"]: r for r in rows}
-    assert by_fetch["g_tNdFetchBaseColor01Map"]["label"] == "Colour"
-    assert by_fetch["g_tNdFetchBaseColor01Map"]["recommend"] == "replace"
-    assert by_fetch["g_tNdFetchAo01Map"]["label"] == "Occlusion and roughness"
-    # a shared slot is not editable and is left alone
-    shared = by_fetch["g_tNdFetchStitchesColorMap"]
-    assert shared["editable"] is False and shared["recommend"] == "keep"
-    assert shared["shared_with"]
-    # a slot the shoe owns is offered for blanking
-    assert by_fetch["g_tNdFetchLinearBlend02Map"]["recommend"] == "neutralise"
-    assert by_fetch["g_tNdFetchLinearBlend02Map"]["editable"] is True
+def test_an_opacity_slot_blanks_to_opaque_not_transparent():
+    """A "transparency" slot is coverage, so its neutral value is 1.0.
+
+    Blanking it to zero (the generic mask value) makes an alpha-tested part
+    disappear instead of "adding nothing" — the hair cards in the owner's
+    Grace build would have gone invisible (2026-11-10).
+    """
+    assert T.neutral_role("g_tNdFetchTransparency01Map") == "opacity"
+    assert T.neutral_role("g_tNdFetchTransparency03Map") == "opacity"
+    assert T.neutral_role("g_tNdFetchWetnessMask04Map") == "mask"
+    image = T.neutral_image("opacity", 8, 8)
+    assert image.shape == (8, 8, 4)
+    assert int(image[..., 3].min()) == 255
+    assert int(T.neutral_image("mask", 8, 8)[..., 3].max()) == 0
 
 
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_apply_slots_refuses_a_shared_slot():
-    data = BODY.read_bytes()
-    flat = np.dstack([np.full((64, 64), 128, np.uint8)] * 3
-                     + [np.full((64, 64), 255, np.uint8)])
-    with pytest.raises(T.TextureError):
-        T.apply_slots(data, "ellie/shoes",
-                      replace={"g_tNdFetchStitchesColorMap": flat})
+# ------------------------------------------------------- coverage and surface
+def test_a_coverage_slot_takes_the_alpha_of_a_hair_card():
+    """The strand mask lives in the alpha of the base colour PNG.
+
+    The game's BaseColor01 is BC1 (no alpha) and the coverage is a separate
+    BC4 slot. Writing the PNG's red there put 255 (opaque) into every hair
+    slot: the cards became solid quads (2026-11-10, owner's Grace hair).
+    """
+    alpha = np.zeros((4, 4), np.uint8)
+    alpha[0, :] = 255
+    image = np.dstack([np.full((4, 4), 255, np.uint8)] * 3 + [alpha])
+    out = T.opacity_image(image)
+    assert out.shape == (4, 4, 4)
+    assert int(out[0, 0, 0]) == 255
+    assert int(out[1, 0, 0]) == 0          # transparent strand stays transparent
+    assert int(out[..., 3].min()) == 255
 
 
-@pytest.mark.skipif(not BODY.exists(), reason="analysis pak not present")
-def test_apply_slots_writes_a_plan():
-    data = BODY.read_bytes()
-    flat = np.dstack([np.full((64, 64), 90, np.uint8)] * 3
-                     + [np.full((64, 64), 255, np.uint8)])
-    out, done = T.apply_slots(
-        data, "ellie/shoes",
-        replace={"g_tNdFetchBaseColor01Map": flat},
-        neutralise=["g_tNdFetchLinearBlend02Map"])
-    assert len(done) == 2
-    after = {r["fetch"]: r["key"] for r in T.material_bindings(out, "ellie/shoes")}
-    before = {r["fetch"]: r["key"] for r in T.material_bindings(data, "ellie/shoes")}
-    assert after["g_tNdFetchBaseColor01Map"] != before["g_tNdFetchBaseColor01Map"]
-    assert after["g_tNdFetchLinearBlend02Map"] != before["g_tNdFetchLinearBlend02Map"]
-    assert after["g_tNdFetchStitchesColorMap"] == before["g_tNdFetchStitchesColorMap"]
-    for r in T.read_records(out):
-        if r.fmt in T.BLOCK_BYTES:
-            assert r.size == r.expected_size(), r
+def test_a_coverage_slot_falls_back_to_red_for_a_grey_mask():
+    """A hand-made mask has no alpha at all — its red channel is the mask."""
+    grey = np.dstack([np.tile(np.arange(4, dtype=np.uint8), (4, 1))] * 3
+                     + [np.full((4, 4), 255, np.uint8)])
+    out = T.opacity_image(grey)
+    assert [int(v) for v in out[0, :, 0]] == [0, 1, 2, 3]
+
+
+def test_roughness_comes_from_green_then_blue_then_red():
+    """Three packings, one channel: pick the one that actually varies."""
+    def image(r, g, b):
+        return np.dstack([np.full((4, 4), r, np.uint8),
+                          np.full((4, 4), g, np.uint8),
+                          np.full((4, 4), b, np.uint8),
+                          np.full((4, 4), 255, np.uint8)])
+
+    gltf = image(255, 128, 0)                       # flat green? no: 128 is flat
+    gltf[0, 0, 1] = 10                              # give green a range
+    grey, where = T.roughness_channel(gltf)
+    assert where == "green of the surface map"
+    assert int(grey[0, 0, 0]) == 10
+
+    packed = image(255, 255, 160)                   # this game's packing
+    packed[0, 0, 2] = 20
+    grey, where = T.roughness_channel(packed)
+    assert where == "blue of the surface map"
+    assert int(grey[0, 0, 0]) == 20
+
+    hand = image(160, 255, 255)
+    hand[0, 0, 0] = 20
+    grey, where = T.roughness_channel(hand)
+    assert where == "red of the surface map"
+    assert int(grey[0, 0, 0]) == 20
+
+    flat = image(255, 255, 255)
+    assert T.roughness_channel(flat) == (None, "")
+
+
+def test_a_surface_slot_keeps_the_ao_that_is_already_in_the_pak():
+    """Pack_RO_AO_01 is R = roughness, G = AO: only red may be replaced."""
+    old = np.dstack([np.full((4, 4), 200, np.uint8),
+                     np.full((4, 4), 191, np.uint8),
+                     np.full((4, 4), 141, np.uint8),
+                     np.full((4, 4), 255, np.uint8)])
+    rough = np.full((4, 4), 160, np.uint8)
+    out = T.surface_image(old, rough)
+    assert int(out[0, 0, 0]) == 160
+    assert int(out[0, 0, 1]) == 191
+    assert int(out[0, 0, 2]) == 141

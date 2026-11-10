@@ -632,7 +632,7 @@ class Canvas(QOpenGLWidget):
         self.show_textures = True
         self.show_bones = False
         self.studio = True
-        self.hair_axis = 1       # -1 sheen, 0 strand along U, 1 along V
+        self.hair_axis = -1      # -1 sheen (owner's choice), 0 strand along U, 1 along V
         self.clear_requested = False
         self.hidden = set()
         fmt = QSurfaceFormat()

@@ -240,3 +240,87 @@ def test_hide_unreplaced_zeroes_the_paks_other_submeshes(tmp_path):
     kept = [(i, name, nv) for (i, name, nv, ni) in subs_out if nv]
     assert len(kept) >= 1 and kept[0][0] == target["i"], kept
     assert stats.get("hidden", {}).get("ellie-body.pak"), stats.get("hidden")
+
+
+@pytest.mark.skipif(not BODY.is_file(), reason="vanilla_stage fixture not present")
+def test_identical_meshes_are_written_once_and_the_copies_hidden(tmp_path):
+    """Owner's hair export: 17 targets, 2 distinct meshes, one copy each.
+
+    The add-on writes a copy of the mesh per part it covers. Writing all of
+    them puts identical triangles in the same place — z-fighting and a
+    different material on every copy — so the first copy is written and the
+    rest are zeroed, together with their own LOD submeshes (otherwise the old
+    part comes back as soon as the game switches to LODShape1).
+    """
+    from archive_io import Archive
+    import pak_patch as PP
+
+    rng = np.random.default_rng(7)
+    game = tmp_path / "game" / "build" / "pc" / "main"
+    game.mkdir(parents=True)
+    body_bytes = BODY.read_bytes()
+    (game / "sp-common.psarc").write_bytes(W.build_psarc(
+        [("actor97/ellie-body.pak", body_bytes)]))
+    pk, subs = _parse(body_bytes, tmp_path, "body.pak")
+    packed = [s for s in subs if s["nv"]
+              and PS.read_stream(pk, s["pStream"], 0)["typ"] in (64, 65, 75, 76)]
+    families = GM._lod_families([(s["i"], s["name"], s["nv"], s["ni"])
+                                 for s in subs])
+    if len(packed) < 2 or not families:
+        pytest.skip("fixture has no LOD family to hide")
+    first, second = packed[0], packed[1]
+    pos = _sample_positions(pk, first, 12, rng)
+    indices = np.tile(np.array([0, 1, 2], dtype=np.uint16), 4)
+    glb = tmp_path / "copies.glb"
+    write_multitarget_glb(glb, [
+        ("a", {"source_pak": "ellie-body.pak", "source_submesh": first["i"]},
+         pos, indices),
+        ("b", {"source_pak": "ellie-body.pak", "source_submesh": second["i"]},
+         pos, indices)])
+    out = tmp_path / "copies.psarc"
+    stats = GM.build_mod(str(glb), str(out), str(game), log=lambda m: None)
+
+    assert len(stats["targets"]) == 1, "the identical copy must not be written"
+    assert stats["duplicates"]["ellie-body.pak"] == [(second["i"], first["i"])]
+
+    a = Archive(str(out))
+    try:
+        pak_out = next(a.entry(n).read(0, a.entry(n).size)
+                       for n in a.names() if n.endswith("ellie-body.pak"))
+    finally:
+        a.close()
+    subs_out = {i: nv for (i, _name, nv, _ni) in PP.list_submeshes_from_bytes(pak_out)}
+    assert subs_out[first["i"]] == 12, "the written copy keeps its geometry"
+    assert subs_out[second["i"]] == 0, "the duplicate is hidden"
+    # its LOD submeshes go too, or the old part returns at distance
+    for members in families.values():
+        if second["i"] in members:
+            assert all(subs_out[i] == 0 for i in members if i != second["i"]), members
+
+
+def test_lod_siblings_never_include_another_lodshape0_part():
+    """Grace's hair needs two halves per pak; LOD generation must not eat one.
+
+    In ellie-strand-hair-*.pak all three LODShape0 parts share one stem. The
+    old stem-prefix rule called the other two "LODs of this part" and replaced
+    them with simplified copies, so the second half of the hair disappeared.
+    """
+    stem = "default_strand_hair_loose_lod0_"
+    subs = []
+    # three LODShape0 parts, then three LODShape1 parts, then LODShape2/3
+    for lod in range(4):
+        for part in range(3):
+            subs.append({
+                "i": lod * 3 + part,
+                "name": "%sLODShape%d_shader%d_merged_partition0"
+                        % (stem, lod, part),
+                "nv": 100 + part, "ni": 300 + part,
+            })
+    # Part 0 of LODShape0 -> only its own LODShape1/2/3 (indices 3, 6, 9).
+    assert [i for i, _nv, _ni in GM.lod_siblings(subs, 0)] == [3, 6, 9]
+    # Part 1 -> 4, 7, 10. Another part's LODShape0 is never a sibling.
+    assert [i for i, _nv, _ni in GM.lod_siblings(subs, 1)] == [4, 7, 10]
+    assert 0 not in [i for i, _nv, _ni in GM.lod_siblings(subs, 1)]
+    assert 2 not in [i for i, _nv, _ni in GM.lod_siblings(subs, 1)]
+
+

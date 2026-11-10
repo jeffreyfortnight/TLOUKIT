@@ -22,7 +22,7 @@ from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
-    QMessageBox,
+    QMessageBox, QPlainTextEdit,
     QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
     QWidget)
@@ -40,6 +40,10 @@ _GLTF_MAPS = (
     ("occlusionTexture", "Occlusion"),
     ("emissiveTexture", "Emissive"),
 )
+
+
+class BuildPlanError(Exception):
+    """A build cannot be prepared; the message says what happened AND what to do."""
 
 
 def _safe_name(text, fallback="texture"):
@@ -88,6 +92,13 @@ def _qimage(rgba):
                   QImage.Format_RGBA8888).copy()
 
 
+def _shared_count(row):
+    """How many materials bind this slot's texture (1 when it is not shared)."""
+    if row.get("union"):
+        return max(1, len(row.get("repaints") or []))
+    return 1 + len(row.get("shared_with") or [])
+
+
 def _kind_of(row):
     """A coarse group for the slot filter, from the material's own naming."""
     label = str(row.get("label") or "").casefold()
@@ -101,6 +112,146 @@ def _kind_of(row):
     if "occlusion" in label or "roughness" in label or "tangent" in label:
         return "surface"
     return "other"
+
+
+# Reading a 2048x1024 PNG costs ~50 ms and the dialog refreshes on every
+# change, so channel ranges are remembered per file.
+_CHANNEL_STATS = {}
+
+
+def _channel_stats(path):
+    """[(min, max)] for R, G, B, A of an image — cheap, cached."""
+    key = str(path)
+    if key not in _CHANNEL_STATS:
+        try:
+            import numpy as np
+            from PIL import Image
+            with Image.open(key) as im:
+                image = np.asarray(im.convert("RGBA"))
+            flat = image.reshape(-1, 4)
+            _CHANNEL_STATS[key] = [(int(flat[:, i].min()), int(flat[:, i].max()))
+                                   for i in range(4)]
+        except Exception:
+            _CHANNEL_STATS[key] = []
+    return _CHANNEL_STATS[key]
+
+
+def alpha_source(suggestions):
+    """The export's colour map when its alpha carries a strand mask.
+
+    A hair card's coverage lives in the alpha of the base colour PNG (the RGB
+    is flat white). Returning it here is what lets the transparency slot be
+    filled automatically instead of being blanked to "opaque".
+    """
+    png = str((suggestions or {}).get("color") or "")
+    if not png:
+        return None
+    stats = _channel_stats(png)
+    if len(stats) < 4:
+        return None
+    low, high = stats[3]
+    return png if high - low > 2 else None
+
+
+def flat_channel_note(row, png):
+    """What will actually land in this slot — a warning, or where it comes from.
+
+    A BC4 slot stores one channel and the encoder takes red — unless the slot
+    is a coverage map, which takes the PNG's alpha. A surface slot takes
+    roughness, which the export may pack in green (glTF) or in blue. Writing a
+    three-channel map into a one-channel slot and keeping the flat red is how
+    "the material did not apply" happens (2026-11-10).
+    """
+    stats = _channel_stats(png)
+    if len(stats) < 4 or not row:
+        return ""
+    fmt = str(row.get("format") or "")
+    role = str(row.get("role") or "")
+    if role == "ao":
+        if stats[1][1] - stats[1][0] > 2:
+            return ""
+        if stats[2][1] - stats[2][0] > 2:
+            return "roughness comes from the blue of this map"
+    if fmt == "BC4":
+        if role == "alpha":
+            low, high = stats[3]
+            used = "alpha"
+            if high - low <= 2:
+                low, high = stats[0]
+                used = "red"
+        else:
+            low, high = stats[0]
+            used = "red"
+        if high - low <= 2:
+            return ("⚠ this slot keeps one channel and the file's %s is flat "
+                    "(%d) — nothing will change" % (used, high))
+    elif fmt in ("BC1", "BC7"):
+        # A flat white RGB with a real alpha is a hair card, not a flat
+        # colour: the mask is what changes, and it goes to the transparency
+        # slot, so do not call it a no-op.
+        if (all(high - low <= 2 for low, high in stats[:3])
+                and stats[3][1] - stats[3][0] <= 2):
+            return "⚠ the file is a single flat colour — nothing will change"
+    elif fmt == "BC5":
+        if all(high - low <= 2 for low, high in stats[:2]):
+            return "⚠ the file has no relief — nothing will change"
+    return ""
+
+
+def union_rows(rows):
+    """One row per slot name, with every material that binds it.
+
+    A pak holds the same shader slot once per material, so a 7-material hair
+    pak reports 83 rows while the material dialog — which lists the union of
+    the slots it plans — shows 29. Both are right; showing the per-material
+    total as "83 slots" made the owner think the build had added slots
+    (2026-11-10). The union is the same view the plan uses, so the two agree.
+
+    `materials` is the list of materials that bind the slot, `slots` the game's
+    own slot ids, and `repaints` what a replace would touch — which is the
+    whole list, because the key is the texture's identity.
+    """
+    order, seen = [], {}
+    for row in rows:
+        fetch = row.get("fetch")
+        if not fetch:
+            continue
+        entry = seen.get(fetch)
+        if entry is None:
+            entry = dict(row)
+            entry.update(materials=[], slots=[], repaints=[], shared_with=[])
+            seen[fetch] = entry
+            order.append(fetch)
+        if row["material"] not in entry["materials"]:
+            entry["materials"].append(row["material"])
+        if row.get("slot") not in entry["slots"]:
+            entry["slots"].append(row.get("slot"))
+        if (row.get("width") or 0) * (row.get("height") or 0) > (
+                (entry.get("width") or 0) * (entry.get("height") or 0)):
+            entry.update(width=row.get("width"), height=row.get("height"),
+                         format=row.get("format"), size=row.get("size"),
+                         key=row.get("key"), master_state=row.get("master_state"),
+                         source_width=row.get("source_width"),
+                         source_height=row.get("source_height"),
+                         placeholder=row.get("placeholder"))
+    out = []
+    for fetch in order:
+        entry = seen[fetch]
+        entry["slots"] = [s for s in entry["slots"] if s not in (None, "")]
+        shown = ", ".join(str(s) for s in entry["slots"][:3])
+        entry["slot"] = shown + ("…" if len(entry["slots"]) > 3 else "")
+        entry["material"] = ("%d material(s)" % len(entry["materials"])
+                             if len(entry["materials"]) > 1
+                             else entry["materials"][0])
+        # Replacing the texture repaints every material that binds it: the key
+        # is the identity, so the other materials get the same image.
+        entry["repaints"] = list(entry["materials"])
+        entry["shared_with"] = [m for m in entry["materials"]]
+        entry["source_material"] = entry["materials"][0]
+        entry["editable"] = True
+        entry["union"] = True
+        out.append(entry)
+    return out
 
 
 def _read_glb(path):
@@ -177,6 +328,49 @@ REPLACE = "replace"
 BLANK = "blank"
 
 
+def material_name(info):
+    """'objects/characters/ellie/hair-base:default,<guid>,fx' -> path:variant."""
+    return str((info or {}).get("material") or "").split(",")[0]
+
+
+def pak_material_sets(materials):
+    """{pak: {material name}} — a material from another pak never authorises a
+    write: each pak carries its own texture table, so sharing is per file."""
+    out = {}
+    for key, info in (materials or {}).items():
+        pak = str(key).split("|", 1)[0]
+        out.setdefault(pak, set()).add(material_name(info))
+    return out
+
+
+def role_primaries(targets, materials):
+    """Fetch names that are a role's *first* choice for some target.
+
+    `material_report` calls BaseColor02/03 a 'color' slot as well: a layered
+    material uses them when it has no BaseColor01, and the shader blends them
+    as layers. Painting the replacement's base colour into every one of them
+    double-tints the part, so only the preferred slot of a role may take the
+    export map — the others are layers and get blanked (2026-11-10).
+    """
+    import pak_texture as PT
+
+    out = set()
+    for pak_name, submesh in targets:
+        key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+        best = {}
+        for row in ((materials.get(key) or {}).get("rows") or []):
+            role = row.get("role")
+            fetch = row.get("fetch")
+            if not role or not fetch:
+                continue
+            names = PT.ROLE_PATTERNS.get(role) or ()
+            rank = names.index(fetch) if fetch in names else len(names)
+            if role not in best or rank < best[role][0]:
+                best[role] = (rank, fetch)
+        out.update(fetch for _rank, fetch in best.values())
+    return out
+
+
 def slot_union(targets, materials):
     """Every slot any target's material samples, in the order the owner sees.
 
@@ -184,10 +378,20 @@ def slot_union(targets, materials):
     names, so the union is short: colour, relief, occlusion/roughness and a few
     layers. Each entry counts how many targets have the slot, which is what this
     dialog shows instead of a list of file paths.
+
+    `editable_count` is not material_report's per-pak `editable`: a texture that
+    hair-thin-alpha and hair-thin share is bound by two *targets*, and both get
+    the same map, so the plan may write it. Only a sharer outside the target set
+    of that pak blocks the slot, and its names are collected in `blocked`
+    (2026-11-10 — the old gate refused every shared slot and left whole
+    materials untouched).
     """
     order, seen = [], {}
+    by_pak = pak_material_sets(materials)
+    primaries = role_primaries(targets, materials)
     for pak_name, submesh in targets:
         key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+        inside = by_pak.get(str(pak_name).casefold()) or set()
         for row in ((materials.get(key) or {}).get("rows") or []):
             fetch = row.get("fetch")
             if not fetch:
@@ -195,15 +399,36 @@ def slot_union(targets, materials):
             if fetch not in seen:
                 seen[fetch] = dict(row)
                 seen[fetch].update(in_count=0, editable_count=0,
-                                   keys=[], role=None)
+                                   keys=[], role=None, blocked=set())
                 order.append(fetch)
             entry = seen[fetch]
             entry["in_count"] += 1
             entry["keys"].append(key)
-            if row.get("editable", True):
+            outside = {str(s or "").split(",")[0]
+                       for s in (row.get("shared_with") or [])} - inside
+            entry["blocked"] |= outside
+            if not outside:
                 entry["editable_count"] += 1
             if row.get("role") and not entry.get("role"):
                 entry["role"] = row["role"]
+    for fetch in order:
+        # A coverage slot has no competitor: it is always the material's own
+        # strand mask, so it takes the export's alpha without a preference
+        # contest (role_primaries only knows colour/normal/ao).
+        seen[fetch]["role_primary"] = (fetch in primaries
+                                       or seen[fetch].get("role") == "alpha")
+    # Two different slots can carry the same plain-language name (Ao01Map and
+    # Pack_RO_AO_01Map are both "Occlusion and roughness"). Left identical, the
+    # table shows two rows the modder cannot tell apart — and when one of them
+    # is absent on the scoped submesh the pair looks contradictory.
+    counts = {}
+    for fetch in order:
+        counts[seen[fetch].get("label")] = counts.get(seen[fetch].get("label"), 0) + 1
+    for fetch in order:
+        entry = seen[fetch]
+        if counts.get(entry.get("label"), 0) > 1:
+            entry["label"] = "%s (%s)" % (entry.get("label") or fetch,
+                                          fetch.replace("g_tNdFetch", ""))
     return [seen[f] for f in order]
 
 
@@ -214,12 +439,19 @@ def default_choices(rows, suggestions):
     that one sees the same colours and the same words here.
     """
     choices = {}
+    alpha = alpha_source(suggestions)
     for row in rows:
         fetch = row["fetch"]
         if not row.get("editable_count"):
             choices[fetch] = {"action": KEEP}
             continue
-        png = (suggestions or {}).get(row.get("role")) if row.get("role") else None
+        role = row.get("role")
+        png = (suggestions or {}).get(role) \
+            if role and row.get("role_primary", True) else None
+        if png is None and role == "alpha":
+            # The strand mask is the colour map's alpha: fill the coverage
+            # slot from it, or blank to opaque when there is none.
+            png = alpha
         if png:
             choices[fetch] = {"action": REPLACE, "png": str(png)}
         elif row.get("recommend") in (BLANK, "neutralise"):
@@ -227,6 +459,110 @@ def default_choices(rows, suggestions):
         else:
             choices[fetch] = {"action": KEEP}
     return choices
+
+
+def default_plan(targets, materials, roles, target_suggestions=None):
+    """(rows, common choices, per-target overrides) — one starting plan.
+
+    The automatic build and the Materials dialog MUST start from the same
+    decisions. A hair export can carry one colour per material, so a submesh
+    whose own map differs from the common one gets its own choice.
+    """
+    rows = slot_union(targets, materials)
+    choices = default_choices(rows, roles)
+    common = {row["fetch"]: str((choices.get(row["fetch"]) or {}).get("png") or "")
+              for row in rows}
+    per_target = {}
+    for key, maps in (target_suggestions or {}).items():
+        own = {}
+        for row in rows:
+            png = maps.get(row.get("role")) if row.get("role") else None
+            if not png or str(png) == common.get(row["fetch"]):
+                continue
+            own[row["fetch"]] = {"action": REPLACE, "png": str(png)}
+        if own:
+            per_target[key] = own
+    return rows, choices, per_target
+
+
+def auto_material_plan(targets, materials, roles, target_suggestions=None):
+    """What a one-click build would write, without opening a dialog."""
+    rows, choices, per_target = default_plan(targets, materials, roles,
+                                             target_suggestions)
+    plan, lines = plan_multi_targets(targets, materials, choices, per_target)
+    return {"rows": rows, "choices": choices, "per_target": per_target,
+            "plan": plan, "lines": lines}
+
+
+def build_summary(targets, unique):
+    """The three numbers the owner kept confusing in the old Yes/No dialog.
+
+    parts   — game submeshes the export replaces (17)
+    paks    — PAK containers those submeshes live in (5)
+    distinct— geometries actually written; duplicates are hidden (6 or 9)
+    """
+    by_pak = {}
+    for pak, submesh in targets:
+        by_pak.setdefault(str(pak).casefold(), []).append(int(submesh))
+    distinct_per_pak = {}
+    for mesh, _copies in unique:
+        pak = str((((mesh or {}).get("extras") or {}).get("source_pak") or "")
+                  ).casefold()
+        distinct_per_pak[pak] = distinct_per_pak.get(pak, 0) + 1
+    return {"parts": len(targets), "paks": len(by_pak),
+            "distinct": len(unique), "hidden": len(targets) - len(unique),
+            "by_pak": by_pak, "distinct_per_pak": distinct_per_pak}
+
+
+_SHORT_SLOT = {
+    "g_tNdFetchBaseColor01Map": "Colour",
+    "g_tNdFetchBaseColor02Map": "Colour (layer)",
+    "g_tNdFetchBaseColor03Map": "Colour (layer)",
+    "g_tNdFetchNormal01Map": "Normal",
+    "g_tNdFetchNormal02Map": "Normal (layer)",
+    "g_tNdFetchNormal03Map": "Normal (layer)",
+    "g_tNdFetchAo01Map": "Roughness / AO",
+    "g_tNdFetchPack_RO_AO_01Map": "Roughness / AO",
+    "g_tNdFetchRoughness01Map": "Roughness",
+    "g_tNdFetchTransparency01Map": "Strand mask",
+    "g_tNdFetchTransparency02Map": "Strand mask",
+}
+
+
+def compact_plan_lines(targets, plan):
+    """A short, readable line per submesh: only what actually changes.
+
+    plan_multi_targets' own lines are the full audit (including every slot
+    that was kept and why) — right for the log, far too noisy for a review
+    the owner has to read before clicking Build.
+    """
+    import pak_texture as PT
+    entries = plan.get("targets") or {}
+    lines = []
+    for pak, submesh in targets:
+        key = "%s|%d" % (str(pak).casefold(), int(submesh))
+        entry = entries.get(key) or {}
+        names = [_SHORT_SLOT.get(fetch) or PT.slot_label(fetch)
+                 for fetch in (entry.get("replace") or {})]
+        blank = len(entry.get("neutralise") or [])
+        lines.append(
+            "%s · part #%d → %s%s"
+            % (pak, int(submesh), ", ".join(names) if names else "no maps",
+               "; %d layer slot(s) blanked" % blank if blank else ""))
+    return lines
+
+
+def pak_summary_lines(summary):
+    """One honest line per PAK: how many parts, which ones, how many meshes."""
+    lines = []
+    for pak, subs in sorted(summary["by_pak"].items()):
+        shown = ", ".join("#%d" % s for s in sorted(subs)[:8])
+        if len(subs) > 8:
+            shown += "…"
+        lines.append(
+            "%s — %d part(s) (%s), %d distinct mesh(es)"
+            % (pak, len(subs), shown, summary["distinct_per_pak"].get(pak, 0)))
+    return lines
 
 
 def plan_multi_targets(targets, materials, choices, per_target=None):
@@ -238,15 +574,16 @@ def plan_multi_targets(targets, materials, choices, per_target=None):
 
     Returns ({"targets": {key: {"replace": {fetch: png},
     "neutralise": [fetch]}}}, lines). A slot is never written when the target's
-    material has no such slot, when a material outside the target set binds the
-    same texture (that would repaint it too), or when no file was chosen — each
-    of those is named in `lines` instead of being silently dropped.
+    material has no such slot, when a material *outside this pak's target set*
+    binds the same texture (that would repaint it too), or when no file was
+    chosen — each of those is named in `lines` instead of being silently
+    dropped. A sharer that is itself a target is written, not refused: both
+    materials are being repainted with the same map by design.
     """
     import pak_texture as PT
 
     per_target = per_target or {}
-    target_materials = {str((info or {}).get("material") or "").split(",")[0]
-                        for info in materials.values()}
+    by_pak = pak_material_sets(materials)
     keyed_plan = {"targets": {}}
     lines = []
     for pak_name, submesh in targets:
@@ -256,7 +593,22 @@ def plan_multi_targets(targets, materials, choices, per_target=None):
         by_fetch = {}
         for row in rows:
             by_fetch.setdefault(row.get("fetch"), row)
+        # This material's own first choice per role. A slot that is the primary
+        # for one material is a *layer* for another (Normal03 next to Normal01),
+        # so one shared decision must not pour the same map into both: the
+        # layer slot stays and the reason is printed.
+        own_primary = {}
+        for row in rows:
+            role = row.get("role")
+            if not role:
+                continue
+            names = PT.ROLE_PATTERNS.get(role) or ()
+            fetch = row.get("fetch")
+            rank = names.index(fetch) if fetch in names else len(names)
+            if role not in own_primary or rank < own_primary[role][0]:
+                own_primary[role] = (rank, fetch)
         own = per_target.get(key) or {}
+        inside = by_pak.get(str(pak_name).casefold()) or set()
         label = "%s · sub %d (%s)" % (
             pathlib.Path(str(pak_name)).name, int(submesh),
             str(info.get("material") or "").split(",")[0][:36])
@@ -273,24 +625,31 @@ def plan_multi_targets(targets, materials, choices, per_target=None):
             if row is None:
                 notes.append("%s: not on this submesh — kept" % name)
                 continue
-            if not row.get("editable", True):
-                notes.append("%s: shared with another material — kept" % name)
+            # The key is the texture's identity: writing it repaints every
+            # material that binds it. Sharers inside this pak's target set are
+            # being repainted by design; a sharer outside it is a reason to
+            # keep the slot and say why (the builder enforces the same rule).
+            outside = ({str(s or "").split(",")[0]
+                        for s in (row.get("shared_with") or [])} - inside)
+            if outside:
+                notes.append("%s: shared with another material (%s) — kept"
+                             % (name, ", ".join(sorted(
+                                 s.rsplit("/", 1)[-1] for s in outside)[:2])))
                 continue
             if action == REPLACE:
                 png = str(choice.get("png") or "")
                 if not png:
                     notes.append("%s: no file chosen — kept" % name)
                     continue
-                sharers = {str(s or "").split(",")[0]
-                           for s in (row.get("shared_with") or [])}
-                outside = sharers - target_materials
-                if outside:
-                    # The key is the texture's identity: writing it repaints
-                    # every material that binds it, including one we are not
-                    # replacing. Name the reason instead of doing it.
-                    notes.append("%s: texture shared with %s — kept"
-                                 % (name, ", ".join(sorted(outside)[:2])))
-                    continue
+                role = row.get("role")
+                if role in own_primary and own_primary[role][1] != fetch:
+                    better = own_primary[role][1]
+                    better_choice = own.get(better) or choices.get(better) or {}
+                    if better_choice.get("action") == REPLACE:
+                        notes.append("%s: layer slot — this material's %s is "
+                                     "%s, kept" % (name, role,
+                                                   PT.slot_label(better)))
+                        continue
                 replace[fetch] = png
             elif action == BLANK:
                 blank.append(fetch)
@@ -323,30 +682,28 @@ class MultiTargetsDialog(QDialog):
     """
 
     def __init__(self, main, src, targets, materials, roles, parent=None,
-                 target_suggestions=None):
+                 target_suggestions=None, covers=None, choices=None,
+                 per_target=None):
         super().__init__(parent or main)
         self._src = src
         self._targets = list(targets)
         self._materials = materials
+        self._covers = dict(covers or {})
         self._suggestions = dict(roles or {})
-        self.rows = slot_union(targets, materials)
         self._scope = ALL_TARGETS
-        self._choices = default_choices(self.rows, self._suggestions)
+        rows, auto_choices, auto_per_target = default_plan(
+            self._targets, materials, self._suggestions, target_suggestions)
+        self.rows = rows
+        self._choices = dict(choices if choices is not None else auto_choices)
+        # Per-target decisions are nested dicts; copy them so "Change
+        # materials…" can be cancelled without editing the automatic plan.
+        self._per_target = {
+            key: {fetch: dict(value) for fetch, value in decisions.items()}
+            for key, decisions in dict(
+                per_target if per_target is not None
+                else auto_per_target).items()}
         self._pngs = {row["fetch"]: str((self._choices.get(row["fetch"]) or {})
                                         .get("png") or "") for row in self.rows}
-        self._per_target = {}      # key -> {fetch: {"action", "png"}}
-        # A hair export can carry one colour per material: the submesh whose
-        # material has its own map starts with that map, everything else keeps
-        # the common set (2026-11-06).
-        for key, maps in (target_suggestions or {}).items():
-            own = {}
-            for row in self.rows:
-                png = maps.get(row.get("role")) if row.get("role") else None
-                if not png or str(png) == str(self._pngs.get(row["fetch"]) or ""):
-                    continue
-                own[row["fetch"]] = {"action": REPLACE, "png": str(png)}
-            if own:
-                self._per_target[key] = own
         self.setWindowTitle("Material slots — %d submesh(es)" % len(targets))
         # The table is the dialog: no tall empty box under a short slot list.
         self.resize(980, max(380, min(760, 300 + 26 * len(self.rows))))
@@ -356,19 +713,27 @@ class MultiTargetsDialog(QDialog):
     def _build_ui(self):
         root = QVBoxLayout(self)
         head = QLabel(
-            "Every texture these materials sample, once. <b>Shared</b> slots are "
-            "also bound by a material outside the replacement — changing one "
-            "would repaint that material too, so they are locked.\n"
+            "Every texture these materials sample, once. A slot two of your "
+            "submeshes share is written for both — they get the same map.\n"
+            "<b>Shared</b> with a material this build does not replace is "
+            "different: the key is the texture's identity, so changing it would "
+            "repaint that material too, and the slot is left alone.\n"
             "A replacement model brings colour, surface relief and "
             "occlusion/roughness; blanking the layer slots stops the old part's "
-            "mud, stitching and panels painting through.")
+            "mud, stitching and panels painting through. "
+            "<b>Transparency</b> takes the strand mask — the alpha of the colour "
+            "map — so hair cards keep their shape instead of becoming solid "
+            "quads.")
         head.setWordWrap(True)
+        # The text carries <b>; without an explicit format Qt falls back to
+        # plain text once the line does not start with a tag.
+        head.setTextFormat(Qt.RichText)
         root.addWidget(head)
         legend = QLabel(
             f"<span style='color:{Theme.color('success')}'>Green</span> — takes one of your maps. "
             f"<span style='color:{Theme.color('danger')}'>Red</span> — layer slot, blanked. "
-            f"<span style='color:{Theme.color('text_muted')}'>Grey</span> — shared, or not on every "
-            "submesh; left alone.")
+            f"<span style='color:{Theme.color('text_muted')}'>Grey</span> — shared outside this "
+            "build, or not on every submesh; left alone.")
         legend.setObjectName("statusLegend")
         legend.setWordWrap(True)
         root.addWidget(legend)
@@ -378,9 +743,15 @@ class MultiTargetsDialog(QDialog):
         self.scope = QComboBox()
         self.scope.addItem("all %d submeshes" % len(self._targets), ALL_TARGETS)
         for pak_name, submesh in self._targets:
-            self.scope.addItem("%s · sub %d" % (pathlib.Path(str(pak_name)).name,
-                                                int(submesh)),
-                               "%s|%s" % (str(pak_name).casefold(), int(submesh)))
+            key = "%s|%s" % (str(pak_name).casefold(), int(submesh))
+            text = "%s · sub %d" % (pathlib.Path(str(pak_name)).name, int(submesh))
+            extra = int(self._covers.get(key) or 0) - 1
+            if extra > 0:
+                # The add-on writes one copy of the mesh per part it covers;
+                # the builder writes the first and hides the rest, so say it
+                # here instead of listing seven identical rows.
+                text += "  (+%d identical copy(ies) hidden)" % extra
+            self.scope.addItem(text, key)
         self.scope.setToolTip("Narrow the table to one submesh that needs its own "
                               "decision; every other row keeps the common choice")
         self.scope.currentIndexChanged.connect(self._on_scope_changed)
@@ -497,13 +868,26 @@ class MultiTargetsDialog(QDialog):
         self._scope = str(self.scope.currentData() or ALL_TARGETS)
         self._refresh()
 
+    def _scope_fetches(self):
+        """Slot names the scoped submesh's material really has, or None for all."""
+        if self._scope == ALL_TARGETS:
+            return None
+        info = self._materials.get(self._scope) or {}
+        return {row.get("fetch") for row in (info.get("rows") or [])}
+
     def _refresh(self):
         plan, lines = self.plan_and_lines()
+        present = self._scope_fetches()
         for i, row in enumerate(self.rows):
+            on_scope = present is None or row["fetch"] in present
             combo = self.table.cellWidget(i, 3)
             if combo is not None:
                 combo.blockSignals(True)
                 combo.setCurrentIndex(max(0, combo.findData(self._action_for(row))))
+                # A slot the scoped submesh does not have is not editable
+                # there: showing an enabled combo that silently does nothing is
+                # how "Applies to" looked broken.
+                combo.setEnabled(bool(on_scope and row.get("editable_count")))
                 combo.blockSignals(False)
             choice = ((self._per_target.get(self._scope) or {}).get(row["fetch"])
                       or self._choices.get(row["fetch"]) or {})
@@ -512,22 +896,30 @@ class MultiTargetsDialog(QDialog):
             if row.get("in_count") and row["in_count"] < len(self._targets):
                 text += "   (on %d of %d submeshes)" % (row["in_count"],
                                                         len(self._targets))
-            if name and choice.get("action") == REPLACE:
+            if present is not None and not on_scope:
+                text += "   — not on this submesh"
+            elif name and choice.get("action") == REPLACE:
                 text += "   →  " + name
+                note = flat_channel_note(row, choice.get("png"))
+                if note:
+                    text += "\n     " + note
             self.table.item(i, 1).setText(text)
-            self._tint(i, row)
+            self._tint(i, row, on_scope)
         changed = len(plan["targets"])
         maps = sum(len(e.get("replace") or {}) for e in plan["targets"].values())
         blanked = sum(len(e.get("neutralise") or {}) for e in plan["targets"].values())
         misses = [l for l in lines if " — kept" in l]
         extra = ("\n" + "\n".join(misses[:3])) if misses else ""
+        scope = ("all %d submesh(es)" % len(self._targets)
+                 if self._scope == ALL_TARGETS
+                 else self.scope.currentText().split("  (+")[0])
         self.summary.setText(
-            "%d of %d submesh(es) change: %d map(s), %d layer slot(s) blanked%s"
-            % (changed, len(self._targets), maps, blanked, extra))
+            "%s · %d of %d submesh(es) change: %d map(s), %d layer slot(s) blanked%s"
+            % (scope, changed, len(self._targets), maps, blanked, extra))
 
-    def _tint(self, index, row):
+    def _tint(self, index, row, on_scope=True):
         action = self._action_for(row)
-        if not row.get("editable_count"):
+        if not row.get("editable_count") or not on_scope:
             colour, text = QColor(Theme.color("info_bg")), QColor(Theme.color("text_muted"))
         elif action == REPLACE:
             colour, text = QColor(Theme.color("success_bg")), QColor(Theme.color("success"))
@@ -559,6 +951,226 @@ class MultiTargetsDialog(QDialog):
                 "Nothing would change: every slot is set to Keep.")
             return
         self.accept()
+
+
+class BuildReviewDialog(QDialog):
+    """The one visible step between a Bridge export and a finished mod.
+
+    Everything is on one screen and editable: what is replaced, which maps go
+    into which slots, the build options and the output file. The automatic
+    plan is only a starting point — "Change materials…" opens the full slot
+    table, so an unpredictable export never has to be accepted blind.
+    """
+
+    _ROLE_LABEL = {"color": "Base colour", "normal": "Normal",
+                   "ao": "Surface / roughness", "alpha": "Strand mask"}
+
+    def __init__(self, parent, src, out_default, context, auto,
+                 lods=True, white=True, use_textures=True,
+                 change_callback=None):
+        super().__init__(parent)
+        self._context = context
+        self._auto = auto
+        self._change_callback = change_callback
+        self._plan = auto["plan"]
+        self._lines = list(auto["lines"])
+        self.setWindowTitle("Build mod — %s" % pathlib.Path(src).name)
+        self.setMinimumWidth(720)
+        self.resize(790, 700)
+
+        root = QVBoxLayout(self)
+        root.setSpacing(8)
+
+        def heading(text):
+            label = QLabel("<b>%s</b>" % text)
+            label.setTextFormat(Qt.RichText)
+            root.addWidget(label)
+
+        # ---- 1. geometry -------------------------------------------------
+        heading("Replacement")
+        summary = context["summary"]
+        counts = QLabel(
+            "%d parts in %d PAK files · %d distinct meshes written · "
+            "%d identical copies hidden"
+            % (summary["parts"], summary["paks"], summary["distinct"],
+               summary["hidden"]))
+        counts.setWordWrap(True)
+        root.addWidget(counts)
+        paks = QPlainTextEdit("\n".join(context["pak_lines"]))
+        paks.setReadOnly(True)
+        paks.setMaximumHeight(150)
+        root.addWidget(paks)
+
+        # ---- 2. materials ------------------------------------------------
+        heading("Materials")
+        roles = context.get("roles") or {}
+        if roles:
+            maps_text = "Export maps: " + ", ".join(
+                "%s → %s" % (self._ROLE_LABEL.get(role, role),
+                             pathlib.Path(str(path)).name)
+                for role, path in sorted(roles.items()))
+        else:
+            maps_text = ("This export carries no texture maps. The replaced "
+                         "parts keep their game materials unless you choose "
+                         "files in Change materials…")
+        self.maps_label = QLabel(maps_text)
+        self.maps_label.setWordWrap(True)
+        root.addWidget(self.maps_label)
+
+        self.chk_textures = QCheckBox()
+        self.chk_textures.setToolTip(
+            "Colour, normal, roughness and the strand mask go into the "
+            "matching slots; layer maps that would paint the old part's "
+            "details are blanked. Untick it for a geometry-only mod.")
+        self.chk_textures.setChecked(bool(use_textures))
+        self.chk_textures.toggled.connect(self._refresh)
+        root.addWidget(self.chk_textures)
+
+        self.plan_label = QLabel("")
+        self.plan_label.setWordWrap(True)
+        root.addWidget(self.plan_label)
+        self.plan_box = QPlainTextEdit("")
+        self.plan_box.setReadOnly(True)
+        self.plan_box.setMaximumHeight(200)
+        root.addWidget(self.plan_box)
+        change_row = QHBoxLayout()
+        self.btn_change = QPushButton("Change materials…")
+        self.btn_change.setToolTip(
+            "Open the full slot table: keep, replace with a file or blank "
+            "every slot, for all submeshes or one of them.")
+        self.btn_change.clicked.connect(self._change_materials)
+        change_row.addWidget(self.btn_change)
+        change_row.addStretch(1)
+        root.addLayout(change_row)
+
+        # ---- 3. options --------------------------------------------------
+        heading("Build options — auto-selected, you can change any of them")
+        self.chk_lods = QCheckBox()
+        self.chk_lods.setToolTip(
+            "Also replace LOD1-3 with meshes generated from yours.\n"
+            "Without it the original part reappears as soon as the camera\n"
+            "pulls back.")
+        self.chk_lods.setChecked(bool(lods))
+        self.chk_lods.toggled.connect(self._refresh)
+        self.chk_white = QCheckBox()
+        self.chk_white.setToolTip(
+            "Write neutral white into the vertex-colour stream instead of\n"
+            "copying the original part's baked occlusion. For a foreign mesh\n"
+            "the copied values draw a ghost of the old detail.")
+        self.chk_white.setChecked(bool(white))
+        self.chk_white.toggled.connect(self._refresh)
+        options_row = QHBoxLayout()
+        options_row.addWidget(self.chk_lods)
+        options_row.addWidget(self.chk_white)
+        options_row.addStretch(1)
+        root.addLayout(options_row)
+
+        # ---- 4. output ---------------------------------------------------
+        heading("Mod file")
+        file_row = QHBoxLayout()
+        self.out_edit = QLineEdit(str(out_default))
+        file_row.addWidget(self.out_edit, 1)
+        browse = QPushButton("Browse…")
+        browse.clicked.connect(self._browse)
+        file_row.addWidget(browse)
+        root.addLayout(file_row)
+        self.overwrite_hint = QLabel("")
+        self.overwrite_hint.setObjectName("hint")
+        root.addWidget(self.overwrite_hint)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        buttons.addWidget(cancel)
+        build = QPushButton("Build mod")
+        build.setObjectName("primaryAction")
+        build.setMinimumWidth(124)
+        build.clicked.connect(self._build)
+        buttons.addWidget(build)
+        root.addLayout(buttons)
+        self._refresh()
+
+    # ---------------------------------------------------------------- state
+    def _refresh(self, *_args):
+        # The theme draws a checked box as a plain white square, with no tick.
+        # Say the state in words too — a modder must never guess whether the
+        # maps and LODs are actually going into the build.
+        self.chk_textures.setText(
+            "Apply the export's maps — %s"
+            % ("ON" if self.chk_textures.isChecked() else "OFF"))
+        self.chk_lods.setText(
+            "LODs — %s" % ("ON" if self.chk_lods.isChecked() else "OFF"))
+        self.chk_white.setText(
+            "White vertex colour — %s"
+            % ("ON" if self.chk_white.isChecked() else "OFF"))
+        on = self.chk_textures.isChecked()
+        self.btn_change.setEnabled(bool(on and self._change_callback))
+        changed = len(self._plan.get("targets") or {})
+        maps = sum(len(e.get("replace") or {})
+                   for e in (self._plan.get("targets") or {}).values())
+        blanked = sum(len(e.get("neutralise") or [])
+                      for e in (self._plan.get("targets") or {}).values())
+        if on:
+            self.plan_label.setText(
+                "%d of %d submesh(es) change: %d map(s) written, "
+                "%d layer slot(s) blanked."
+                % (changed, len(self._context["targets"]), maps, blanked))
+            self.plan_box.setPlainText("\n".join(
+                compact_plan_lines(self._context["targets"], self._plan)))
+        else:
+            self.plan_label.setText(
+                "Materials will not change — the replaced parts keep their "
+                "game materials.")
+            self.plan_box.setPlainText(
+                "Tick 'Apply the export's maps' to use the plan, or open "
+                "Change materials… to pick files yourself.")
+        out = self.out_edit.text().strip()
+        exists = bool(out) and pathlib.Path(out).is_file()
+        self.overwrite_hint.setText(
+            "This file exists and will be replaced atomically when the build "
+            "succeeds." if exists else "")
+
+    def _change_materials(self):
+        if not self._change_callback:
+            return
+        result = self._change_callback(self._plan, self._lines)
+        if result is None:
+            return
+        self._plan, self._lines = result[0], list(result[1])
+        self._refresh()
+
+    def _browse(self):
+        out, _ = QFileDialog.getSaveFileName(
+            self, "Save mod", self.out_edit.text().strip(), "PSARC (*.psarc)")
+        if out:
+            self.out_edit.setText(out)
+            self._refresh()
+
+    def _build(self):
+        out = self.out_edit.text().strip()
+        if not out:
+            QMessageBox.warning(self, "Build mod",
+                                "Choose where to save the .psarc mod file.")
+            return
+        path = pathlib.Path(out)
+        if path.suffix.lower() != ".psarc":
+            self.out_edit.setText(str(path.with_suffix(".psarc")))
+        self.accept()
+
+    # --------------------------------------------------------------- result
+    def out_path(self):
+        return pathlib.Path(self.out_edit.text().strip())
+
+    def slot_plan(self):
+        return self._plan if self.chk_textures.isChecked() else None
+
+    def use_textures(self):
+        return bool(self.chk_textures.isChecked())
+
+    def options(self):
+        return (bool(self.chk_lods.isChecked()),
+                bool(self.chk_white.isChecked()))
 
 
 class ModBuildView(QWidget):
@@ -663,6 +1275,13 @@ class ModBuildView(QWidget):
         total = float(sum(weights)) or 1.0
         sizes = [max(1, int(width * w / total)) for w in weights]
         sizes[1] += width - sum(sizes)      # rounding goes to the content pane
+        # A pane narrower than its share leaves the splitter handle out at the
+        # share, i.e. a dead gap beside the pane. Cap the side panes at their
+        # real maximum and let the content pane absorb the rest.
+        for i in (0, 2):
+            sizes[i] = min(sizes[i], self.split.widget(i).maximumWidth())
+        sizes[1] = max(1, width - sizes[0] - sizes[2]
+                       - 2 * self.split.handleWidth())
         self._split_applied = True
         # setSizes() emits splitterMoved, which would look like a user drag and
         # freeze the panes at whatever the first (clamped) placement was.
@@ -704,9 +1323,13 @@ class ModBuildView(QWidget):
         # 2026-11-06 (measured at 1280x720): the defaults [360, 500, 440] sum to
         # 1300, more than the splitter had, so Qt squeezed the MIDDLE pane (the
         # workspace's content) to 234 px and the tree grew to its 520 px
-        # maximum. A smaller left cap and defaults that fit keep the content
-        # pane the widest one; extra width still goes to the middle.
-        left.setMaximumWidth(440)
+        # maximum. Defaults that fit and a stretch factor on the middle keep
+        # the content pane the widest one.
+        # 2026-11-09: a ceiling is still needed, but it must be a width the
+        # splitter can honour: the old 440 cap made Qt stop the pane at 440 and
+        # leave the handle at its 498 px share, i.e. the owner's dead gap.
+        # _place_split now clamps by maximumWidth itself, so the two agree.
+        left.setMaximumWidth(640)
         split.addWidget(left)
         middle = self._build_middle_pane()
         # The middle pane is the workspace content; without a floor it was the
@@ -743,8 +1366,12 @@ class ModBuildView(QWidget):
         self.tree.setAlternatingRowColors(True)
         self.tree.setColumnWidth(1, 82)
         self.tree.setColumnWidth(2, 40)
+        # Name takes the spare width; the two short columns are fixed so a drag
+        # cannot move the stretch boundary under the cursor.
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        for _col in (1, 2):
+            self.tree.header().setSectionResizeMode(_col, QHeaderView.Fixed)
         self.tree.setExpandsOnDoubleClick(False)
         self.tree.itemClicked.connect(self._on_tree_clicked)
         self.tree.itemDoubleClicked.connect(self._on_tree_double_clicked)
@@ -770,7 +1397,6 @@ class ModBuildView(QWidget):
         self.crumb.setObjectName("panelTitle")
         v.addWidget(self.crumb)
 
-        row = QHBoxLayout()
         self.slot_filter = QComboBox()
         self.slot_filter.addItem("All slots", "all")
         self.slot_filter.addItem("Colour", "colour")
@@ -781,11 +1407,8 @@ class ModBuildView(QWidget):
         self.slot_filter.addItem("Shared (not editable)", "shared")
         self.slot_filter.currentIndexChanged.connect(self._fill_slots)
         self.slot_filter.setVisible(False)
-        row.addWidget(self.slot_filter, 1)
         self.import_hint = QLabel("")
         self.import_hint.setObjectName("hint")
-        row.addWidget(self.import_hint, 2)
-        v.addLayout(row)
 
         self.stack = QStackedWidget()
         v.addWidget(self.stack, 1)
@@ -816,6 +1439,7 @@ class ModBuildView(QWidget):
         self.imports_table.itemSelectionChanged.connect(self._on_import_selected)
         self.imports_table.itemDoubleClicked.connect(self._build_from_row)
         iv.addWidget(self.imports_table, 1)
+        iv.addWidget(self.import_hint)
         row = QHBoxLayout()
         self.btn_export_maps = QPushButton("Extract all maps…")
         self.btn_export_maps.setToolTip("Write every material map of the selected "
@@ -853,15 +1477,22 @@ class ModBuildView(QWidget):
         self.table.setColumnWidth(2, 56)
         self.table.setColumnWidth(3, 88)
         self.table.horizontalHeader().setStretchLastSection(False)
-        # Status absorbs the spare width; Map stays user-resizable so its
-        # width can be saved and restored.
+        # Status absorbs the spare width; Map stays user-resizable so its width
+        # can be saved and restored. #, Format and Size are fixed: dragging
+        # their dividers used to shift the stretch boundary under the cursor.
+        for _col in (0, 2, 3):
+            self.table.horizontalHeader().setSectionResizeMode(_col, QHeaderView.Fixed)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Interactive)
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Stretch)
         self.table.itemSelectionChanged.connect(self._on_slot_selected)
         sv.addWidget(self.table, 1)
         self.slots_hint = QLabel("")
         self.slots_hint.setObjectName("hint")
         self.slots_hint.setWordWrap(True)
-        sv.addWidget(self.slots_hint)
+        foot = QHBoxLayout()
+        foot.addWidget(self.slot_filter)
+        foot.addWidget(self.slots_hint, 1)
+        sv.addLayout(foot)
         self.stack.addWidget(slots)
 
         # page 2 — nothing open yet: say it, do not show an empty table
@@ -1044,11 +1675,17 @@ class ModBuildView(QWidget):
         self.chk_white.setChecked(bool(self.main.cfg.get("build_white", True)))
         self.chk_textures = QCheckBox("Use export textures")
         self.chk_textures.setToolTip(
-            "Colour and normal from the export go into the replaced material's "
-            "slots; the layer maps that would draw the old part's details are "
-            "blanked. Works when the export has ONE material and ONE target — "
-            "otherwise use Materials… and pick the maps yourself.")
+            "Colour, normal, roughness and the strand mask from the export go "
+            "into the matching slots of every replaced material; layer maps "
+            "that would paint the old part's details are blanked. The full "
+            "plan is shown and can be edited before the build starts.")
         self.chk_textures.setChecked(False)   # per-build choice, not persisted
+        self.options_hint = QLabel("")
+        self.options_hint.setObjectName("hint")
+        self.options_hint.setWordWrap(True)
+        for checkbox in (self.chk_lods, self.chk_white, self.chk_textures):
+            checkbox.toggled.connect(self._sync_option_labels)
+        self._sync_option_labels()
         # Two columns: the three-in-a-row version demanded 726 px in a pane
         # capped at 620, which gave the whole inspector a permanent horizontal
         # scrollbar (measured 2026-11-05 at 1440x880).
@@ -1057,20 +1694,17 @@ class ModBuildView(QWidget):
         opts.addWidget(self.chk_textures, 1, 0, 1, 2)
         opts.setColumnStretch(1, 1)
         v.addLayout(opts)
+        v.addWidget(self.options_hint)
         row = QHBoxLayout()
         self.btn_build = QPushButton("Build mod…")
         self.btn_build.setObjectName("primaryAction")
         self.btn_build.setMinimumWidth(124)
-        self.btn_build.setToolTip("Turn the export into a .psarc the game can load")
+        self.btn_build.setToolTip(
+            "One step: check the export, choose the LOD / vertex-colour / "
+            "material options, review the plan (Change materials… is inside) "
+            "and write the .psarc the game can load.")
         self.btn_build.clicked.connect(self._build_mod)
         row.addWidget(self.btn_build)
-        self.btn_materials = QPushButton("Materials…")
-        self.btn_materials.setMinimumWidth(112)
-        self.btn_materials.setToolTip(
-            "See every texture slot the replaced part's material samples, and\n"
-            "choose what to do with each one before building.")
-        self.btn_materials.clicked.connect(self._open_materials)
-        row.addWidget(self.btn_materials)
         row.addStretch(1)
         v.addLayout(row)
         return box
@@ -1457,8 +2091,13 @@ class ModBuildView(QWidget):
         self.refresh_all()
 
     # glTF map labels -> the role names the material plan speaks.
+    # glTF keeps roughness in a metallic/roughness texture, while the game's
+    # surface slot is "R = roughness, G = AO". The metallic/roughness map is
+    # therefore the source for role "ao": apply_slots extracts the varying
+    # channel and keeps the pak's AO. An occlusionTexture would only carry AO
+    # and must not overwrite roughness, so it is deliberately NOT mapped.
     _ROLE_OF_GLTF = {"Base colour": "color", "Normal": "normal",
-                     "Occlusion": "ao"}
+                     "Metallic / roughness": "ao"}
 
     def _suggestions_for(self, glb_path):
         """({role: png}, material count) for the Materials dialog."""
@@ -2066,6 +2705,7 @@ class ModBuildView(QWidget):
         import pak_texture as PT
         self.table.setRowCount(0)
         self._rows = []
+        self._view_rows = []
         self.slot_filter.setVisible(True)
         self.stack.setCurrentIndex(1)
         if self._pak_data is None:
@@ -2079,13 +2719,23 @@ class ModBuildView(QWidget):
         self._rows = rows
         self._annotate_source_sizes(rows)
         self.import_hint.setVisible(False)
+        # Pak level = the union of the slots, material level = that material's
+        # own rows. The material dialog plans the union, so the two views count
+        # the same thing (83 per-material rows vs 29 unique ones was the owner's
+        # "the build added slots").
+        self._view_rows = ([r for r in rows if r["material"] == material]
+                           if material else union_rows(rows))
         materials = sorted({r["material"] for r in rows})
         short = _short_material(material) if material else "%d material(s)" % len(materials)
         self.crumb.setText("Texture slots · %s · %s"
                            % ((self._pak_name or "").rsplit("/", 1)[-1], short))
-        hint = ("%d slot(s) in %s · a shared slot cannot be repainted alone"
-                % (len([r for r in rows if not material or r["material"] == material]),
-                   short))
+        if material:
+            hint = ("%d slot(s) in %s · a slot shared with another material "
+                    "repaints that material too" % (len(self._view_rows), short))
+        else:
+            hint = ("%d unique slot(s) across %d material(s) · the same slot is "
+                    "stored once per material, so the per-material total is %d"
+                    % (len(self._view_rows), len(materials), len(rows)))
         if any(r.get("master_state") == "unknown" for r in rows):
             # Say it once, where the numbers are, instead of showing 64x64.
             hint += (" · the texture catalogue is not built yet, so the master "
@@ -2156,12 +2806,14 @@ class ModBuildView(QWidget):
 
     def _fill_slots(self, *_):
         needle = self.slot_filter.currentData() or "all"
-        rows = [r for r in self._rows if not self._material or r["material"] == self._material]
+        rows = list(getattr(self, "_view_rows", None) or self._rows)
         for position, row in enumerate(rows, 1):
             row["position"] = position
         if needle != "all":
             if needle == "shared":
-                rows = [r for r in rows if not r["editable"]]
+                # "Shared" now means "bound by more than one material": the
+                # union view has no locked rows any more (2026-11-10).
+                rows = [r for r in rows if len(r.get("repaints") or []) > 1]
             else:
                 rows = [r for r in rows if _kind_of(r) == needle]
         self.table.setRowCount(0)
@@ -2169,7 +2821,7 @@ class ModBuildView(QWidget):
             i = self.table.rowCount()
             self.table.insertRow(i)
             status = ("edited" if row["fetch"] in self._dirty
-                      else ("shared" if not row["editable"] else ""))
+                      else ("shared" if _shared_count(row) > 1 else ""))
             state = row.get("master_state")
             if state == "unknown":
                 # The pak's own 64x64 is a streaming stub. Printing it here is
@@ -2231,12 +2883,27 @@ class ModBuildView(QWidget):
             if not row or row.get("master_state") != "unknown" else
             "The master is not indexed yet; exporting this slot would save the "
             "%d×%d streaming stub" % (row["width"], row["height"]))
-        self.btn_replace.setEnabled(bool(row and row.get("editable")))
-        self.btn_replace.setToolTip(
-            "This texture is shared with another material; replacing it would "
-            "repaint that material too" if row and not row.get("editable")
-            else "Put your PNG into this slot. The pak keeps every other byte; "
-                 "nothing is written until Save mod…")
+        # Replace works on any slot now. A shared texture cannot be repainted
+        # alone — the key is its identity — so the confirmation names every
+        # material that will change with it instead of disabling the button
+        # (2026-11-10, owner: "make it work on any slot").
+        has_record = bool(row) and str(row.get("format") or "?") != "?"
+        self.btn_replace.setEnabled(has_record)
+        if not row:
+            self.btn_replace.setToolTip("")
+        elif not has_record:
+            self.btn_replace.setToolTip(
+                "This slot has no texture record in the pak — there is nothing "
+                "to replace.")
+        elif _shared_count(row) > 1:
+            self.btn_replace.setToolTip(
+                "This texture is bound by %d materials; replacing it repaints "
+                "all of them. You will be asked to confirm."
+                % _shared_count(row))
+        else:
+            self.btn_replace.setToolTip(
+                "Put your PNG into this slot. The pak keeps every other byte; "
+                "nothing is written until Save mod…")
         if not row:
             self.preview.setPixmap(QPixmap())
             self.preview.setText("no slot selected")
@@ -2267,14 +2934,18 @@ class ModBuildView(QWidget):
             if row.get("placeholder"):
                 resolution += " (pak: %d×%d)" % (row["width"], row["height"])
         key = " ".join(key[i:i + 4] for i in range(0, len(key), 4))
+        if row.get("union"):
+            bound = ("\nbound by %d material(s) — replacing repaints all of them"
+                     % _shared_count(row)) if _shared_count(row) > 1 else ""
+        else:
+            bound = ("\nshared with " + ", ".join(s.rsplit("/", 1)[-1]
+                                                 for s in row["shared_with"])
+                     if row["shared_with"] else "")
         text = ("%s · #%s\n%s\n%s %s · %s\ngame slot id %s · key %s%s"
                 % (row["label"], row.get("position", "?"),
                    _short_material(row["material"]),
                    row["format"], resolution, size,
-                   row["slot"], key,
-                   ("\nshared with " + ", ".join(s.rsplit("/", 1)[-1]
-                                                for s in row["shared_with"]))
-                   if row["shared_with"] else ""))
+                   row["slot"], key, bound))
         self._show_preview(row)
         if self._preview_note:
             text += "\n" + self._preview_note
@@ -2458,11 +3129,35 @@ class ModBuildView(QWidget):
             return
         self.status.setText("Saved %s" % target)
 
+    def _confirm_repaint(self, row):
+        """Ask before a shared texture repaints the other materials with it."""
+        others = _shared_count(row) - 1
+        if others <= 0:
+            return True
+        names = sorted({_short_material(m) for m in
+                        (row.get("repaints") or row.get("shared_with") or [])}
+                       - {_short_material(row.get("material") or "")})
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("Replace texture")
+        box.setText("%s is bound by %d material(s)." % (row["label"], others + 1))
+        box.setInformativeText(
+            "The key is the texture's identity, so the new image appears in "
+            "every material that binds it:\n  "
+            + "\n  ".join(names[:8])
+            + ("\n  …" if len(names) > 8 else "")
+            + "\n\nContinue?")
+        box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+        box.setDefaultButton(QMessageBox.No)
+        return box.exec() == QMessageBox.Yes
+
     def _replace_png(self):
         import pak_texture as PT
         from game_mod import _load_map
         row = self._selected_row()
         if not row:
+            return
+        if not self._confirm_repaint(row):
             return
         src, _ = QFileDialog.getOpenFileName(
             self, "Replace %s" % row["label"], str(self._textures_dir()),
@@ -2492,7 +3187,8 @@ class ModBuildView(QWidget):
                          for n, p in self._entries]
         self._mod_cache.pop(str(self._mod_path), None)
         self._dirty.add(row["fetch"])
-        self._texture_sources[(row["material"], row["fetch"])] = pathlib.Path(src)
+        self._texture_sources[(row.get("source_material") or row["material"],
+                               row["fetch"])] = pathlib.Path(src)
         self._preview_cache.clear()
         self._refresh_slots(self._material)
         self._select_fetch(row["fetch"])
@@ -2731,6 +3427,45 @@ class ModBuildView(QWidget):
         if glb:
             self.source_edit.setText(glb)
 
+    def _sync_option_labels(self, *_args):
+        """The check mark is a plain white square in this theme: write the state.
+
+        Long checkbox labels do not fit the 242 px column of the right pane,
+        so the state lives in one line below the three boxes instead.
+        """
+        def state(checkbox):
+            return "ON" if checkbox.isChecked() else "OFF"
+        self.options_hint.setText(
+            "Auto-selected: LODs %s · White vertex colour %s · Export maps %s"
+            % (state(self.chk_lods), state(self.chk_white),
+               state(self.chk_textures)))
+
+    def _auto_options(self, src):
+        """Tick what this export needs, without taking the choice away.
+
+        A foreign mesh needs LODs (otherwise the old part returns with
+        distance) and a white vertex-colour stream (otherwise the old part's
+        baked AO shows through). Export maps are applied only when the GLB
+        really carries them. The checkboxes stay visible and editable — the
+        review dialog shows the values that will actually be used.
+        """
+        roles, _by_target, _count = self._suggestions_detail(src)
+        wanted = (True, True, bool(roles))
+        for checkbox, value in ((self.chk_lods, wanted[0]),
+                                (self.chk_white, wanted[1]),
+                                (self.chk_textures, wanted[2])):
+            checkbox.blockSignals(True)
+            checkbox.setChecked(value)
+            checkbox.blockSignals(False)
+        self._sync_option_labels()
+        self.main.cfg["build_lods"] = wanted[0]
+        self.main.cfg["build_white"] = wanted[1]
+        self.main.log_msg(
+            "INFO", "Build mod: options auto-selected for %s — LODs on, "
+                    "white vertex colour on, export maps %s (%d role(s))"
+                    % (pathlib.Path(src).name,
+                       "on" if wanted[2] else "off", len(roles)))
+
     def _on_source_changed(self):
         src = self._current_source()
         if src is None:
@@ -2742,12 +3477,20 @@ class ModBuildView(QWidget):
             self.targets_label.setText("%s is not a TLOUKIT Bridge export "
                                        "(no source_pak/submesh extras)." % src.name)
             return
-        paks = sorted({t[0] for t in targets})
+        try:
+            import game_mod as GM
+            unique = GM.unique_geometry(GM.read_targets(src))
+        except Exception as ex:
+            self.main.log_msg("WARNING", "Build mod: could not count distinct "
+                                         "meshes: %s" % ex)
+            unique = [(None, [])] * len(targets)
+        summary = build_summary(targets, unique)
         self.targets_label.setText(
-            "%s -> %d target(s) across %d pak(s): %s"
-            % (src.name, len(targets), len(paks),
-               ", ".join("%s #%d" % t for t in targets[:6])
-               + ("…" if len(targets) > 6 else "")))
+            "%s → %d parts in %d PAK files · %d distinct meshes written · "
+            "%d identical copies hidden"
+            % (src.name, summary["parts"], summary["paks"],
+               summary["distinct"], summary["hidden"]))
+        self._auto_options(src)
         self.main.cfg["last_mod_glb"] = str(src)
         try:
             self.main._save_timer.start()
@@ -2826,9 +3569,16 @@ class ModBuildView(QWidget):
         return max(valid, key=lambda p: p.stat().st_mtime) if valid else None
 
     def _build_mod(self):
+        """One button: validate -> auto options -> visible plan -> build.
+
+        The old flow had two buttons and three traps: "Build mod…" wrote only
+        geometry, "Use export textures" silently stopped at the Materials
+        dialog, and the Yes/No box mixed up parts, PAK files and meshes. Here
+        the plan is computed up front, shown in one dialog and fully editable.
+        """
+        from PySide6.QtWidgets import QDialog, QMessageBox
         src = self._current_source()
         if src is None:
-            from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(
                 self, "Build mod",
                 "Choose an export made by the TLOUKIT Bridge add-on "
@@ -2837,32 +3587,150 @@ class ModBuildView(QWidget):
             return
         targets = self._bridge_targets(src)
         if not targets:
-            from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(
                 self, "Build mod",
                 "%s is not a TLOUKIT Bridge export (no source_pak/submesh "
                 "extras)." % src.name)
             return
-        out, _ = QFileDialog.getSaveFileName(
-            self, "Save mod", str(self._build_default_path(src)), "PSARC (*.psarc)")
-        if not out:
+        try:
+            context = self._prepare_build_context(src, targets)
+        except BuildPlanError as ex:
+            QMessageBox.warning(self, "Build mod", str(ex))
             return
-        if len(targets) > 1 and not self._confirm_multi(targets):
+        auto = auto_material_plan(context["targets"], context["materials"],
+                                  context["roles"], context["by_target"])
+        self._review_context = context
+        self._review_choices = auto["choices"]
+        self._review_per_target = auto["per_target"]
+        review = BuildReviewDialog(
+            self, src, self._build_default_path(src), context, auto,
+            lods=bool(self.chk_lods.isChecked()),
+            white=bool(self.chk_white.isChecked()),
+            use_textures=bool(self.chk_textures.isChecked()),
+            change_callback=self._change_materials)
+        if review.exec() != QDialog.Accepted:
             return
-        textures = None
-        if self.chk_textures.isChecked():
-            roles, material_count = self._suggestions_for(src)
-            if not roles:
-                QMessageBox.warning(self, "Build mod",
-                                    "The export carries no base colour or normal map.")
-                return
-            if material_count > 1 or len(targets) > 1:
-                # 2026-11-06 (owner request): Materials now plans every target
-                # in one dialog - route there instead of dead-ending
-                self._open_materials()
-                return
-            textures = roles
-        self._run_build(src, out, textures=textures)
+        out = review.out_path()
+        lods, white = review.options()
+        # Keep the panel in sync with the choices the review actually used.
+        self.chk_lods.setChecked(lods)
+        self.chk_white.setChecked(white)
+        self.chk_textures.setChecked(review.use_textures())
+        self.main.log_msg(
+            "INFO", "Build mod: review accepted — %d part(s) in %d PAK file(s), "
+                    "%d distinct mesh(es), materials %s, LODs %s, white %s"
+                    % (context["summary"]["parts"], context["summary"]["paks"],
+                       context["summary"]["distinct"],
+                       "planned" if review.slot_plan() else "unchanged",
+                       "on" if lods else "off", "on" if white else "off"))
+        self._run_build(src, out, slot_plan=review.slot_plan(),
+                        lods=lods, white=white)
+
+    def _prepare_build_context(self, src, targets):
+        """Read the vanilla PAKs and the export's maps for the review dialog."""
+        import game_locator as GL
+        import game_mod as GM
+        import pak_texture as PT
+
+        try:
+            root, _detail = GL.detect_root("")
+        except Exception as ex:
+            raise BuildPlanError(
+                "The game folder could not be found (%s: %s).\n"
+                "Set TLOUKIT_GAME_ROOT to the game's build\\pc\\main folder — "
+                "the original PAK files are needed to build a mod."
+                % (type(ex).__name__, ex))
+        if not root or not pathlib.Path(root).is_dir():
+            raise BuildPlanError(
+                "The game folder %r does not exist.\n"
+                "Set TLOUKIT_GAME_ROOT to the folder with the game's PAK "
+                "archives." % root)
+
+        roles, by_target, material_count = self._suggestions_detail(src)
+        all_targets = list(targets)
+        unique = [(None, []) for _ in all_targets]
+        collapsed = list(all_targets)
+        covers = {}
+        try:
+            unique = GM.unique_geometry(GM.read_targets(src))
+            if len(unique) < len(all_targets):
+                collapsed = []
+                for mesh, duplicates in unique:
+                    extras = mesh["extras"]
+                    pak = str(extras.get("source_pak") or "").casefold()
+                    submesh = int(extras.get("source_submesh", 0))
+                    collapsed.append((pak, submesh))
+                    covers["%s|%d" % (pak, submesh)] = 1 + len(duplicates)
+                self.main.log_msg(
+                    "INFO", "Build mod: %d target(s) carry %d distinct mesh(es) "
+                            "— identical copies are written once and hidden"
+                            % (len(all_targets), len(collapsed)))
+        except Exception as ex:
+            self.main.log_msg("WARNING", "Build mod: could not group identical "
+                                         "meshes: %s" % ex)
+            unique = [(None, []) for _ in all_targets]
+        summary = build_summary(all_targets, unique)
+
+        pak_cache, materials = {}, {}
+        for pak_name, submesh in all_targets:
+            cname = str(pak_name).casefold()
+            if cname not in pak_cache:
+                try:
+                    pak_cache[cname] = GM.find_pak(
+                        root, pak_name,
+                        log=lambda m: self.main.log_msg("INFO", m))
+                except Exception as ex:
+                    raise BuildPlanError(
+                        "The original %s could not be read (%s: %s).\n"
+                        "Check that the game folder is complete and that the "
+                        "export targets PAK files from this installation."
+                        % (pak_name, type(ex).__name__, ex))
+            _pak_path, pak_data = pak_cache[cname]
+            key = "%s|%d" % (cname, int(submesh))
+            if key in materials:
+                continue
+            try:
+                material = GM._material_of_submesh(pak_data, int(submesh))
+                rows = PT.material_report(pak_data, material)
+                self._annotate_source_sizes(rows)
+                materials[key] = {"material": material, "rows": rows}
+            except Exception as ex:
+                materials[key] = {"material": None, "rows": []}
+                self.main.log_msg(
+                    "WARNING", "Build mod: %s · sub %d: %s: %s"
+                    % (pak_name, submesh, type(ex).__name__, ex))
+        return dict(src=src, root=root, all_targets=all_targets,
+                    targets=collapsed, covers=covers, materials=materials,
+                    roles=roles, by_target=by_target,
+                    material_count=material_count, summary=summary,
+                    pak_lines=pak_summary_lines(summary))
+
+    def _change_materials(self, plan, lines):
+        """The full slot table, pre-filled with the plan shown in the review."""
+        from PySide6.QtWidgets import QDialog
+        context = getattr(self, "_review_context", None)
+        if context is None:
+            return None
+        auto = auto_material_plan(context["targets"], context["materials"],
+                                  context["roles"], context["by_target"])
+        dlg = MultiTargetsDialog(
+            self.main, context["src"], context["targets"],
+            context["materials"], context["roles"], parent=self,
+            target_suggestions=context["by_target"],
+            covers=context["covers"],
+            choices=getattr(self, "_review_choices", None) or auto["choices"],
+            per_target=getattr(self, "_review_per_target", None)
+            if getattr(self, "_review_per_target", None) is not None
+            else auto["per_target"])
+        if dlg.exec() != QDialog.Accepted:
+            return None
+        self._review_choices = dlg._choices
+        self._review_per_target = dlg._per_target
+        for line in dlg.plan_lines():
+            level = ("WARNING" if ("no matching slot" in line or "skipped" in line)
+                     else "INFO")
+            self.main.log_msg(level, "Materials: " + line)
+        return dlg.plan(), dlg.plan_lines()
 
     def _build_default_path(self, src):
         if self._project is not None:
@@ -2872,20 +3740,6 @@ class ModBuildView(QWidget):
         if folders:
             return folders[0][1] / (src.stem + ".psarc")
         return pathlib.Path(src).with_suffix(".psarc")
-
-    def _confirm_multi(self, targets):
-        """A multi-target build replaces every listed submesh — say so first."""
-        from PySide6.QtWidgets import QMessageBox
-        paks = sorted({t[0] for t in targets})
-        lines = "\n".join("  %s · submesh %d" % t for t in targets[:14])
-        more = "\n  …" if len(targets) > 14 else ""
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Question)
-        box.setWindowTitle("Build mod")
-        box.setText("%d targets across %d pak(s) will be replaced in one mod:\n\n%s%s"
-                    % (len(targets), len(paks), lines, more))
-        box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
-        return box.exec() == QMessageBox.Yes
 
     def _open_materials(self):
         """Inspect the export's material, then build with a per-slot plan."""
@@ -2960,8 +3814,35 @@ class ModBuildView(QWidget):
         except Exception as ex:
             QMessageBox.warning(self, "Materials", "%s: %s" % (type(ex).__name__, ex))
             return
+        # The add-on's "One mesh -> all parts" writes a copy of the same mesh
+        # for every part it covers, so 17 targets can be two distinct meshes.
+        # The builder writes the first copy and hides the rest; the table shows
+        # the meshes that actually exist, not the copies (2026-11-10).
+        covers = {}
+        all_targets = list(targets)
+        try:
+            unique = GM.unique_geometry(GM.read_targets(src))
+            collapsed = []
+            for mesh, duplicates in unique:
+                extras = mesh["extras"]
+                pak = str(extras.get("source_pak") or "").casefold()
+                submesh = int(extras.get("source_submesh", 0))
+                collapsed.append((pak, submesh))
+                covers["%s|%s" % (pak, submesh)] = 1 + len(duplicates)
+            if collapsed and len(collapsed) < len(targets):
+                self.main.log_msg(
+                    "INFO", "Materials: %d target(s) carry %d distinct mesh(es) — "
+                    "the identical copies are written once and hidden"
+                    % (len(targets), len(collapsed)))
+                targets = collapsed
+        except Exception as ex:
+            self.main.log_msg("WARNING",
+                              "Materials: could not group identical meshes: %s" % ex)
         pak_cache, materials = {}, {}
-        for pak_name, submesh in targets:
+        # Read every target, hidden copies included: their materials stay in the
+        # file, so a texture they share with a written target is safe to repaint
+        # and the plan must know that.
+        for pak_name, submesh in all_targets:
             cname = str(pak_name).casefold()
             if cname not in pak_cache:
                 try:
@@ -2989,7 +3870,7 @@ class ModBuildView(QWidget):
             return
         _roles, by_target, _count = self._suggestions_detail(src)
         dlg = MultiTargetsDialog(self.main, src, targets, materials, roles,
-                                 target_suggestions=by_target)
+                                 target_suggestions=by_target, covers=covers)
         if dlg.exec() != QDialog.Accepted:
             return
         for line in dlg.plan_lines():
@@ -3001,8 +3882,14 @@ class ModBuildView(QWidget):
             return
         self._run_build(src, out, slot_plan=dlg.plan())
 
-    def _run_build(self, glb, out, slot_plan=None, textures=None):
-        """Run the mod builder as a normal app Job (progress + cancellation)."""
+    def _run_build(self, glb, out, slot_plan=None, textures=None,
+                   lods=None, white=None):
+        """Run the mod builder as a normal app Job (progress + cancellation).
+
+        `lods` / `white` come from the review dialog when a one-button build
+        started it; without them the panel checkboxes are the source of truth
+        (the older Materials… entry point still uses those).
+        """
         from PySide6.QtWidgets import QMessageBox
         from jobs import Job
 
@@ -3016,9 +3903,9 @@ class ModBuildView(QWidget):
                 "This is not a TLOUKIT Bridge export. Choose an edited part "
                 "export, not the assembled outfit preview.")
             return
-        lods = bool(self.chk_lods.isChecked())   # snapshot on the UI thread
-        self.main.cfg["build_lods"] = lods
-        white = bool(self.chk_white.isChecked())  # snapshot on the UI thread
+        lods = (bool(self.chk_lods.isChecked()) if lods is None else bool(lods))
+        self.main.cfg["build_lods"] = lods       # snapshot on the UI thread
+        white = (bool(self.chk_white.isChecked()) if white is None else bool(white))
         self.main.cfg["build_white"] = white
         try:
             self.main._save_timer.start()
@@ -3059,7 +3946,7 @@ class ModBuildView(QWidget):
 
     def _set_build_busy(self, busy):
         self._build_busy = bool(busy)
-        for widget in (self.btn_build, self.btn_materials,
+        for widget in (self.btn_build,
                        self.btn_new_project, self.chk_lods, self.chk_white,
                        self.chk_textures):
             widget.setEnabled(not self._build_busy)
@@ -3105,10 +3992,14 @@ class ModBuildView(QWidget):
             pass
         targets = stats.get("targets") or []
         siblings = stats.get("siblings") or []
+        duplicates = stats.get("duplicates") or {}
+        hidden = sum(len(pairs) for pairs in duplicates.values())
         if len(targets) > 1:
             detail = "%d targets replaced in one mod" % len(targets)
         else:
             detail = "%s" % (stats.get("submesh", "") or "one submesh replaced")
+        if hidden:
+            detail += ", %d identical copy(ies) hidden" % hidden
 
         size_mb = float(stats.get("mod_bytes") or pathlib.Path(mod_path).stat().st_size) / 2 ** 20
         # A successful build is a routine completion, not a decision point.
@@ -3207,9 +4098,15 @@ class ModBuildView(QWidget):
             if not values or len(values) != widths:
                 continue
             target = {"tree_cols": self.tree, "slot_cols": self.table}[key]
+            header = (target.header() if key == "tree_cols"
+                      else target.horizontalHeader())
             for i, width in enumerate(values):
                 try:
-                    target.setColumnWidth(i, max(28, int(width)))
+                    # A saved width narrower than the column's own title (the
+                    # owner had "On" at 34 px, its header needs 46) elides the
+                    # header and clips the value. The title is the floor.
+                    floor = max(28, header.sectionSizeHint(i))
+                    target.setColumnWidth(i, max(floor, int(width)))
                 except (TypeError, ValueError):
                     pass
         self._restore_expanded(self._saved_expanded or [])
@@ -3222,9 +4119,11 @@ class ModBuildView(QWidget):
             # Settings written by an older layout can name sizes this build
             # cannot honour (a saved middle of 1000 px squeezed both side panes
             # to their minimums, measured 2026-11-06). Anything outside the
-            # band the panes are designed for falls back to the defaults.
-            if (300 <= left <= 500 and 360 <= middle <= 900
-                    and 392 <= right <= 640):
+            # band the panes are designed for falls back to the defaults. The
+            # band is the panes' real min/max: a saved 900 px left pane cannot
+            # be honoured by a 640 px ceiling and would leave the dead gap back.
+            if (300 <= left <= 640 and 360 <= middle <= 4000
+                    and 392 <= right <= 620):
                 self._split_target = [left, middle, right]
                 self._split_dragged = False
                 self._place_split()

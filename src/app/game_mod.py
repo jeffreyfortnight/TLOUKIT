@@ -36,6 +36,7 @@ byte-identical, and the new page is inserted before the pak tail so the
 """
 import json
 import pathlib
+import re
 import struct
 
 import numpy as np
@@ -383,6 +384,53 @@ def merge_prims(prims):
             np.vstack(joints), np.vstack(weights), np.concatenate(idx))
 
 
+def geometry_fingerprint(mesh):
+    """A hash of everything swap_submesh writes for one target.
+
+    Equal fingerprints mean the same triangles in the same place, skinned to
+    the same bones, so the game would draw them exactly on top of each other.
+    """
+    import hashlib
+    digest = hashlib.sha256()
+    for prim in mesh.get("prims") or []:
+        for name in ("pos", "uv0", "uv1", "joints", "weights", "indices"):
+            value = prim.get(name)
+            if value is None:
+                digest.update(b"\xff")
+                continue
+            digest.update(np.ascontiguousarray(value).tobytes())
+        digest.update(b"|")
+    return digest.hexdigest()
+
+
+def unique_geometry(meshes):
+    """[(mesh, [identical copies])] — one entry per distinct replacement mesh.
+
+    2026-11-10 (owner report: "Grace's hair over Ellie's hair"). The add-on's
+    "One mesh -> all parts" writes a *copy* of the same mesh for every game part
+    it covers, so the 17-submesh hair export carried two distinct meshes and 15
+    duplicates. Every copy was written into its own submesh, which puts N
+    identical meshes in the same place: z-fighting and N different materials on
+    one surface. Identical geometry cannot be meant to render twice, so the
+    first copy is the one that is written and the others are hidden.
+
+    Grouping is per pak: the same mesh in two paks is two assets, and each pak
+    must keep its own copy or the outfit loses the part when the game loads the
+    other pak. Order is the file's own, so the builder and the Materials dialog
+    always agree on which copy stays.
+    """
+    order, groups = [], {}
+    for mesh in meshes:
+        pak = str((mesh.get("extras") or {}).get("source_pak") or "").casefold()
+        key = (pak, geometry_fingerprint(mesh))
+        if key not in groups:
+            groups[key] = (mesh, [])
+            order.append(key)
+        else:
+            groups[key][1].append(mesh)
+    return [groups[key] for key in order]
+
+
 # --------------------------------------------------------------- game archives
 def find_pak(game_root, pak_name, log=print):
     """Locate a pak by its file name; returns (path inside the archive, bytes).
@@ -460,6 +508,50 @@ def _atomic_write(out_path, blob, log=None):
 def _check_cancel(cancel):
     if cancel and cancel():
         raise JobCancelled("Mod build cancelled at a safe checkpoint")
+
+
+def _lod_families(subs):
+    """{(stem, k): [submesh indices, one per LODShape]} for a pak.
+
+    A part ships one submesh per LOD. The name carries the LOD number but the
+    shader index inside it is not stable across LODs (`..._LODShape0_shader1_`
+    becomes `..._LODShape1_shader0_`), so the name alone cannot join them, and
+    plain position cannot either: a lower LOD may drop a part and shift every
+    later index. The stable key is the part's stem plus its order among the
+    submeshes that share that stem in the same LOD — a strand hair pak has three
+    variants of one stem, and each keeps its order in every LOD.
+    """
+    groups = {}
+    for index, name, _nv, _ni in subs:
+        match = re.search(r"LODShape(\d+)", name)
+        if match:
+            groups.setdefault(int(match.group(1)), []).append((index, name))
+    if len(groups) < 2:
+        return {}
+    families = {}
+    for members in groups.values():
+        seen = {}
+        for index, name in sorted(members):
+            stem = name.split("LODShape")[0].lower()
+            position = seen.get(stem, 0)
+            seen[stem] = position + 1
+            families.setdefault((stem, position), []).append(index)
+    return families
+
+
+def lod_siblings(subs, submesh_index):
+    """[(index, nv, ni)] for the lower LODs of ONE replaced part.
+
+    A pak can carry several LODShape0 parts with the same stem (strand hair
+    has three). They are separate parts drawn together, not LODs, and must
+    never be overwritten when the first part's LODs are generated.
+    """
+    plain = [(x["i"], x["name"], x["nv"], x["ni"]) for x in subs]
+    family = next((members for members in _lod_families(plain).values()
+                   if submesh_index in members), None)
+    return [(x["i"], x["nv"], x["ni"]) for x in subs
+            if family is not None and x["i"] in family
+            and x["i"] != submesh_index and x["nv"]]
 
 
 def _nearest(src, dst, step=256, cancel=None, progress=None):
@@ -711,11 +803,13 @@ def _swap_submesh_in(pak_data, submesh_index, mesh, joint_map, work_dir, log=pri
         struct.pack_into("<f", ed.data, s["base"] + 16 + 4 * k, float(mx[k]))
 
     out = ed.build()
-    # What still points at the old geometry: the other LODs of the same part.
-    # Reporting them is honest — the mod replaces exactly one submesh.
-    stem = s["name"].split("LODShape")[0].lower()
-    siblings = [(x["i"], x["nv"], x["ni"]) for x in subs
-                if x["i"] != submesh_index and x["name"].lower().startswith(stem) and x["nv"]]
+    # What still points at the old geometry: the other LODs of THIS part.
+    # A strand-hair pak has three LODShape0 parts with the SAME stem — they
+    # are separate parts drawn together, not LODs of each other. Matching the
+    # stem alone used to overwrite the second half of a two-piece replacement
+    # with a simplified copy of the first half. _lod_families groups by
+    # (stem, position among same-stem parts), which is the stable LOD key.
+    siblings = lod_siblings(subs, submesh_index)
     stats = dict(submesh=s["name"], nv=nv, ni=int(indices.shape[0]),
                  page_bytes=sum(len(p) for p in pages), pages=len(pages),
                  pak_in=len(pak_data), pak_out=len(out),
@@ -803,17 +897,23 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     entry_by_key = {}
     replaced_by_pak = {}
     sorted_paks = sorted(groups)
+    # One written copy per distinct mesh. The add-on duplicates the mesh for
+    # every part it covers, and every copy would be drawn in the same place.
+    unique_by_pak = {name: unique_geometry(groups[name]) for name in sorted_paks}
     for pak_no, pak_name in enumerate(sorted_paks):
-        pack = groups[pak_name]
+        unique = unique_by_pak[pak_name]
+        written = [mesh for mesh, _copies in unique]
+        copies = [mesh for _mesh, duplicates in unique for mesh in duplicates]
         report(3 + 40 * pak_no // max(len(groups), 1), "Locating %s…" % pak_name)
         pak_path, pak_data = find_pak(game_root, pak_name, log=log)
         found[pak_name] = pak_path
-        for ti, mesh in enumerate(pack):
+        for ti, mesh in enumerate(written):
             _check_cancel(cancel)
             submesh = int(mesh["extras"].get("source_submesh", 0))
-            done_before = sum(len(groups[k]) for k in sorted_paks[:pak_no])
+            done_before = sum(len(unique_by_pak[k]) for k in sorted_paks[:pak_no])
             log("target %d/%d: %s submesh %d"
-                % (done_before + ti + 1, len(targets), pak_name, submesh))
+                % (done_before + ti + 1, len(written) + len(copies), pak_name,
+                   submesh))
 
             def nearest_progress(done, total, name):
                 report(5 + 60 * (pak_no + done / max(total, 1))
@@ -823,7 +923,7 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
             new_pak, st = swap_submesh(pak_data, submesh, mesh, mesh["joint_map"],
                                        log=log, vertex_colour=vertex_colour,
                                        cancel=cancel, progress=nearest_progress)
-            report(65, "Base mesh replaced (%d/%d)" % (ti + 1, len(pack)))
+            report(65, "Base mesh replaced (%d/%d)" % (ti + 1, len(written)))
 
             if lods:
                 # A part has four LOD submeshes and the game switches with distance;
@@ -870,6 +970,40 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
             entry_by_key[_plan_key(mesh["extras"])] = entry
             if len(targets) == 1:
                 stats.update(st)
+        if copies:
+            # Zeroing nv/ni is the game's own way of dropping a submesh, and it
+            # is the only honest option here: the copies are byte-identical, so
+            # keeping any of them would draw the same triangles again. The whole
+            # part goes, not just LOD0 — otherwise the game falls back to
+            # LODShape1..3 of the same part and the old hair returns as soon as
+            # the camera pulls back.
+            import pak_patch as PP
+            pairs = []
+            for mesh, duplicates in unique:
+                keep = int(mesh["extras"].get("source_submesh", 0))
+                pairs.extend((int(dup["extras"].get("source_submesh", 0)), keep)
+                             for dup in duplicates)
+            subs = PP.list_submeshes_from_bytes(pak_data)
+            written_subs = {int(m["extras"].get("source_submesh", 0))
+                            for m in written}
+            families = _lod_families(subs)
+            by_index = {index: position for position, members in families.items()
+                        for index in members}
+            positions = {by_index[i] for i, _keep in pairs if i in by_index}
+            hide = {i for i, _name, nv, _ni in subs
+                    if nv and by_index.get(i) in positions and i not in written_subs}
+            if not families:
+                # No reliable LOD map: hiding the target alone is all the data
+                # supports, and saying so is better than guessing.
+                hide = {i for i, _keep in pairs if i < len(subs)} - written_subs
+                log("%s: this pak's LOD groups have different sizes — only the "
+                    "duplicate submeshes themselves are hidden" % pak_name)
+            pak_data, hidden = PP.hide_submeshes_bytes(pak_data, indices=sorted(hide))
+            stats.setdefault("duplicates", {})[pak_name] = pairs
+            log("%s: the export repeats the same mesh — %d copy(ies) hidden "
+                "across their LODs, %d written: %s"
+                % (pak_name, len(hidden or hide), len(unique),
+                   ", ".join("%d→%d" % pair for pair in pairs[:12])))
         if hide_unreplaced:
             # 2026-11-05 (owner brief: the tool must handle "my mesh replaces a
             # whole region"): the pak's parts the export does NOT cover would
@@ -896,9 +1030,10 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     for pak_name in sorted(groups):
         pak_path = found[pak_name]
         pak_data = new_paks[pak_path]
-        # materials of this pak's targets: a shared slot whose sharers are all
-        # target materials may be written once — the fan-out intends to repaint
-        # every one of them with the same map
+        written = [mesh for mesh, _copies in unique_by_pak[pak_name]]
+        # Materials of every submesh this pak's targets name — written or
+        # hidden. A hidden duplicate is still a material in the file, so a
+        # texture it shares may be rewritten safely: nothing renders it.
         try:
             target_materials = {
                 _material_of_submesh(pak_data,
@@ -907,7 +1042,7 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
         except Exception as ex:
             target_materials = set()
             log("material resolution for shared slots failed: %s" % ex)
-        for mesh in groups[pak_name]:
+        for mesh in written:
             submesh = int(mesh["extras"].get("source_submesh", 0))
             key = _plan_key(mesh["extras"])
             entry = entry_by_key[key]

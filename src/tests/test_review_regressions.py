@@ -315,43 +315,15 @@ def test_preview_flags_hair_and_keeps_coverage_alpha(tmp_path):
     assert rec['alpha']=='MASK' and rec['hair']==1
 
 
-def test_material_kind_reads_the_games_own_names():
-    """The skin/hair branches must follow the game's material naming, not guesses.
+def test_preview_hair_defaults_to_the_wide_sheen():
+    """2026-11-09 owner: Kajiya-Kay looked unwashed and exposed the card edges.
 
-    2026-11-09: the studio renderer softens the terminator only for skin. A
-    token that is merely *contained* in a name would put `headband` or
-    `hair-thin` on the wrong branch, so only the exact last path token counts.
+    The default is the soft dielectric sheen (``-1``); the anisotropic branch
+    stays reachable only through ``--hair-axis`` for side-by-side comparisons.
     """
-    from model_viewer import material_kind
-    cases = {
-        'objects/characters/ellie/head:default,abc,physical-character.fx': 'skin',
-        'objects/characters/ellie/arms:default,abc,physical-character.fx': 'skin',
-        'objects/characters/ellie/arms-epilogue-playerskin:default,abc,x': 'skin',
-        'objects/characters/ellie/hair-thin:default,abc,x': 'hair',
-        'objects/characters/ellie/hair-base:default,abc,x': 'hair',
-        'objects/characters/ellie/headband:default,abc,x': 'cloth',
-        'objects/characters/ellie/eyes:default,abc,x': 'eye',
-        'objects/characters/ellie/jacket:default,abc,x': 'cloth',
-        'objects/characters/ellie/pants-uv:default,abc,x': 'cloth',
-    }
-    for name, expected in cases.items():
-        assert material_kind(name, 'mesh') == expected, name
-    # a strand mesh is hair even when its material is generic
-    assert material_kind('objects/characters/ellie/foliage:default,a,b',
-                         'default_strand_hair_loose_lod0') == 'hair'
-
-
-def test_studio_environment_is_a_lit_rig():
-    """SH9 of the studio must be a plausible, non-negative-after-evaluation rig."""
     import model_viewer as MV
-    irr, rad, avg = MV.studio_environment()
-    assert irr.shape == (9, 3) and rad.shape == (9, 3) and avg.shape == (3,)
-    assert np.isfinite(irr).all() and np.isfinite(rad).all()
-    # the DC term carries the energy of a lit studio; the average is a mid grey
-    assert irr[0].min() > 0.5
-    assert 0.1 < float(avg.mean()) < 3.0
-    # higher bands are a gradient, not a second sun
-    assert np.abs(irr[1:]).max() < irr[0].min() * 2.0
+    src = Path(MV.__file__).read_text(encoding='utf-8')
+    assert 'self.hair_axis = -1' in src
 
 
 def test_material_kind_reads_the_games_own_names():

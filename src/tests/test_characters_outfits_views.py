@@ -13,10 +13,12 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("PySide6")
-from PySide6.QtWidgets import (QDialog, QFileDialog, QMessageBox, QProgressBar,
-                               QPushButton, QWidget)
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QDialog, QFileDialog, QLabel, QMessageBox,
+                               QProgressBar, QPushButton, QTreeWidgetItem,
+                               QWidget)
+from PySide6.QtCore import Qt, QPoint
 
+import mod_build_view as MB
 from characters_view import CharactersView
 from mod_build_view import ModBuildView
 from outfits_view import OutfitsView
@@ -295,11 +297,14 @@ def test_modbuild_opens_a_built_mod_and_lists_texture_slots(qtbot, qapp, tmp_pat
     assert row.get("master_state") == "unknown"
     assert not view.btn_extract.isEnabled()
 
-    # the editor must refuse to repaint a slot that another material binds
+    # A slot another material binds is no longer locked: the key is the
+    # texture's identity, so Replace asks once and then repaints every material
+    # that binds it (2026-11-10, owner: "make it work on any slot").
     shared = [r for r in view._rows if not r["editable"]]
     if shared:
         view._select_fetch(shared[0]["fetch"])
-        assert not view.btn_replace.isEnabled()
+        assert view.btn_replace.isEnabled(), "Replace works on a shared slot too"
+        assert "repaint" in view.btn_replace.toolTip().lower()
 
 
 @pytest.mark.skipif(not (STAGE / "ellie-body.pak").is_file(),
@@ -343,6 +348,9 @@ def test_modbuild_replaces_a_slot_in_memory_and_saves_it(qtbot, qapp, tmp_path, 
                         staticmethod(lambda *a, **k: (str(png), "")))
     monkeypatch.setattr(QFileDialog, "getSaveFileName",
                         staticmethod(lambda *a, **k: (str(out), "")))
+    # the body pak's colour map is bound by more than one material, so the
+    # editor asks first; the answer is "yes" here
+    monkeypatch.setattr(ModBuildView, "_confirm_repaint", lambda self, row: True)
 
     view._replace_png()
     assert row["fetch"] in view._dirty
@@ -655,3 +663,196 @@ def test_clearing_the_selection_returns_the_workspace_to_empty(qtbot, qapp, tmp_
     assert "variant_selected" not in main.cfg
     assert view.stack.currentWidget() is view.placeholder_box
     assert applied == [], "clearing must not touch the archive selection"
+
+
+def test_wide_split_has_no_dead_gap_and_list_headers_align(qtbot, qapp, tmp_path):
+    """Owner report: a grey gap before Contents, and a lower header on the right.
+
+    The gap was QSplitter giving the left pane more than its maximum width; the
+    handle stayed at the share while the pane stopped at the cap.
+    """
+    main = _MainStub(tmp_path / "Output")
+
+    view = ModBuildView(main)
+    view.setParent(None)
+    qtbot.addWidget(view)
+    view.resize(1900, 900)
+    view.show()
+    qapp.processEvents()
+
+    # Every width the owner can meet, including a 4K screen where the panes hit
+    # their ceilings: the handle must sit against the pane, never inside a slot.
+    for width in (1280, 1900, 2560, 3840):
+        view.resize(width, 900)
+        qapp.processEvents()
+        panes = [view.split.widget(i) for i in range(3)]
+        for i in range(2):
+            end = panes[i].mapTo(view, QPoint(0, 0)).x() + panes[i].width()
+            start = panes[i + 1].mapTo(view, QPoint(0, 0)).x()
+            assert start - end <= view.split.handleWidth(), (
+                "dead slot before the handle at %d px" % width)
+
+    view.resize(1900, 900)
+    view.slot_filter.setVisible(True)
+    view.stack.setCurrentIndex(1)
+    qapp.processEvents()
+    assert (view.tree.header().mapTo(view, QPoint(0, 0)).y()
+            == view.table.horizontalHeader().mapTo(view, QPoint(0, 0)).y())
+
+    library = OutfitsView(main)
+    library.setParent(None)
+    qtbot.addWidget(library)
+    library.resize(1900, 900)
+    library.show()
+    qapp.processEvents()
+    library.center.setCurrentIndex(1)
+    qapp.processEvents()
+    assert (library.list.header().mapTo(library, QPoint(0, 0)).y()
+            == library.parts.header().mapTo(library, QPoint(0, 0)).y())
+
+
+def test_side_columns_never_snap_back_under_the_cursor(qtbot, qapp, tmp_path):
+    """Owner report: dragging a column divider "moves strangely".
+
+    QTreeWidget/QTableView stretch the LAST section by default, so a drag was
+    undone on the next layout pass. Only the name column may grow, and only by
+    absorbing the spare width; the short columns size themselves so a drag can
+    neither jump nor cut the timestamp.
+    """
+    from PySide6.QtWidgets import QHeaderView
+
+    main = _MainStub(tmp_path / "Output")
+    library = OutfitsView(main)
+    library.setParent(None)
+    qtbot.addWidget(library)
+    library.resize(1900, 900)
+    library.show()
+    qapp.processEvents()
+    library.center.setCurrentIndex(1)
+
+    for table, name_col, short_cols in (
+            (library.list, 0, (1, 2)),
+            (library.parts, 0, (1,)),
+            (library.maps, 0, (1, 2))):
+        header = table.header()
+        assert not header.stretchLastSection(), "last section would snap back"
+        assert header.sectionResizeMode(name_col) == QHeaderView.Stretch
+        for col in short_cols:
+            assert header.sectionResizeMode(col) != QHeaderView.Interactive, (
+                "a draggable short column jumps under the cursor")
+
+    # The date column must fit its own text, not clip it.
+    library.list.addTopLevelItem(QTreeWidgetItem(
+        ["Elie_LOD0", "gfb \u2192 folder", "2026-11-09 00:35"]))
+    qapp.processEvents()
+    assert library.list.columnWidth(2) >= library.list.sizeHintForColumn(2)
+
+
+# ------------------------------------------------- one-button mod build (10.11)
+def _review_context(tmp_path):
+    paks = ["ellie-hair-cloth.pak", "ellie-head.pak",
+            "ellie-strand-hair-cloth.pak", "ellie-strand-hair-nocloth.pak",
+            "ellie-strand-hair-tucked.pak"]
+    subs = [7, 1, 3, 3, 3]
+    targets = [(pak, i) for pak, n in zip(paks, subs) for i in range(n)]
+    by_pak = {pak: list(range(n)) for pak, n in zip(paks, subs)}
+    distinct = {pak: (2 if n > 1 else 1) for pak, n in zip(paks, subs)}
+    return {
+        "src": tmp_path / "hair.glb", "targets": targets,
+        "all_targets": targets, "materials": {}, "covers": {},
+        "roles": {"color": "colour.png", "normal": "normal.png",
+                  "ao": "metallic_roughness.png"},
+        "by_target": {}, "material_count": 1,
+        "summary": {"parts": 17, "paks": 5, "distinct": 9, "hidden": 8,
+                    "by_pak": by_pak, "distinct_per_pak": distinct},
+        "pak_lines": ["%s — %d part(s), %d distinct mesh(es)" % (pak, n, distinct[pak])
+                      for pak, n in zip(paks, subs)],
+    }
+
+
+def test_build_review_labels_the_three_counts_and_keeps_manual_control(qtbot, qapp, tmp_path):
+    context = _review_context(tmp_path)
+    auto = {"plan": {"targets": {"ellie-hair-cloth.pak|0": {"replace": {
+                "g_tNdFetchBaseColor01Map": "colour.png"}}}},
+            "lines": ["ellie-hair-cloth.pak · sub 0 -> 1 map(s)"],
+            "rows": [], "choices": {}, "per_target": {}}
+    dlg = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto,
+        change_callback=lambda plan, lines: None)
+    qtbot.addWidget(dlg)
+    labels = " ".join(w.text() for w in dlg.findChildren(QLabel))
+    assert "17 parts in 5 PAK files" in labels
+    assert "9 distinct meshes written" in labels
+    assert "8 identical copies hidden" in labels
+    assert "Export maps" in labels
+    assert dlg.btn_change.isEnabled()
+    assert dlg.slot_plan() == auto["plan"]
+    assert dlg.out_path() == tmp_path / "hair.psarc"
+    assert dlg.options() == (True, True)
+    # Unticking the maps is a real decision: the builder must not get a plan.
+    dlg.chk_textures.setChecked(False)
+    assert dlg.slot_plan() is None
+    assert "Materials will not change" in dlg.plan_label.text()
+    assert not dlg.btn_change.isEnabled()
+
+
+def test_one_button_build_reviews_then_runs_with_the_full_plan(qtbot, qapp, tmp_path, monkeypatch):
+    bridge = tmp_path / "selection.glb"
+    _write_glb_json(bridge, {"meshes": [{"name": "hair", "primitives": []}],
+                             "nodes": [
+                                 {"name": "hair", "mesh": 0, "extras": {
+                                     "source_pak": "hair.pak", "source_submesh": 0}},
+                                 {"name": "hair2", "mesh": 0, "extras": {
+                                     "source_pak": "hair.pak", "source_submesh": 1}}]})
+    main = _MainStub(tmp_path)
+    view = ModBuildView(main)
+    qtbot.addWidget(main)
+    view.source_edit.setText(str(bridge))
+    context = _review_context(tmp_path)
+    context["targets"] = [("hair.pak", 0), ("hair.pak", 1)]
+    context["all_targets"] = context["targets"]
+    context["summary"] = {"parts": 2, "paks": 1, "distinct": 2, "hidden": 0,
+                          "by_pak": {"hair.pak": [0, 1]},
+                          "distinct_per_pak": {"hair.pak": 2}}
+    context["pak_lines"] = ["hair.pak — 2 part(s), 2 distinct mesh(es)"]
+    monkeypatch.setattr(view, "_prepare_build_context",
+                        lambda src, targets: context)
+    captured = {}
+
+    class _Review:
+        def __init__(self, parent, src, out_default, context, auto, **kwargs):
+            captured["kwargs"] = kwargs
+            captured["auto"] = auto
+
+        def exec(self):
+            return QDialog.Accepted
+
+        def out_path(self):
+            return tmp_path / "built.psarc"
+
+        def slot_plan(self):
+            return {"targets": {"hair.pak|0": {"replace": {}}}}
+
+        def use_textures(self):
+            return True
+
+        def options(self):
+            return (True, True)
+
+    monkeypatch.setattr(MB, "BuildReviewDialog", _Review)
+    monkeypatch.setattr(
+        view, "_run_build",
+        lambda glb, out, **kwargs: captured.update(
+            {"glb": glb, "out": out, "build": kwargs}))
+
+    # One button only: the second one used to be the only way to get maps in.
+    assert not hasattr(view, "btn_materials")
+    view.btn_build.click()
+
+    assert captured["build"]["slot_plan"] == {
+        "targets": {"hair.pak|0": {"replace": {}}}}
+    assert captured["build"]["lods"] is True
+    assert captured["build"]["white"] is True
+    assert captured["out"] == tmp_path / "built.psarc"
+    assert captured["kwargs"]["change_callback"] == view._change_materials
+    assert view.chk_textures.isChecked()
