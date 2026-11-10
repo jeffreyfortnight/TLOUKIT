@@ -3,10 +3,8 @@ from pathlib import Path
 from contextlib import closing
 import pytest
 import numpy as np
-from archive_io import Archive,LocalReader
+from archive_io import Archive
 from psarc_adapter import extract_entries,_safe_rel
-from vendor.dsar_low import DSARReader
-from vendor.psarc_low import _split_manifest
 from texture_format import decode,PakView
 from texture_catalog import Catalog
 import settings as S

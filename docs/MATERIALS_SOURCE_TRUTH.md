@@ -2,8 +2,10 @@
 
 Основание главы «Материалы». Всё ниже — измерения по установленной игре
 (`…\The Last of Us Part II\build\pc\main`), а не выводы из кода. Команды
-воспроизведения — в конце. Свидетельства: `docs/evidence/texture_sources_actor97_2026-11-01.jsonl`
-(+ `.summary.json`), инструмент `src/tools/audit_texture_sources.py`.
+воспроизведения — в конце. Свидетельства `docs/evidence/texture_sources_actor97_2026-11-01.jsonl`
+(+ `.summary.json`) удалены 10.11 по решению владельца: первичка отработала.
+Выводы ниже сохранены; повторный прогон `src/tools/audit_texture_sources.py`
+создаёт `docs/evidence/` и оба файла заново (каталог создаёт сама утилита).
 
 ## 0. Короткий ответ на вопрос владельца
 
@@ -178,3 +180,6 @@ cd /d C:\TLOUKIT_WINDOWS_PORTABLE\src
 Одна строка отчёта = один ключ: `inline` (что лежит в PAK), `master` (что
 лежит в словаре), `verdict` (`master` / `inline-only` / `missing`), `gain`
 (во сколько раз мастер больше), `paks`, `slots`.
+
+Каталог `docs/evidence/` удалён 10.11; утилита создаёт его сама
+(`out.parent.mkdir(parents=True, exist_ok=True)`), править команду не нужно.

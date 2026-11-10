@@ -14,13 +14,6 @@ def _safe_rel(name):
     except ValueError as ex:
         raise PsarcError(str(ex)) from ex
 
-def toc_summary(psarc_path):
-    a = Archive(psarc_path)
-    try:
-        return {'entries':len(a.entries),'psarc_blocks':len(a.blocks),
-                'block_size':a.header['block_size'],'full_size':a.reader.full_size}
-    finally:
-        a.close()
 
 def list_names(psarc_path):
     a = Archive(psarc_path)

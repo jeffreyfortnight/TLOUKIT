@@ -1,5 +1,12 @@
 # Проверка входных данных
 
+> **Снимок от 10.10, не актуален (C4, 10.11).** Это машинный инвентарь двух
+> ZIP того времени, а не описание текущего кода: упомянутые здесь
+> `app/build_version.py`, `app/pak_adapter.py`, `texture_browser.zip` и другие
+> модули в проекте не существуют. Первичные JSON/TSV из `docs/evidence/`
+> удалены 10.11. Файл оставлен как историческая справка; для фактов о коде
+> использовать `KNOWLEDGE_BASE.md` и `ARCHITECTURE.md`.
+
 Дата: 2026-10-10. Оба ZIP действительно открыты; каждый файловый элемент прочитан, CRC проверена, SHA-256 рассчитан. Оригиналы остались в Downloads/Telegram Desktop; работа велась в отдельной копии.
 
 | Архив | Байты ZIP | Файлов | Распакованные байты | CRC | SHA-256 |
@@ -14,7 +21,10 @@
 - Unresolved: исходные common.psarc/sp-common.psarc и полные словари отсутствуют. Размеры/суммы large_sources_manifest.json не являются нашими измерениями.
 - Unresolved: Blender недоступен по условию. Заголовки `.blend` прочитаны (Zstandard 28b52ffd), сцены не открывались.
 
-Полные списки с SHA каждого файла: [JSON](docs/evidence/input_inventory.json), [TSV](docs/evidence/input_inventory.tsv). [Предоставленные суммы](docs/evidence/provided_hash_checks.json). Ниже — полный перечень с несжатыми размерами; одинаковые имена не объединены.
+Полные списки с SHA каждого файла и предоставленные суммы лежали в
+`docs/evidence/` (`input_inventory.json`, `input_inventory.tsv`,
+`provided_hash_checks.json`) и удалены 10.11. Ниже — полный перечень с
+несжатыми размерами; одинаковые имена не объединены.
 
 ## TLOUKIT_SOURCE_CODE_FOR_REVIEW.zip
 

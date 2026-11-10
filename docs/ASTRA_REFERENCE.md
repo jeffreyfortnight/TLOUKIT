@@ -26,7 +26,8 @@ work/tools/                    astra_convert.py, check_roundtrip.py, validate_gl
 
 ## Проверенные числа
 
-Из `docs/legacy/ASTRA_AUDIT.md` (09.10.2026, проверялось запуском на файлах ASTRA):
+Из аудита ASTRA от 09.10.2026 (проверялось запуском на файлах ASTRA;
+исходный отчёт `docs/legacy/ASTRA_AUDIT.md` удалён 10.11, числа сохранены здесь):
 
 - 123 GLB, 31 PAK, 444 исходных сабмеша, ~1.016M вершин;
 - `joel-skel.pak` — **893 кости**; cloth-паки несут свои иерархии 26–295 костей;
@@ -44,14 +45,14 @@ work/tools/                    astra_convert.py, check_roundtrip.py, validate_gl
 | `astra_convert.py` (побайтово, без правок) | `src/app/vendor/astra_convert.py` — конвертер геометрии |
 | `manifest.json` как источник счётчиков | читается программно, никогда не хардкодится |
 | `nd_pak.bt` + `README_gabe.md` | справочники по формату PAK |
-| Набор Joel как регрессия | `docs/evidence/` (lineup-рендеры) |
+| Набор Joel как регрессия | lineup-рендеры из `docs/evidence/` удалены 10.11; эталон — сама папка ASTRA |
 
 ## Чего в ASTRA нет
 
 - **Текстур**: материалы нейтральные, конвертация текстур не входила. Текстурный
   пайплайн проекта (`TEXTURE_PIPELINE_2026-11-03.md`) получен из игры, не из ASTRA.
 - **Инъекции геометрии**: ASTRA умеет PAK → GLB, обратного пути в ней нет.
-  Round-trip сделан в проекте (`HANDOFF_2026-11-03_MOD_BUILD.md`).
+  Round-trip сделан в проекте (`archive/2026-11/HANDOFF_2026-11-03_MOD_BUILD.md`).
 - **LOD-слияния**: LOD лежат отдельно, 140/114/101/89 мешей на LOD0..3.
 
 ## Обращение с папкой

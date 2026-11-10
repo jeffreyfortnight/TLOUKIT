@@ -69,13 +69,6 @@ class EmptyState(QWidget):
         width = self.hint.width() or 440
         self.hint.setMinimumHeight(self.hint.heightForWidth(width))
 
-    def set_text(self, title=None, hint=None):
-        if title is not None:
-            self.title.setText(title)
-        if hint is not None:
-            self.hint.setText(hint)
-            self.hint.setVisible(bool(hint))
-            self._fit()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

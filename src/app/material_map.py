@@ -78,8 +78,6 @@ LAYER_AO = "ExtraAO"
 LAYER_SUBSURFACE = "SubsurfaceMask"
 
 # Roles that make a material "textured" in the glTF sense.
-PRIMARY_ROLES = (BASE_COLOR, NORMAL, ROUGHNESS, METALNESS, AO, TRANSPARENCY,
-                 IRIS, EMISSIVE)
 
 PRIMARY = "primary"
 # LAYER constant removed 2026-11-01 (audit): its only user was the

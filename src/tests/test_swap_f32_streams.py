@@ -7,7 +7,6 @@ write f32/f16 back unchanged, and round-trip positions exactly.
 import pathlib
 import struct
 import sys
-import tempfile
 
 import numpy as np
 import pytest

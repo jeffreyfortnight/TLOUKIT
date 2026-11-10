@@ -151,26 +151,3 @@ def wrap_dsar(image, codec="lz4", block_size=DSAR_BLOCK, toc_len=None):
     return bytes(out)
 
 
-def write_mod(path, files, codec="lz4"):
-    """Build PSARC + DSAR and write it. Returns (psarc_size, file_size).
-
-    The destination is written atomically: a failed write must not leave a
-    truncated .psarc (or destroy a previously valid mod at the same path).
-    """
-    import os
-    import pathlib
-    import uuid
-    image = build_psarc(files)
-    blob = wrap_dsar(image, codec=codec)
-    target = pathlib.Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-    try:
-        temporary.write_bytes(blob)
-        os.replace(temporary, target)
-    finally:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
-    return len(image), len(blob)

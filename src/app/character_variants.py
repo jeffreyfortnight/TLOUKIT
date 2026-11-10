@@ -18,7 +18,7 @@ and common.psarc, read-only):
   (e.g. ellie-farm-hair-cloth.pak, 220 bones, no matching skel PAK name)
   are deliberately NOT part of any variant.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import pathlib
 
 # PSARC file names that host the catalog PAKs. The UI matches these against
@@ -447,7 +447,6 @@ def variants(only_verified=True):
 # (see look_database.py) and the list of *playable* looks in
 # `dc1/level-sets/level-sets-menu.json` / `-rogue.json`. When that data is
 # readable, the presets come from it — a fact from the game, not a convention.
-_BUILTIN_VARIANTS = VARIANTS
 GAME_CATALOG_SOURCE = ""      # human-readable provenance for the UI/log
 _GAME_CATALOG_LOADED = False
 LOAD_NOTES = ()  # look records skipped during load_from_game, with reasons

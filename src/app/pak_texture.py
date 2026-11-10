@@ -49,14 +49,12 @@ MIN_MIP_BYTES = 512
 # record field offsets from the item start
 F_OFFSET = 56
 F_SIZE = 64
-F_DICT = 68
 F_KEY = 72
 F_FORMAT = 88
 F_MIPS = 96
 F_WIDTH = 100
 F_HEIGHT = 104
 F_NAME = 128
-RECORD_BYTES = 128
 
 
 class TextureError(ValueError):
@@ -519,11 +517,6 @@ def resolve_slot(rows, role):
     return None
 
 
-def missing_roles(rows):
-    """Roles this material cannot serve, with the names that were looked for."""
-    return {role: [n for n in names if n not in {r['fetch'] for r in rows}]
-            for role, names in ROLE_PATTERNS.items()
-            if resolve_slot(rows, role) is None}
 
 
 def material_bindings(data, material=None):
@@ -735,7 +728,7 @@ def opacity_image(image):
 
 # The material's surface slot: the engine reads roughness from it, and falls
 # back to AO when the material has no separate roughness slot (see
-# docs/MATERIALS_RESEARCH_2026-10-27.md §2.3).
+# docs/archive/2026-11/MATERIALS_RESEARCH_2026-10-27.md §2.3).
 SURFACE_SLOTS = ('g_tNdFetchAo01Map', 'g_tNdFetchPack_RO_AO_01Map',
                  'g_tNdFetchRoughness01Map', 'g_tNdFetchRoughness02Map')
 

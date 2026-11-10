@@ -15,7 +15,6 @@ import sys
 import tempfile
 import time
 
-APP_NAME = "TLOUKIT"
 STATE_VERSION = 1
 
 _last_load_warning = None

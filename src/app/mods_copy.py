@@ -1,6 +1,6 @@
 """Background loose-file copy retaining source-relative paths and explicit status."""
 from pathlib import Path
-import shutil,tempfile,os
+import tempfile, os
 from safe_paths import destination
 
 def copy_files(paths,source_root,output_root,progress=None,cancel=None,log=None):

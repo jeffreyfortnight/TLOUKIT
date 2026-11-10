@@ -100,7 +100,7 @@ def test_write_mod_paks_replaces_atomically_and_survives_rejection(tmp_path):
 
 # ------------------------------------------------------------ project_store
 def test_corrupt_project_json_is_backed_up_not_silently_lost(tmp_path):
-    from project_store import load, SCHEMA
+    from project_store import load
 
     folder = tmp_path / "Proj"
     folder.mkdir()
@@ -221,7 +221,7 @@ def test_plan_multi_targets_fans_out_and_names_misses():
     """2026-11-06 (owner request): one dialog plans every target; a role lands
     only where the material has the slot, and shared slots with materials
     outside the target set are named as misses instead of repainting them."""
-    from mod_build_view import default_choices, plan_multi_targets, slot_union
+    from mod_build_view import plan_multi_targets, slot_union
 
     rows_a = [{"fetch": "g_tNdFetchBaseColor01Map", "shared_with": []},
               {"fetch": "g_tNdFetchNormal01Map", "shared_with": []}]

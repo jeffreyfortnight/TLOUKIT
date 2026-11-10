@@ -3,7 +3,6 @@
 Run from project root: python tests/test_ellie_export_regression.py
 No game PSARC is needed; fixture PAK bytes came from the user's selected common archive.
 """
-import json
 import os
 import shutil
 import sys

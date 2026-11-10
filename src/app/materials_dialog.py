@@ -19,7 +19,6 @@ The dialog only produces a plan; building stays in the Outfits view.
 """
 import pathlib
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 import ui_theme as Theme
 

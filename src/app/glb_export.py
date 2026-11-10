@@ -501,7 +501,6 @@ def export_paks_to_glb(staged_pak_dir, output_dir, *, selected_pak_names=None,
             "assemblies_skipped": askip, "warnings": warnings, "cancelled": False}
 
 def _stat(path, rel, meshes, source_pak, skels, lod=None, lods=None):
-    import numpy as _np
     max_inf, uv_layers, bones = 0, [], 0
     for m in meshes:
         if m["weights"] is not None:

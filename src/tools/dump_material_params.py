@@ -1,6 +1,6 @@
 """Dump material parameters + texture slots for research (no invented meaning).
 
-Fixes the three defects recorded in docs/RESEARCH_MATERIAL_PARAMS.md §5:
+Fixes the three defects recorded in docs/archive/2026-11/RESEARCH_MATERIAL_PARAMS.md §5:
   * PSARC-hosted PAKs pass the inner TOC path to the param reader;
   * texture slots are read from the *material* struct, not from a submesh row;
   * every material referenced by any GEOMETRY_1 item is dumped, and the ones
@@ -74,7 +74,7 @@ SPEC_MAP = re.compile(r"specular", re.I)
 def survey(archive_path, inners, verbose=False, rows_out=""):
     """Statistics: does a group carry BOTH a roughness map and g_roughnessNN?
 
-    The open question in docs/RESEARCH_MATERIAL_PARAMS.md §2 is whether
+    The open question in docs/archive/2026-11/RESEARCH_MATERIAL_PARAMS.md §2 is whether
     ``g_roughnessNN`` is a map centre, a scale or a fallback constant. A group
     that has a roughness map *and* a same-group scalar would let us compare the
     number with the map; a strict either/or split across hundreds of materials

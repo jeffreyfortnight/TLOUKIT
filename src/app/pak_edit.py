@@ -23,7 +23,6 @@ Layout of the header (all little-endian u32 unless noted):
 """
 import struct
 
-HEADER = 44
 PAGE_ENTRY = 12
 FIX_HEAD = 12
 FIX_ENTRY = 8
@@ -78,11 +77,6 @@ class PakEditor:
         self.new_pages.append((bytes(payload), flag))
         return page_id
 
-    def page_payload(self, page_id):
-        if page_id >= self.page_ct:
-            return self.new_pages[page_id - self.page_ct][0]
-        start, size, _ = self.pages[page_id]
-        return bytes(self.data[start:start + size])
 
     # --------------------------------------------------------------- pointers
     def pointer_field(self, addr):
@@ -105,8 +99,6 @@ class PakEditor:
     def patch_u32(self, addr, value):
         struct.pack_into('<I', self.data, addr, value)
 
-    def read_u32(self, addr):
-        return struct.unpack_from('<I', self.data, addr)[0]
 
     # ------------------------------------------------------------------ build
     def build(self):

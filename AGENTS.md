@@ -21,9 +21,10 @@
 3. Первые **100–150 строк** `CHANGELOG.md` (свежее сверху).
 4. `docs/README.md` — карта; открыть только главу по задаче.
 
-**Не читать по умолчанию:** весь `CHANGELOG.md`, `docs/evidence/`,
-`docs/archive/`, `docs/legacy/`, `docs/INPUT_INVENTORY.md`,
-`docs/TLOUKIT_SPEC.md`. Это справочники для конкретной задачи, не для старта.
+**Не читать по умолчанию:** весь `CHANGELOG.md`, `docs/archive/`,
+`docs/INPUT_INVENTORY.md`, `docs/TLOUKIT_SPEC.md`. Это справочники для
+конкретной задачи, не для старта. `docs/evidence/`, `docs/legacy/` и
+`docs/archive/2026-10/` удалены 10.11 по решению владельца.
 
 ## 2. Где что лежит
 
@@ -100,7 +101,8 @@ TLOUKIT.exe --scene-smoke <scene_manifest.json> <blender.exe>
 
 - Не удалять `data/`, `TLOUKIT_Data/Projects`, `TLOUKIT_Data/Mods/Source`,
   `TLOUKIT_Data/State/textures.sqlite`, `ASTRA`, `comunity mods`, `my_projects`,
-  `docs/evidence` без отдельного подтверждения.
+  `docs/analysis/` (фикстуры `vanilla_body.pak` и кадры проверок) без
+  отдельного подтверждения.
 - Не трогать открытую сцену Blender владельца и его GUI без предупреждения.
 - Не добавлять зависимости и абстракции «на будущее».
 - Не писать русские строки в UI.

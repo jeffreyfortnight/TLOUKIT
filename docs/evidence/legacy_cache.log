@@ -1,8 +1,0 @@
-step2 non-defaults saved PASS
-step5-6 clear-all PASS (settings sha identical, state kept, cache/temp empty)
-step7 reload PASS (header applied, history present)
-forbidden-dirs PASS (Settings/State/Output/Mods/Logs/outside/root refused)
-corrupt-settings PASS: settings C:\Users\dnepr\Documents\Codex\2026-10-09\md\work\tloukit_review\legacy
-migration PASS (once, newer kept)
-frozen-path structure PASS
-ALL CACHE/STATE TESTS PASS

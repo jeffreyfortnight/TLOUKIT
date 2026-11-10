@@ -18,7 +18,6 @@ on genuine game bytes on every machine, with no game install required.
 import sys
 from pathlib import Path
 
-import pytest
 
 SRC = Path(__file__).resolve().parents[1]
 ROOT = SRC.parent

@@ -1391,18 +1391,3 @@ def export_asset(db_path, asset_id, output_root, lod_policy='all', progress=None
     return result
 
 
-def export_png(db_path, texture_id, output_root, progress=None, cancel=None, log=None):
-    with closing(Catalog(db_path)) as c:
-        t = c.texture(texture_id)
-        im, sha = image_for(t)
-    if cancel and cancel():
-        return dict(ok=0, status='Cancelled', cancelled=True)
-    dest = Path(output_root) / 'Textures' / texture_id[:16]
-    dest.mkdir(parents=True, exist_ok=True)
-    png = dest / (t['key'][2:] + '.png')
-    im.save(png)
-    atomic_write_json(dest / 'provenance.json',
-                      dict(texture=t, payload_sha256=sha,
-                           png_sha256=hashlib.sha256(png.read_bytes()).hexdigest(),
-                           dimensions=im.size, mode=im.mode))
-    return dict(ok=1, status='Success', output=str(dest), png=str(png))

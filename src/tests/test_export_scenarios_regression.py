@@ -28,7 +28,6 @@ sys.path.insert(0, str(ROOT / "app" / "vendor"))
 import character_variants as CV  # noqa: E402
 import glb_export as GX  # noqa: E402
 import ui_main  # noqa: E402
-from selection_index import ArchiveSelectionIndex  # noqa: E402
 
 GAME = r"C:\fake\game\main"
 SP_COMMON = GAME + r"\sp-common.psarc"

@@ -11,7 +11,6 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "vendor"))
 
-GAME_SP = None  # resolved from the installed game at run time (see _sp_archive)
 WANT = {"actor97/joel-pants.pak", "actor97/joel-skel.pak"}
 
 

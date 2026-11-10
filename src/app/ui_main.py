@@ -1898,25 +1898,6 @@ class Main(QMainWindow):
         finally:
             self.tree.blockSignals(previous_block)
 
-    def _sync_visible_subtree(self, item, arch, idx):
-        """Update only a folder and its currently materialized descendants."""
-        if item is None:
-            return
-        old_updates = self.tree.updatesEnabled()
-        previous_block = self.tree.signalsBlocked()
-        self.tree.setUpdatesEnabled(False)
-        self.tree.blockSignals(True)
-        try:
-            def walk(node):
-                state = self._item_check_state(node, arch, idx)
-                if state is not None and node.checkState(0) != state:
-                    node.setCheckState(0, state)
-                for i in range(node.childCount()):
-                    walk(node.child(i))
-            walk(item)
-        finally:
-            self.tree.blockSignals(previous_block)
-            self.tree.setUpdatesEnabled(old_updates)
 
     def _sync_ancestors(self, item, arch):
         """Update only the ancestor chain after a single file/folder change."""
@@ -2354,14 +2335,6 @@ class Main(QMainWindow):
                 per.pop(arch, None)
         return full, per
 
-    def _current_item_archive(self):
-        it = self.tree.currentItem()
-        if it is None:
-            return None
-        while it.parent() is not None:
-            it = it.parent()
-        e = it.data(0, Qt.UserRole) or {}
-        return e.get("path")
 
     def run_extract_archive(self):
         full, per = self._collect()

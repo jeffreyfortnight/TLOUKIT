@@ -6,7 +6,6 @@ game data when the analysis pak is present, and against hand-computed values
 otherwise, so the suite still runs on a clean checkout.
 """
 import pathlib
-import struct
 import sys
 
 import numpy as np

@@ -1,6 +1,6 @@
 """Does `g_roughnessRangeNN` describe the roughness map it sits next to?
 
-Hypotheses under test (docs/RESEARCH_MATERIAL_PARAMS.md §2):
+Hypotheses under test (docs/archive/2026-11/RESEARCH_MATERIAL_PARAMS.md §2):
 
   H1 window:  the pair is [low, high] of a linear remap of the map. Then the pair
               should look like a bracket around the map's own distribution —

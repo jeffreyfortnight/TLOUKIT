@@ -23,7 +23,7 @@ sys.path.insert(0, str(SRC / "app"))
 sys.path.insert(0, str(SRC / "app" / "vendor"))
 
 import pak_caps as CAPS  # noqa: E402
-from archive_io import Archive, LocalReader  # noqa: E402
+from archive_io import LocalReader  # noqa: E402
 from vendor.astra_convert import Pak  # noqa: E402
 
 VANILLA = ROOT / "data" / "vanilla_stage"

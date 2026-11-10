@@ -242,7 +242,7 @@ class PromotionTests(unittest.TestCase):
 class ExportDialogMaterialsOptionTests(unittest.TestCase):
     def test_materials_checkbox_follows_lod0_and_reports_state(self):
         try:
-            from PySide6.QtWidgets import QApplication, QDialog
+            from PySide6.QtWidgets import QApplication
         except Exception:
             self.skipTest("PySide6 unavailable")
         import os

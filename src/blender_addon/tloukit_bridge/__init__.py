@@ -49,16 +49,6 @@ REST_COLLECTION = "TLOUKIT · rest"
 
 
 # --------------------------------------------------------------------- utils
-def _part_collections(scene):
-    """Collections shaped like 'LOD0 / ellie-head' (as TLOUKIT writes them)."""
-    out = []
-    for coll in bpy.data.collections:
-        name = coll.name
-        if " / " in name and name.split(" / ", 1)[0].startswith(PART_PREFIX):
-            out.append(coll)
-    return sorted(out, key=lambda c: c.name.casefold())
-
-
 def _part_of(ob):
     """Part (= PAK stem) of a mesh, from whatever the file carries.
 
