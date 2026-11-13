@@ -384,6 +384,35 @@ def merge_prims(prims):
             np.vstack(joints), np.vstack(weights), np.concatenate(idx))
 
 
+def weld_vertices(pos, uv0, uv1, joints, weights, indices, tol=1e-5):
+    """Merge vertices that share a position (within `tol`) into one.
+
+    The two halves of a split part duplicate their boundary vertices — the
+    owner splits a too-big mesh in Blender because of the 65 536 limit, and
+    the split keeps one copy of every boundary vertex per half. Left unwelded,
+    the seam shades against itself (crown seam, owner report 14.11); welded,
+    one vertex carries one attribute set. Welding first also frees vertex
+    budget, so QEM thinning is often not needed at all — and QEM on the
+    unwelded seam is another way to make the crack visible.
+
+    uv/joints/weights of a group come from its first vertex in order;
+    positions snap to that first copy. Returns the arrays plus the number of
+    vertices merged away.
+    """
+    if len(pos) == 0:
+        return pos, uv0, uv1, joints, weights, indices, 0
+    key = np.round(np.asarray(pos, dtype=np.float64) / tol).astype(np.int64)
+    _uniq, inverse = np.unique(key, axis=0, return_inverse=True)
+    first = np.full(len(_uniq), len(pos), dtype=np.int64)
+    np.minimum.at(first, inverse, np.arange(len(pos)))
+    keep = np.sort(first)
+    new_index = np.full(len(pos), -1, dtype=np.int64)
+    new_index[keep] = np.arange(len(keep))
+    remap = new_index[first[inverse]]
+    return (pos[keep], uv0[keep], uv1[keep], joints[keep], weights[keep],
+            remap[indices], int(len(pos) - len(keep)))
+
+
 def geometry_fingerprint(mesh):
     """A hash of everything swap_submesh writes for one target.
 
@@ -836,6 +865,10 @@ def plan_merged_part(targets, pak_data_of, look_table=None, log=print):
     except ValueError as ex:
         log("merge not used: the halves carry different vertex shapes (%s)" % ex)
         return None
+    # The halves duplicate their boundary vertices (the 65 536 split); weld
+    # them before thinning — one seam vertex, and often no QEM needed at all.
+    pos, uv0, uv1, joints, weights, indices, welded = weld_vertices(
+        pos, uv0, uv1, joints, weights, indices)
     source_verts = int(pos.shape[0])
     simplified = False
     if source_verts > 65536:
@@ -860,12 +893,13 @@ def plan_merged_part(targets, pak_data_of, look_table=None, log=print):
     mesh = dict(name="merged %s" % part_name(destination), prims=prims,
                 joint_map=joint_map, extras=extras)
     rest = [t for t in members if t is not destination]
-    log("merge: %d target(s) of %s -> one %d-vertex mesh in %s sub %d%s; "
+    log("merge: %d target(s) of %s -> one %d-vertex mesh in %s sub %d%s%s; "
         "%d other target(s) will be hidden"
         % (len(members), part_name(destination), int(len(pos)),
            pathlib.Path(str(extras.get("source_pak"))).name,
            int(extras.get("source_submesh", 0)),
            " (thinned from %d)" % source_verts if simplified else "",
+           ", %d seam vertices welded" % welded if welded else "",
            len(rest)))
     return dict(part=part_name(destination), mesh=mesh, members=rest,
                 verts=int(len(pos)), source_verts=source_verts,
