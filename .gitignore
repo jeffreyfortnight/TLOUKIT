@@ -69,6 +69,6 @@ v3_evidence/
 # stays on disk as a scratch area, its contents are never versioned (10.11).
 screenshots/
 
-# scratch sandbox for live GUI checks (scripts stay; data and shots are made
-# again on demand). The evidence worth keeping is copied to docs/analysis/.
+# scratch sandbox for live GUI checks was removed 14.11 (v4 is long since the
+# working build); kept ignored in case a similar sandbox is recreated.
 _v4_check/

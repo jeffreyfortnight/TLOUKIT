@@ -13,7 +13,7 @@ a=Analysis([str(root/'app/main.py')],pathex=[str(root/'app'),str(root/'app/vendo
     # cannot read our PYZ). Without it every .blend build failed.
     (str(root/'app/material_map.py'),'resources'),
     (str(root/'tests/blender_import_smoke.py'),'tests')],
-    hiddenimports=['psarc_low','texture2ddecoder','PIL.PngImagePlugin','PySide6.QtOpenGL','PySide6.QtOpenGLWidgets','material_params','material_map','look_database','dedupe','pak_streams','pak_edit','psarc_write','game_mod','pak_texture','bc_codec','mesh_lod','materials_dialog','mod_build_view','outfits_view','project_store','portable_paths','empty_state'],
+    hiddenimports=['psarc_low','texture2ddecoder','PIL.PngImagePlugin','PySide6.QtOpenGL','PySide6.QtOpenGLWidgets','material_params','material_map','look_database','dedupe','pak_streams','pak_edit','psarc_write','game_mod','pak_texture','bc_codec','mesh_lod','materials_dialog','mod_build_view','outfits_view','project_store','portable_paths','empty_state','character_variants','search_index','pak_patch','settings'],
     excludes=['PySide6.QtWebEngineCore','PySide6.QtWebEngineWidgets','PySide6.QtQml','PySide6.QtQuick','tkinter','pytest'],
     noarchive=False,optimize=0)
 # Qt 6.11 uses the ICU API supplied by Windows 11. Do not shadow it with a

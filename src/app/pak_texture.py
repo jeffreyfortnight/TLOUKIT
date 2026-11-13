@@ -728,7 +728,7 @@ def opacity_image(image):
 
 # The material's surface slot: the engine reads roughness from it, and falls
 # back to AO when the material has no separate roughness slot (see
-# docs/archive/2026-11/MATERIALS_RESEARCH_2026-10-27.md §2.3).
+# KNOWLEDGE_BASE.md §4; the 2026-10 research notes were retired 10.11).
 SURFACE_SLOTS = ('g_tNdFetchAo01Map', 'g_tNdFetchPack_RO_AO_01Map',
                  'g_tNdFetchRoughness01Map', 'g_tNdFetchRoughness02Map')
 

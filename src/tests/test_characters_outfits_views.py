@@ -796,6 +796,97 @@ def test_build_review_labels_the_three_counts_and_keeps_manual_control(qtbot, qa
     assert not dlg.btn_change.isEnabled()
 
 
+def test_review_offers_the_other_look_switch_only_for_a_known_region(qtbot, qapp, tmp_path):
+    context = _review_context(tmp_path)
+    context["region"] = "hair"
+    auto = {"plan": {"targets": {}}, "lines": [], "rows": [], "choices": {},
+            "per_target": {}}
+
+    dlg = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto,
+        related_paks=[])
+    qtbot.addWidget(dlg)
+    assert not dlg.chk_related.isVisibleTo(dlg)
+    assert dlg.hide_related_paks() is False
+
+    found = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto,
+        related_paks=["ellie-patrol-hair.pak"])
+    qtbot.addWidget(found)
+    assert found.chk_related.isVisibleTo(found)
+    assert ("Hide this part in other looks (1 PAK · hair)"
+            in found.chk_related.text())
+    # A mod contains only the PAK files the export names. Extra look PAKs are
+    # a deliberate opt-in, never a default (owner report 12.11).
+    assert found.hide_related_paks() is False
+
+    # The same control must speak the export's region, not a hard-coded "hair".
+    context["region"] = "shoes"
+    shoes = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "shoes.psarc", context, auto,
+        related_paks=["ellie-shoes-patrol.pak"])
+    qtbot.addWidget(shoes)
+    assert ("Hide this part in other looks (1 PAK · shoes)"
+            in shoes.chk_related.text())
+
+
+def test_review_offers_the_cloth_switch_for_look_table_parts(qtbot, qapp, tmp_path):
+    """A hair export ships no cloth PAK, yet the look table binds hair-cloth.
+
+    The proven recipe (13.11) is one PAK plus the patched look table, so the
+    switch must appear for the look-table parts alone — the old gate required
+    a cloth PAK in the export and hid it exactly in the working case.
+    """
+    context = _review_context(tmp_path)
+    context["cloth_parts"] = ["ellie-hair-cloth", "ellie-strand-hair-cloth"]
+    auto = {"plan": {"targets": {}}, "lines": [], "rows": [], "choices": {},
+            "per_target": {}}
+
+    dlg = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto,
+        cloth_parts=context["cloth_parts"])
+    qtbot.addWidget(dlg)
+    assert dlg.chk_cloth.isVisibleTo(dlg)
+    assert dlg.drop_cloth_bindings() is True
+    dlg.chk_cloth.setChecked(False)
+    assert dlg.drop_cloth_bindings() is False
+
+    off = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto,
+        cloth_parts=[])
+    qtbot.addWidget(off)
+    assert not off.chk_cloth.isVisibleTo(off)
+    assert off.drop_cloth_bindings() is False
+
+
+def test_review_offers_the_one_pak_switch_only_for_a_merged_part(qtbot, qapp, tmp_path):
+    """13.11: the exact FIX_CLOTH_3 shape is an opt-in, never a default."""
+    context = _review_context(tmp_path)
+    auto = {"plan": {"targets": {}}, "lines": [], "rows": [], "choices": {},
+            "per_target": {}}
+
+    plain = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto)
+    qtbot.addWidget(plain)
+    assert not plain.chk_only_drawn.isVisibleTo(plain)
+    assert plain.only_drawn_pak() is False
+
+    context["merged"] = {"part": "ellie-strand-hair-tucked",
+                         "destination": "ellie-strand-hair-tucked.pak · sub 0",
+                         "targets": 17, "verts": 63598,
+                         "source_verts": 66504, "simplified": True}
+    merged = MB.BuildReviewDialog(
+        None, context["src"], tmp_path / "hair.psarc", context, auto)
+    qtbot.addWidget(merged)
+    assert merged.chk_only_drawn.isVisibleTo(merged)
+    assert merged.only_drawn_pak() is False
+    assert "4 other PAK(s) left out" in merged.chk_only_drawn.text()
+    assert "OFF" in merged.chk_only_drawn.text()
+    merged.chk_only_drawn.setChecked(True)
+    assert merged.only_drawn_pak() is True
+    assert "ON" in merged.chk_only_drawn.text()
+
+
 def test_one_button_build_reviews_then_runs_with_the_full_plan(qtbot, qapp, tmp_path, monkeypatch):
     bridge = tmp_path / "selection.glb"
     _write_glb_json(bridge, {"meshes": [{"name": "hair", "primitives": []}],
@@ -853,6 +944,10 @@ def test_one_button_build_reviews_then_runs_with_the_full_plan(qtbot, qapp, tmp_
         "targets": {"hair.pak|0": {"replace": {}}}}
     assert captured["build"]["lods"] is True
     assert captured["build"]["white"] is True
+    assert captured["build"]["hide_related"] is False
+    assert captured["kwargs"]["hide_related"] is False
     assert captured["out"] == tmp_path / "built.psarc"
     assert captured["kwargs"]["change_callback"] == view._change_materials
-    assert view.chk_textures.isChecked()
+    # The review's choice is remembered for the next build; there is no second
+    # set of option checkboxes in the panel any more.
+    assert view._build_options["textures"] is True

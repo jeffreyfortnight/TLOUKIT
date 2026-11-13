@@ -21,10 +21,10 @@
 3. Первые **100–150 строк** `CHANGELOG.md` (свежее сверху).
 4. `docs/README.md` — карта; открыть только главу по задаче.
 
-**Не читать по умолчанию:** весь `CHANGELOG.md`, `docs/archive/`,
-`docs/INPUT_INVENTORY.md`, `docs/TLOUKIT_SPEC.md`. Это справочники для
-конкретной задачи, не для старта. `docs/evidence/`, `docs/legacy/` и
-`docs/archive/2026-10/` удалены 10.11 по решению владельца.
+**Не читать по умолчанию:** весь `CHANGELOG.md`, `docs/INPUT_INVENTORY.md`,
+`docs/TLOUKIT_SPEC.md`. Это справочники для конкретной задачи, не для старта.
+`docs/evidence/`, `docs/legacy/` и `docs/archive/` (целиком) удалены по
+решению владельца: 10.11 и 14.11 соответственно.
 
 ## 2. Где что лежит
 
@@ -58,6 +58,9 @@
    `TLOUKIT_DATA_DIR`, `data/mod`, `TLOUKIT_Data/Mods/Source`.
 8. **Сборка — в новую `dist_<дата>`/`build_<дата>`**, exe + `_internal` в корень,
    перед заменой бэкап в `backups\`. После пересборки приложение перезапустить.
+   Когда новая пара проверена — предыдущую пару `dist_*`/`build_*` и
+   отработавшие бэкапы удалить (держать одну живую пару отката; удалить чужое —
+   только с подтверждением владельца).
 9. **UI:** английский, одна тема, каждый видимый контрол работает, UI-поток не
    блокировать, один финальный диалог, ошибка = «что случилось + что делать».
 10. **Моды:** пересборка без правок байт-в-байт; страница PAK ≤ 1 МБ; ключ
@@ -88,7 +91,8 @@ TLOUKIT.exe --scene-smoke <scene_manifest.json> <blender.exe>
 - **Один факт — одно место.** Факт изменился — править существующий файл, а не
   писать рядом новый.
 - Новый постоянный документ — в `docs/` с датой: `TOPIC_YYYY-MM-DD.md`.
-- Разовый отчёт — сразу в `docs/archive/YYYY-MM/`.
+- Разовые отчёты **не хранить**: вывод — в `CHANGELOG.md` /
+  `KNOWLEDGE_BASE.md`, сам файл после ответа удалять.
 - В корне: `README`, `CHANGELOG`, `TLOUKIT_SESSION_CONTEXT`,
   `THIRD_PARTY_NOTICES`, `AGENTS`, `RUN_TLOUKIT.bat`, `TLOUKIT.exe`,
   `_internal`.
@@ -100,9 +104,9 @@ TLOUKIT.exe --scene-smoke <scene_manifest.json> <blender.exe>
 ## 6. Что не делать
 
 - Не удалять `data/`, `TLOUKIT_Data/Projects`, `TLOUKIT_Data/Mods/Source`,
-  `TLOUKIT_Data/State/textures.sqlite`, `ASTRA`, `comunity mods`, `my_projects`,
-  `docs/analysis/` (фикстуры `vanilla_body.pak` и кадры проверок) без
-  отдельного подтверждения.
+  `TLOUKIT_Data/State/textures.sqlite`, `ASTRA`, `docs/analysis/`
+  (фикстуры `vanilla_body.pak` и кадры проверок) без отдельного подтверждения.
+  (`comunity mods/` и `my_projects/` удалены 14.11 по решению владельца.)
 - Не трогать открытую сцену Blender владельца и его GUI без предупреждения.
 - Не добавлять зависимости и абстракции «на будущее».
 - Не писать русские строки в UI.

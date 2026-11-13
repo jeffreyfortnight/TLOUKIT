@@ -54,7 +54,8 @@ Intergalactic) вместе с перекраской её материала. �
 | `bmcp.py` | минимальный клиент Blender MCP (сокет 9876) |
 | `test_addon_pairs.py` | headless-проверки аддона: пары, one mesh → all parts, bind to bone, правка оригинала, скин в GLB |
 | `verify_edit_mod.py` | правка текстуры готового мода: заголовок pak'а идентичен кроме ключа |
-| `shot.py`, `shot_projects.py`, `shot_v2.py` | скриншоты/проверки UI |
-| `repro_85.py`, `master_test.py`, `dialog_test.py`, `live_test.py` | точечные проверки багов 04–05.11 |
+
+Одноразовые скрипты 04–05.11 (`shot*.py`, `repro_85.py` и точечные репро)
+удалены 14.11; их выводы — в `CHANGELOG.md`.
 
 Скриншоты: `ui_*.png`, `v2_*.png`, `materials_dialog.png`, `before_mod_build.png`.

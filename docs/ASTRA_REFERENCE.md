@@ -52,7 +52,7 @@ work/tools/                    astra_convert.py, check_roundtrip.py, validate_gl
 - **Текстур**: материалы нейтральные, конвертация текстур не входила. Текстурный
   пайплайн проекта (`TEXTURE_PIPELINE_2026-11-03.md`) получен из игры, не из ASTRA.
 - **Инъекции геометрии**: ASTRA умеет PAK → GLB, обратного пути в ней нет.
-  Round-trip сделан в проекте (`archive/2026-11/HANDOFF_2026-11-03_MOD_BUILD.md`).
+  Round-trip сделан в проекте (`KNOWLEDGE_BASE.md` §4.3).
 - **LOD-слияния**: LOD лежат отдельно, 140/114/101/89 мешей на LOD0..3.
 
 ## Обращение с папкой

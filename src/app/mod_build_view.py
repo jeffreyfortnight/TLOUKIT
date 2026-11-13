@@ -23,7 +23,8 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
     QMessageBox, QPlainTextEdit,
-    QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget,
+    QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter,
+    QStackedWidget,
     QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
     QWidget)
 
@@ -53,7 +54,8 @@ def _safe_name(text, fallback="texture"):
 
 
 def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
-                   textures=None, neutralise=False,
+                   textures=None, neutralise=False, hide_related=False,
+                   drop_cloth=False, only_drawn=False,
                    progress=None, cancel=None, log=None):
     """Job worker: no Qt widgets or mutable UI state are touched here.
 
@@ -70,6 +72,8 @@ def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
         glb, out, root,
         log=(lambda message: log("INFO", message)) if log else (lambda _message: None),
         slot_plan=slot_plan, lods=lods, hide_unreplaced=False,
+        hide_related=hide_related, drop_cloth=drop_cloth,
+        only_drawn=only_drawn,
         vertex_colour="white" if white else "nearest",
         textures=textures, neutralise=neutralise,
         progress=progress, cancel=cancel)
@@ -967,7 +971,9 @@ class BuildReviewDialog(QDialog):
 
     def __init__(self, parent, src, out_default, context, auto,
                  lods=True, white=True, use_textures=True,
-                 change_callback=None):
+                 hide_related=False, related_paks=None,
+                 drop_cloth=True, cloth_parts=None,
+                 change_callback=None, only_drawn=False):
         super().__init__(parent)
         self._context = context
         self._auto = auto
@@ -989,11 +995,22 @@ class BuildReviewDialog(QDialog):
         # ---- 1. geometry -------------------------------------------------
         heading("Replacement")
         summary = context["summary"]
-        counts = QLabel(
-            "%d parts in %d PAK files · %d distinct meshes written · "
-            "%d identical copies hidden"
-            % (summary["parts"], summary["paks"], summary["distinct"],
-               summary["hidden"]))
+        merged = summary.get("merged")
+        if merged:
+            counts = QLabel(
+                "%d parts in %d PAK files · merged into one %d-vertex mesh in "
+                "%s (%d target(s), %d other(s) hidden)%s"
+                % (summary["parts"], summary["paks"], merged["verts"],
+                   merged["destination"], merged["targets"],
+                   merged["targets"] - 1,
+                   " — thinned from %d" % merged["source_verts"]
+                   if merged["simplified"] else ""))
+        else:
+            counts = QLabel(
+                "%d parts in %d PAK files · %d distinct meshes written · "
+                "%d identical copies hidden"
+                % (summary["parts"], summary["paks"], summary["distinct"],
+                   summary["hidden"]))
         counts.setWordWrap(True)
         root.addWidget(counts)
         paks = QPlainTextEdit("\n".join(context["pak_lines"]))
@@ -1065,6 +1082,65 @@ class BuildReviewDialog(QDialog):
         options_row.addStretch(1)
         root.addLayout(options_row)
 
+        # 10.11: the game composes a look from the base outfit AND its own
+        # parts. An export names only the base PAKs; without this option every
+        # look's own hair/jacket PAK stays vanilla and is drawn together with
+        # the replacement. The list comes from the game's look table, so the
+        # label stays generic: a shoes mod sees shoes PAKs here, not hair.
+        self._related_paks = list(related_paks or [])
+        self.chk_related = QCheckBox()
+        self.chk_related.setToolTip(
+            "OFF by default: a mod contains only the PAK files this export "
+            "names. Turning this ON adds %d extra PAK file(s) that are NOT in "
+            "the export and hides their '%s' parts, so the replacement also "
+            "shows in other looks. Those looks lose that part entirely. Only "
+            "enable it when you intend to replace the part in every look."
+            % (len(self._related_paks),
+               self._context.get("region") or "part"))
+        self.chk_related.setChecked(bool(hide_related) and bool(self._related_paks))
+        self.chk_related.toggled.connect(self._refresh)
+        root.addWidget(self.chk_related)
+        # Nothing proven — no control, instead of a permanent OFF checkbox for
+        # a region this export does not have.
+        self.chk_related.setVisible(bool(self._related_paks))
+
+        # 12.11: cloth parts. The pak of a cloth part is not what draws it —
+        # the look's cloth binding is — so the vanilla mesh stays until that
+        # binding is dropped. One extra game file (the look table) is shipped.
+        self._cloth_parts = list(cloth_parts or [])
+        self.chk_cloth = QCheckBox()
+        self.chk_cloth.setToolTip(
+            "ON by default: the game's look table binds these parts to the "
+            "cloth simulation: %s. The simulation draws their vanilla meshes "
+            "no matter what this mod writes into a PAK, so turning this ON "
+            "ships the look table (bin/dc1/look2/characters.bin) with those "
+            "bindings removed. It is the same size as the original file; "
+            "turning it OFF leaves the vanilla meshes on screen."
+            % ", ".join(self._cloth_parts))
+        self.chk_cloth.setChecked(bool(drop_cloth) and bool(self._cloth_parts))
+        self.chk_cloth.toggled.connect(self._refresh)
+        root.addWidget(self.chk_cloth)
+        self.chk_cloth.setVisible(bool(self._cloth_parts))
+
+        # 13.11: when the halves were merged into ONE drawn submesh, every
+        # other export PAK is already silent (nv=ni=0). Offer the exact
+        # in-game-proven shape — one PAK + the look table — as an opt-in.
+        # OFF by default: the export's PAK list stays the contract.
+        self._merged = bool(context.get("merged"))
+        self._drawn_left_out = max(
+            0, int(context["summary"].get("paks", 0)) - 1)
+        self.chk_only_drawn = QCheckBox()
+        self.chk_only_drawn.setToolTip(
+            "OFF by default: a mod normally contains every PAK the export "
+            "names, with the unused parts' geometry hidden. Turning this ON "
+            "leaves only the PAK whose submesh the game actually draws (plus "
+            "the look table) — the shape of the in-game-proven FIX_CLOTH_3 "
+            "mod. No extra files are added and no geometry changes.")
+        self.chk_only_drawn.setChecked(bool(only_drawn) and self._merged)
+        self.chk_only_drawn.toggled.connect(self._refresh)
+        root.addWidget(self.chk_only_drawn)
+        self.chk_only_drawn.setVisible(self._merged)
+
         # ---- 4. output ---------------------------------------------------
         heading("Mod file")
         file_row = QHBoxLayout()
@@ -1104,6 +1180,22 @@ class BuildReviewDialog(QDialog):
         self.chk_white.setText(
             "White vertex colour — %s"
             % ("ON" if self.chk_white.isChecked() else "OFF"))
+        if self._related_paks:
+            self.chk_related.setText(
+                "Hide this part in other looks (%d PAK · %s) — %s"
+                % (len(self._related_paks),
+                   self._context.get("region") or "part",
+                   "ON" if self.chk_related.isChecked() else "OFF"))
+        if self._cloth_parts:
+            self.chk_cloth.setText(
+                "Drop the cloth binding of %d cloth part(s) — %s"
+                % (len(self._cloth_parts),
+                   "ON" if self.chk_cloth.isChecked() else "OFF"))
+        if self._merged:
+            self.chk_only_drawn.setText(
+                "Ship only the drawn PAK (%d other PAK(s) left out) — %s"
+                % (self._drawn_left_out,
+                   "ON" if self.chk_only_drawn.isChecked() else "OFF"))
         on = self.chk_textures.isChecked()
         self.btn_change.setEnabled(bool(on and self._change_callback))
         changed = len(self._plan.get("targets") or {})
@@ -1171,6 +1263,15 @@ class BuildReviewDialog(QDialog):
     def options(self):
         return (bool(self.chk_lods.isChecked()),
                 bool(self.chk_white.isChecked()))
+
+    def hide_related_paks(self):
+        return bool(self._related_paks) and bool(self.chk_related.isChecked())
+
+    def drop_cloth_bindings(self):
+        return bool(self._cloth_parts) and bool(self.chk_cloth.isChecked())
+
+    def only_drawn_pak(self):
+        return bool(self._merged) and bool(self.chk_only_drawn.isChecked())
 
 
 class ModBuildView(QWidget):
@@ -1657,43 +1758,14 @@ class ModBuildView(QWidget):
         self.targets_label.setObjectName("hint")
         self.targets_label.setWordWrap(True)
         v.addWidget(self.targets_label)
-        opts = QGridLayout()
-        opts.setHorizontalSpacing(12)
-        opts.setVerticalSpacing(4)
-        self.chk_lods = QCheckBox("LODs")
-        self.chk_lods.setToolTip(
-            "Also replace LOD1-3 with meshes generated from yours.\n"
-            "Without it the original part reappears as soon as the camera\n"
-            "pulls back.")
-        self.chk_lods.setChecked(bool(self.main.cfg.get("build_lods", True)))
-        self.chk_white = QCheckBox("White vertex colour")
-        self.chk_white.setToolTip(
-            "Write neutral white into the vertex-colour stream instead of\n"
-            "copying the original part's baked occlusion. For a foreign mesh\n"
-            "the copied values draw a ghost of the old detail (shoe laces,\n"
-            "stitching) — white removes it.")
-        self.chk_white.setChecked(bool(self.main.cfg.get("build_white", True)))
-        self.chk_textures = QCheckBox("Use export textures")
-        self.chk_textures.setToolTip(
-            "Colour, normal, roughness and the strand mask from the export go "
-            "into the matching slots of every replaced material; layer maps "
-            "that would paint the old part's details are blanked. The full "
-            "plan is shown and can be edited before the build starts.")
-        self.chk_textures.setChecked(False)   # per-build choice, not persisted
-        self.options_hint = QLabel("")
+        # 11.11: the three switches belong to the build review window. Keeping
+        # them here as well asked for the same decision twice, and a persisted
+        # OFF could build a mod with vanilla LODs without the review noticing.
+        self._build_options = {"lods": True, "white": True, "textures": False}
+        self.options_hint = QLabel(
+            "Options are chosen\nin the build window.")
         self.options_hint.setObjectName("hint")
         self.options_hint.setWordWrap(True)
-        for checkbox in (self.chk_lods, self.chk_white, self.chk_textures):
-            checkbox.toggled.connect(self._sync_option_labels)
-        self._sync_option_labels()
-        # Two columns: the three-in-a-row version demanded 726 px in a pane
-        # capped at 620, which gave the whole inspector a permanent horizontal
-        # scrollbar (measured 2026-11-05 at 1440x880).
-        opts.addWidget(self.chk_lods, 0, 0)
-        opts.addWidget(self.chk_white, 0, 1)
-        opts.addWidget(self.chk_textures, 1, 0, 1, 2)
-        opts.setColumnStretch(1, 1)
-        v.addLayout(opts)
         v.addWidget(self.options_hint)
         row = QHBoxLayout()
         self.btn_build = QPushButton("Build mod…")
@@ -3427,37 +3499,22 @@ class ModBuildView(QWidget):
         if glb:
             self.source_edit.setText(glb)
 
-    def _sync_option_labels(self, *_args):
-        """The check mark is a plain white square in this theme: write the state.
-
-        Long checkbox labels do not fit the 242 px column of the right pane,
-        so the state lives in one line below the three boxes instead.
-        """
-        def state(checkbox):
-            return "ON" if checkbox.isChecked() else "OFF"
-        self.options_hint.setText(
-            "Auto-selected: LODs %s · White vertex colour %s · Export maps %s"
-            % (state(self.chk_lods), state(self.chk_white),
-               state(self.chk_textures)))
-
     def _auto_options(self, src):
-        """Tick what this export needs, without taking the choice away.
+        """Pick what this export needs; the review window still shows it.
 
         A foreign mesh needs LODs (otherwise the old part returns with
         distance) and a white vertex-colour stream (otherwise the old part's
         baked AO shows through). Export maps are applied only when the GLB
-        really carries them. The checkboxes stay visible and editable — the
-        review dialog shows the values that will actually be used.
+        really carries them.
         """
         roles, _by_target, _count = self._suggestions_detail(src)
         wanted = (True, True, bool(roles))
-        for checkbox, value in ((self.chk_lods, wanted[0]),
-                                (self.chk_white, wanted[1]),
-                                (self.chk_textures, wanted[2])):
-            checkbox.blockSignals(True)
-            checkbox.setChecked(value)
-            checkbox.blockSignals(False)
-        self._sync_option_labels()
+        self._build_options = {"lods": wanted[0], "white": wanted[1],
+                               "textures": wanted[2]}
+        self.options_hint.setText(
+            "Defaults — LODs %s · White vertex colour %s · Maps %s.\n"
+            "Change them in the build window."
+            % tuple("ON" if value else "OFF" for value in wanted))
         self.main.cfg["build_lods"] = wanted[0]
         self.main.cfg["build_white"] = wanted[1]
         self.main.log_msg(
@@ -3604,18 +3661,22 @@ class ModBuildView(QWidget):
         self._review_per_target = auto["per_target"]
         review = BuildReviewDialog(
             self, src, self._build_default_path(src), context, auto,
-            lods=bool(self.chk_lods.isChecked()),
-            white=bool(self.chk_white.isChecked()),
-            use_textures=bool(self.chk_textures.isChecked()),
+            lods=bool(self._build_options["lods"]),
+            white=bool(self._build_options["white"]),
+            use_textures=bool(self._build_options["textures"]),
+            hide_related=bool(self.main.cfg.get("build_hide_related", False)),
+            related_paks=context.get("related_paks"),
+            drop_cloth=bool(self.main.cfg.get("build_drop_cloth", True)),
+            cloth_parts=context.get("cloth_parts"),
+            only_drawn=bool(self.main.cfg.get("build_only_drawn", False)),
             change_callback=self._change_materials)
         if review.exec() != QDialog.Accepted:
             return
         out = review.out_path()
         lods, white = review.options()
-        # Keep the panel in sync with the choices the review actually used.
-        self.chk_lods.setChecked(lods)
-        self.chk_white.setChecked(white)
-        self.chk_textures.setChecked(review.use_textures())
+        # Remember the choices the review actually used for the next build.
+        self._build_options.update(lods=bool(lods), white=bool(white),
+                                   textures=bool(review.use_textures()))
         self.main.log_msg(
             "INFO", "Build mod: review accepted — %d part(s) in %d PAK file(s), "
                     "%d distinct mesh(es), materials %s, LODs %s, white %s"
@@ -3623,8 +3684,21 @@ class ModBuildView(QWidget):
                        context["summary"]["distinct"],
                        "planned" if review.slot_plan() else "unchanged",
                        "on" if lods else "off", "on" if white else "off"))
+        # Test doubles of the review dialog predate the related-PAK switch.
+        # Fall back to the saved setting instead of assuming the method exists.
+        hide_related = (review.hide_related_paks()
+                        if hasattr(review, "hide_related_paks")
+                        else bool(self.main.cfg.get("build_hide_related", False)))
+        drop_cloth = (review.drop_cloth_bindings()
+                      if hasattr(review, "drop_cloth_bindings")
+                      else bool(self.main.cfg.get("build_drop_cloth", True)))
+        only_drawn = (review.only_drawn_pak()
+                      if hasattr(review, "only_drawn_pak")
+                      else bool(self.main.cfg.get("build_only_drawn", False)))
         self._run_build(src, out, slot_plan=review.slot_plan(),
-                        lods=lods, white=white)
+                        lods=lods, white=white,
+                        hide_related=hide_related, drop_cloth=drop_cloth,
+                        only_drawn=only_drawn)
 
     def _prepare_build_context(self, src, targets):
         """Read the vanilla PAKs and the export's maps for the review dialog."""
@@ -3648,11 +3722,41 @@ class ModBuildView(QWidget):
 
         roles, by_target, material_count = self._suggestions_detail(src)
         all_targets = list(targets)
+
+        pak_cache, materials = {}, {}
+
+        def pak_of(name):
+            cname = str(name).casefold()
+            if cname not in pak_cache:
+                try:
+                    pak_cache[cname] = GM.find_pak(
+                        root, name,
+                        log=lambda m: self.main.log_msg("INFO", m))
+                except Exception as ex:
+                    raise BuildPlanError(
+                        "The original %s could not be read (%s: %s).\n"
+                        "Check that the game folder is complete and that the "
+                        "export targets PAK files from this installation."
+                        % (name, type(ex).__name__, ex))
+            return pak_cache[cname][1]
+
+        try:
+            look_table = GM.read_look_table(
+                root, log=lambda m: self.main.log_msg("INFO", "Build mod: " + m))
+        except Exception as ex:
+            look_table = None
+            self.main.log_msg("WARNING", "Build mod: the look table could not "
+                                         "be read: %s: %s" % (type(ex).__name__, ex))
+
+        meshes = []
         unique = [(None, []) for _ in all_targets]
         collapsed = list(all_targets)
         covers = {}
+        merge = None
+        merged_info = None
         try:
-            unique = GM.unique_geometry(GM.read_targets(src))
+            meshes = GM.read_targets(src)
+            unique = GM.unique_geometry(meshes)
             if len(unique) < len(all_targets):
                 collapsed = []
                 for mesh, duplicates in unique:
@@ -3669,23 +3773,42 @@ class ModBuildView(QWidget):
             self.main.log_msg("WARNING", "Build mod: could not group identical "
                                          "meshes: %s" % ex)
             unique = [(None, []) for _ in all_targets]
-        summary = build_summary(all_targets, unique)
 
-        pak_cache, materials = {}, {}
+        # 13.11: one part split across several submeshes is drawn from ONE
+        # alpha submesh. The builder merges the halves and hides the rest; the
+        # review must plan materials and counts for that single target.
+        if meshes:
+            try:
+                merge = GM.plan_merged_part(
+                    meshes, pak_of, look_table=look_table,
+                    log=lambda m: self.main.log_msg("INFO", "Build mod: " + m))
+            except Exception as ex:
+                merge = None
+                self.main.log_msg("WARNING", "Build mod: merge check failed: "
+                                             "%s: %s" % (type(ex).__name__, ex))
+        if merge is not None:
+            extras = merge["mesh"]["extras"]
+            key = "%s|%d" % (str(extras.get("source_pak")).casefold(),
+                             int(extras.get("source_submesh", 0)))
+            merged_info = dict(
+                part=merge["part"],
+                destination="%s · sub %d" % (
+                    pathlib.Path(str(extras.get("source_pak"))).name,
+                    int(extras.get("source_submesh", 0))),
+                targets=len(merge["members"]) + 1,
+                verts=merge["verts"], source_verts=merge["source_verts"],
+                simplified=bool(merge["simplified"]))
+            collapsed = [(key.split("|", 1)[0],
+                          int(extras.get("source_submesh", 0)))]
+            covers = {}
+            unique = [(merge["mesh"], [])]
+        summary = build_summary(all_targets, unique)
+        if merged_info:
+            summary["merged"] = merged_info
+
         for pak_name, submesh in all_targets:
             cname = str(pak_name).casefold()
-            if cname not in pak_cache:
-                try:
-                    pak_cache[cname] = GM.find_pak(
-                        root, pak_name,
-                        log=lambda m: self.main.log_msg("INFO", m))
-                except Exception as ex:
-                    raise BuildPlanError(
-                        "The original %s could not be read (%s: %s).\n"
-                        "Check that the game folder is complete and that the "
-                        "export targets PAK files from this installation."
-                        % (pak_name, type(ex).__name__, ex))
-            _pak_path, pak_data = pak_cache[cname]
+            pak_data = pak_of(pak_name)
             key = "%s|%d" % (cname, int(submesh))
             if key in materials:
                 continue
@@ -3699,11 +3822,81 @@ class ModBuildView(QWidget):
                 self.main.log_msg(
                     "WARNING", "Build mod: %s · sub %d: %s: %s"
                     % (pak_name, submesh, type(ex).__name__, ex))
+        # 10.11: the game draws a look from the base outfit AND the skin's
+        # own parts. Ask the game's look table which PAKs of the same region
+        # are missing from this export, and show them before the build.
+        try:
+            related_paks, region = GM.related_region_paks(
+                root, [str(p) for p, _s in all_targets],
+                log=lambda m: self.main.log_msg("INFO", "Build mod: " + m))
+        except Exception as ex:
+            related_paks, region = [], None
+            self.main.log_msg("WARNING", "Build mod: related PAK scan failed: %s" % ex)
+        pak_lines = pak_summary_lines(summary)
+        if merged_info:
+            pak_lines.insert(0,
+                "Merged: %d target(s) of %s → one mesh in %s (%d vertices%s)"
+                % (merged_info["targets"], merged_info["part"],
+                   merged_info["destination"], merged_info["verts"],
+                   ", thinned from %d" % merged_info["source_verts"]
+                   if merged_info["simplified"] else ""))
+        if related_paks:
+            pak_lines.append(
+                "%d other %s PAK(s) in the game's looks: %s%s"
+                % (len(related_paks), region or "part",
+                   ", ".join(related_paks[:5]),
+                   "…" if len(related_paks) > 5 else ""))
+        # 2026-11-12: cloth-simulated parts are driven by the game's cloth
+        # simulation, so a geometry swap in them does not change the frame.
+        # Say it here, before the modder spends a game launch on it.
+        cloth_paks = []
+        for pak_name, pak_data in pak_cache.values():
+            try:
+                if GM.has_cloth_item(pak_data):
+                    cloth_paks.append(pathlib.Path(str(pak_name)).name)
+            except Exception as ex:
+                self.main.log_msg("WARNING", "Build mod: cloth check failed "
+                                             "for %s: %s" % (pak_name, ex))
+        if cloth_paks:
+            pak_lines.append(
+                "Cloth-simulated: %s — the game's cloth simulation drives "
+                "these parts, so a replacement written into them may not "
+                "appear in game." % ", ".join(sorted(set(cloth_paks))))
+            self.main.log_msg(
+                "WARNING", "Build mod: %d cloth-simulated PAK(s): %s. The game's "
+                           "cloth simulation drives them; a geometry swap there "
+                           "may not be visible."
+                % (len(set(cloth_paks)), ", ".join(sorted(set(cloth_paks)))))
+        # 13.11: the look table binds cloth parts even when the export does
+        # not ship them. Those bindings must go too, or the vanilla part keeps
+        # rendering (the proven hair recipe).
+        cloth_parts = []
+        try:
+            cloth_parts = GM.cloth_bindings(
+                cloth_paks, look_table, [str(p) for p, _s in all_targets],
+                log=lambda m: self.main.log_msg("INFO", "Build mod: " + m))
+        except Exception as ex:
+            self.main.log_msg("WARNING", "Build mod: look-table cloth bindings "
+                                         "could not be read: %s: %s"
+                                         % (type(ex).__name__, ex))
+        pak_stems = {pathlib.Path(str(p)).stem.casefold() for p in cloth_paks}
+        extra_bindings = [p for p in cloth_parts
+                          if p.casefold() not in pak_stems]
+        if extra_bindings:
+            pak_lines.append(
+                "Look table also binds: %s%s — these parts are not in the "
+                "export; dropping their binding stops the vanilla meshes."
+                % (", ".join(extra_bindings[:6]),
+                   "…" if len(extra_bindings) > 6 else ""))
         return dict(src=src, root=root, all_targets=all_targets,
                     targets=collapsed, covers=covers, materials=materials,
                     roles=roles, by_target=by_target,
                     material_count=material_count, summary=summary,
-                    pak_lines=pak_summary_lines(summary))
+                    related_paks=related_paks, region=region,
+                    cloth_paks=sorted(set(cloth_paks)),
+                    cloth_parts=sorted(set(cloth_parts)),
+                    merged=merged_info,
+                    pak_lines=pak_lines)
 
     def _change_materials(self, plan, lines):
         """The full slot table, pre-filled with the plan shown in the review."""
@@ -3883,7 +4076,8 @@ class ModBuildView(QWidget):
         self._run_build(src, out, slot_plan=dlg.plan())
 
     def _run_build(self, glb, out, slot_plan=None, textures=None,
-                   lods=None, white=None):
+                   lods=None, white=None, hide_related=None, drop_cloth=None,
+                   only_drawn=None):
         """Run the mod builder as a normal app Job (progress + cancellation).
 
         `lods` / `white` come from the review dialog when a one-button build
@@ -3903,10 +4097,24 @@ class ModBuildView(QWidget):
                 "This is not a TLOUKIT Bridge export. Choose an edited part "
                 "export, not the assembled outfit preview.")
             return
-        lods = (bool(self.chk_lods.isChecked()) if lods is None else bool(lods))
+        lods = (bool(self._build_options["lods"]) if lods is None else bool(lods))
         self.main.cfg["build_lods"] = lods       # snapshot on the UI thread
-        white = (bool(self.chk_white.isChecked()) if white is None else bool(white))
+        white = (bool(self._build_options["white"]) if white is None else bool(white))
         self.main.cfg["build_white"] = white
+        hide_related = (bool(self.main.cfg.get("build_hide_related", False))
+                        if hide_related is None else bool(hide_related))
+        self.main.cfg["build_hide_related"] = hide_related
+        # 12.11: a cloth part is drawn by the game's cloth simulation, so its
+        # vanilla mesh only disappears when the look's cloth binding is dropped.
+        drop_cloth = (bool(self.main.cfg.get("build_drop_cloth", True))
+                      if drop_cloth is None else bool(drop_cloth))
+        self.main.cfg["build_drop_cloth"] = drop_cloth
+        # 13.11: opt-in, OFF by default. Ship only the merged destination PAK
+        # (the shape of the in-game-proven FIX_CLOTH_3) instead of every PAK
+        # the export names with its geometry hidden.
+        only_drawn = (bool(self.main.cfg.get("build_only_drawn", False))
+                      if only_drawn is None else bool(only_drawn))
+        self.main.cfg["build_only_drawn"] = only_drawn
         try:
             self.main._save_timer.start()
         except Exception:
@@ -3921,7 +4129,8 @@ class ModBuildView(QWidget):
         self.main.log_msg("INFO", "Build mod: reading %s" % glb)
         self.main.log_msg("INFO", "Build mod: writing %s" % out)
         job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods, white,
-                  textures, bool(textures), label='mod build')
+                  textures, bool(textures), hide_related, drop_cloth,
+                  only_drawn, label='mod build')
         self._build_job = job
         self.main.job = job
         self.main._register_job(job, "build_mod", "")
@@ -3946,9 +4155,7 @@ class ModBuildView(QWidget):
 
     def _set_build_busy(self, busy):
         self._build_busy = bool(busy)
-        for widget in (self.btn_build,
-                       self.btn_new_project, self.chk_lods, self.chk_white,
-                       self.chk_textures):
+        for widget in (self.btn_build, self.btn_new_project):
             widget.setEnabled(not self._build_busy)
         self.btn_cancel_build.setEnabled(self._build_busy)
 

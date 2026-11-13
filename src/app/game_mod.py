@@ -472,6 +472,461 @@ def find_pak(game_root, pak_name, log=print):
                                + "\n  ".join(unreadable) if unreadable else ""))
 
 
+def has_cloth_item(pak_data):
+    """True when the pak carries a cloth-simulation item.
+
+    2026-11-12 (owner report: the vanilla hairstyle never disappears). A look
+    attaches some parts as **cloth** (the look table's cloth list), and those
+    paks carry a `COLLISION_DATA_CLOTH` item. The game's cloth simulation
+    drives their vertices, so rewriting the submeshes of such a pak — new
+    geometry, `nv=ni=0`, LODs, materials — does not change what is drawn.
+    The Model Replacer ModKit README states the same limit ("Cloth parts
+    (models ending in -cloth) export and build, but the game's cloth
+    simulation still drives them"), and in game on 12.11 hiding or degenerating
+    every hair submesh of `ellie-hair-cloth.pak` left the vanilla hairstyle
+    untouched while the same edits in the plain PAKs took effect.
+
+    Detection is by the game's own item type, never by a name: a part may be
+    cloth-driven under any character or outfit name.
+    """
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="tloukit-pak-") as td:
+        tmp = pathlib.Path(td) / "in.pak"
+        tmp.write_bytes(pak_data)
+        pk = pak_low.Pak(tmp)
+        pk.parse_header()
+        pk.scan_res_items()
+        return any(itype == "COLLISION_DATA_CLOTH"
+                   for itype, _start, _off, _name in pk.res_items)
+
+
+CLOTH_LIST_FIELD = 168      # look record: u32 pointer to the cloth name array
+CLOTH_COUNT_FIELD = 176     # look record: u32 entry count
+LOOK_TABLE = "dc1/look2/characters.bin"   # inside bin.psarc
+#: the mod loader finds bin.psarc files under the archive name, not the
+#: archive-internal path (its own merge list says `bin/dc1/look2/characters.bin`,
+#: and the working community mod ships it that way)
+LOOK_TABLE_MOD_PATH = "bin/dc1/look2/characters.bin"
+
+
+def drop_cloth_attachments(look_table, part_names, log=print):
+    """Remove `part_names` from every look's cloth list. Same file size.
+
+    The cloth list is what binds a part to the cloth simulation, and the
+    simulation is what keeps drawing the vanilla mesh when we rewrite the pak
+    (see `has_cloth_item`). Dropping the binding is the only lever left: the
+    pak itself is not consulted for such a part.
+
+    An entry is 8 bytes (`u32 name offset, u32 0`). Removing one means shifting
+    the rest of *this* array left by 8 bytes and decrementing the count — the
+    table keeps its size, which the mod loader requires (it refuses a mod whose
+    `characters.bin` differs in size from the game's own).
+
+    Returns `(patched_bytes, [(look name, dropped part), ...])`.
+    """
+    import look_database as LD
+
+    wanted = set()
+    for name in part_names:
+        token = str(name).casefold().strip()
+        if token.endswith(".pak"):
+            token = token[:-4]          # the look table stores the part name
+        if token:
+            wanted.add(token)
+    db = LD.LookDatabase(look_table)
+    buf = bytearray(look_table)
+    dropped = []
+    for look in db.looks():
+        off = look["offset"]
+        if off + CLOTH_COUNT_FIELD + 4 > db.pool_start:
+            continue
+        arr = struct.unpack_from("<I", buf, off + CLOTH_LIST_FIELD)[0]
+        count = struct.unpack_from("<I", buf, off + CLOTH_COUNT_FIELD)[0]
+        if not arr or not count or arr + count * 8 > db.pool_start:
+            continue
+        entries = []
+        for i in range(count):
+            at = arr + i * 8
+            # An entry points at a part record whose +16 is the name offset;
+            # `looks()` resolves it the same way (`_part_name`).
+            ptr = struct.unpack_from("<I", buf, at)[0]
+            name = db.name_at(ptr) or db._part_name(ptr)
+            entries.append((at, ptr, name))
+        keep = [e for e in entries if (e[2] or "").casefold() not in wanted]
+        if len(keep) == len(entries):
+            continue
+        for i, (at, ptr, _name) in enumerate(keep):
+            struct.pack_into("<II", buf, arr + i * 8, ptr,
+                             struct.unpack_from("<I", buf, at + 4)[0])
+        struct.pack_into("<I", buf, off + CLOTH_COUNT_FIELD, len(keep))
+        for _at, _ptr, name in entries:
+            if (name or "").casefold() in wanted:
+                dropped.append((look["name"], name))
+                log("look %s: cloth attachment %s removed" % (look["name"], name))
+    return bytes(buf), dropped
+
+
+def region_token(pak_names):
+    """The shared region word of the target PAK names ('hair', 'jacket', ...).
+
+    A shared FIRST word is the character prefix (`ellie-...`), so it is
+    dropped before voting. It is dropped only when other words remain: a set
+    named `hair-a.pak` / `hair-b.pak` has no character prefix, and stripping
+    `hair` there would leave no region at all. The most frequent remaining
+    token is the region the export actually replaces; a jacket mod therefore
+    scans for jacket PAKs, not for hair. No character or part name is
+    hard-coded.
+    """
+    from collections import Counter
+    counts = Counter()
+    firsts = set()
+    for name in pak_names:
+        parts = [p for p in re.split(r"[-_.]", pathlib.Path(str(name)).stem.lower())
+                 if len(p) > 2]
+        if not parts:
+            continue
+        firsts.add(parts[0])
+        counts.update(parts)
+    if not counts:
+        return None
+    if len(firsts) == 1:
+        prefix = next(iter(firsts))
+        if any(word != prefix for word in counts):
+            counts.pop(prefix, None)
+    for generic in ("skel", "lod", "shape"):
+        counts.pop(generic, None)
+    return counts.most_common(1)[0][0] if counts else None
+
+
+def _name_words(name):
+    return [w for w in re.split(r"[-_.]", pathlib.Path(str(name)).stem.lower())
+            if w]
+
+
+def read_look_table(game_root, log=print):
+    """The game's look table bytes (`bin/dc1/look2/characters.bin`), or None.
+
+    The table binds some parts to the cloth simulation. A build that replaces
+    such a part must drop that binding, and the same table says which part a
+    look lists last — the data the merge planner uses. A game without the file
+    is not an error: the build keeps its previous behaviour.
+    """
+    try:
+        _path, data = find_pak(game_root, LOOK_TABLE, log=log)
+        return data
+    except Exception as ex:
+        log("look table unavailable (%s: %s)" % (type(ex).__name__, ex))
+        return None
+
+
+def cloth_attachments(look_table, pak_names, log=print):
+    """Look-table cloth parts that belong to a part this build replaces.
+
+    Read from the table, never guessed. A cloth attachment is the same part
+    with a `-cloth` suffix, so its name without that word is a word subset of
+    the target PAK name: `ellie-strand-hair-cloth` fits
+    `ellie-strand-hair-tucked`, `ellie-hair-cloth` fits `ellie-hair-cloth` and
+    also a bare `-tucked` export (the base style is still drawn there), while
+    `ellie-seattle-hair-cloth` fits neither. Matching by region word alone
+    unbinds every character's hair (`tommy-hair-cloth`, `dina-hair-cloth`, ...)
+    and every other hair style of the same character — a hair mod must drop
+    only the bindings of the parts it replaces (proven set: `ellie-hair-cloth`
+    + `ellie-strand-hair-cloth`, 43 bindings, `FIX_CLOTH_3`).
+
+    Returns names without `.pak`, in table order.
+    """
+    import look_database as LD
+
+    targets = [_name_words(name) for name in pak_names]
+    targets = [set(t) for t in targets if t]
+
+    def ours(name):
+        words = _name_words(name)
+        if words and words[-1] == "cloth":
+            words = words[:-1]
+        return bool(words) and any(set(words) <= t for t in targets)
+
+    out = []
+    for look in LD.LookDatabase(look_table).looks():
+        for name in look["cloth"]:
+            if ours(name) and name not in out:
+                out.append(name)
+    if out:
+        log("look table binds %d cloth part(s) of the replaced parts: %s"
+            % (len(out), ", ".join(out)))
+    return out
+
+
+def cloth_bindings(cloth_paks, look_table, pak_names, log=print):
+    """Every cloth part a build must unbind, as look-table names.
+
+    The mod's own cloth PAKs are always included. The look table adds the
+    parts it binds even when the export does not ship them: a hair mod that
+    only rewrites `-tucked` still has to unbind its cloth attachments, or the
+    game's cloth simulation keeps drawing the vanilla style (proven in game
+    13.11). Names are returned without `.pak`.
+    """
+    names = set()
+    for name in cloth_paks:
+        token = str(name).casefold().strip()
+        if token.endswith(".pak"):
+            token = token[:-4]
+        if token:
+            names.add(token)
+    if look_table is not None:
+        names.update(cloth_attachments(look_table, pak_names, log=log))
+    return sorted(names)
+
+
+def material_has_alpha(pak_data, material, log=print):
+    """True when the material binds a strand-mask (transparency) slot."""
+    import pak_texture as PT
+    try:
+        rows = PT.material_bindings(pak_data, material)
+    except Exception as ex:
+        log("%s: material slots could not be read (%s: %s)"
+            % (material, type(ex).__name__, ex))
+        return False
+    return any(r.get("fetch") in PT.ALPHA_SLOTS for r in rows)
+
+
+def part_name(mesh):
+    """The look-table name of the game part a target belongs to."""
+    extras = mesh.get("extras") or {}
+    name = str(extras.get("tloukit_part") or "").strip().casefold()
+    if not name:
+        name = pathlib.Path(str(extras.get("source_pak") or "")).stem.casefold()
+    return name[:-4] if name.endswith(".pak") else name
+
+
+def look_last_part(look_table, part_names, log=print):
+    """The candidate part the game lists last in the most looks.
+
+    One game submesh has one material. When every candidate part carries an
+    alpha material, the look order is the only data that says which one is
+    drawn outside the others. Looks that list fewer than two candidates do
+    not vote.
+    """
+    import look_database as LD
+    wanted = {str(n).casefold() for n in part_names}
+    votes = {}
+    for look in LD.LookDatabase(look_table).looks():
+        present = [p.casefold() for p in look["parts"]
+                   if p.casefold() in wanted]
+        if len(present) < 2:
+            continue
+        votes[present[-1]] = votes.get(present[-1], 0) + 1
+    if not votes:
+        return None
+    log("look order: %s" % ", ".join("%s=%d" % kv for kv in votes.items()))
+    return sorted(votes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+
+
+def plan_merged_part(targets, pak_data_of, look_table=None, log=print):
+    """Merge the export's halves of one part into the single drawn submesh.
+
+    2026-11-13 (proven in game, frames 117-119): the Bridge add-on writes one
+    copy of the replacement per game part it covers ("one mesh -> all parts"),
+    so a hair export can carry two distinct halves in 17 targets. One game
+    submesh has one material, and a half in a non-alpha material renders as an
+    opaque shell. The proven fix is ONE mesh: both halves concatenated
+    (thinned below 65536 vertices when needed) in the one part the game draws
+    last, with every other target hidden.
+
+    The rule is data-driven, no character or part name is hard-coded:
+
+    * every distinct geometry repeats in at least two targets (the fan-out
+      signature — genuinely different parts do not repeat);
+    * the PAK names share a region word (hair, jacket, shoes, ...);
+    * every target is skinned to the same joint map;
+    * the destination is a non-cloth PAK whose material has an alpha slot;
+    * among those, the game's look table says which part it lists last.
+
+    When any fact is missing, returns None and the build keeps the old
+    per-target layout. Returns dict(part, mesh, members, verts, source_verts,
+    simplified) where `members` are the targets to hide (destination excluded).
+    """
+    if len(targets) < 2:
+        return None
+    fps = [geometry_fingerprint(t) for t in targets]
+    counts = {}
+    for fp in fps:
+        counts[fp] = counts.get(fp, 0) + 1
+    if len(counts) < 2 or min(counts.values()) < 2:
+        return None
+    paks = [str((t.get("extras") or {}).get("source_pak") or "") for t in targets]
+    region = region_token(paks)
+    if not region:
+        return None
+    joint_maps = [t.get("joint_map") for t in targets]
+    joint_map = joint_maps[0]
+    for other in joint_maps[1:]:
+        if joint_map is None and other is None:
+            continue
+        if (joint_map is None or other is None
+                or other.shape != joint_map.shape
+                or not np.array_equal(other, joint_map)):
+            return None
+    # Word match, not a substring: "hair" must not pull in an unrelated
+    # "haircloth" part. Only targets of this region belong to the merge.
+    inside = [t for t in targets if region in _name_words(str(
+        (t.get("extras") or {}).get("source_pak") or ""))]
+    if not inside:
+        return None
+    fp_by_id = {id(t): fp for t, fp in zip(targets, fps)}
+    inside_ids = {id(t) for t in inside}
+    inside_fps = {fp_by_id[i] for i in inside_ids}
+    members = [t for t in targets
+               if id(t) in inside_ids or fp_by_id[id(t)] in inside_fps]
+
+    by_pak = {}
+    for t in members:
+        pak = str((t.get("extras") or {}).get("source_pak") or "")
+        by_pak.setdefault(pak, []).append(t)
+    candidates = []
+    for pak, meshes in by_pak.items():
+        low = min(meshes, key=lambda m: int(
+            (m.get("extras") or {}).get("source_submesh", 0)))
+        extras = low.get("extras") or {}
+        try:
+            data = pak_data_of(pak)
+            if has_cloth_item(data):
+                continue
+            material = _material_of_submesh(
+                data, int(extras.get("source_submesh", 0)), log=log)
+        except Exception as ex:
+            log("%s: merge check skipped (%s: %s)"
+                % (pathlib.Path(pak).name, type(ex).__name__, ex))
+            continue
+        if material_has_alpha(data, material, log=log):
+            candidates.append(low)
+    if not candidates:
+        log("merge not used: no %s part is a drawn, non-cloth part with an "
+            "alpha material" % region)
+        return None
+
+    names = {}
+    for candidate in candidates:
+        names.setdefault(part_name(candidate), candidate)
+    if len(candidates) == 1:
+        destination = candidates[0]
+    else:
+        winner = look_last_part(look_table, names, log=log) \
+            if look_table is not None else None
+        destination = names.get(winner) if winner else None
+        if destination is None:
+            # Picking one by file order would put the mesh into a part the
+            # game may never draw. Keep the old layout instead.
+            log("merge not used: %d alpha parts (%s) and the look order does "
+                "not name one" % (len(candidates), ", ".join(sorted(names))))
+            return None
+
+    # Only the halves of THIS part are concatenated. An export may also carry
+    # a different part (shoes, jacket, ...); its geometry belongs to its own
+    # PAK and must not be glued into the hair mesh.
+    seen, representatives = set(), []
+    for t in members:
+        fp = fp_by_id[id(t)]
+        if fp not in seen:
+            seen.add(fp)
+            representatives.append(t)
+    prims = [p for t in representatives for p in (t.get("prims") or [])]
+    try:
+        pos, uv0, uv1, joints, weights, indices = merge_prims(prims)
+    except ValueError as ex:
+        log("merge not used: the halves carry different vertex shapes (%s)" % ex)
+        return None
+    source_verts = int(pos.shape[0])
+    simplified = False
+    if source_verts > 65536:
+        import mesh_lod as ML
+        try:
+            pos, uv0, uv1, joints, weights, indices, _info = ML.simplify(
+                pos, uv0, uv1, joints, weights, indices, 65536 - 512)
+            if len(pos) > 65536:
+                pos, uv0, uv1, joints, weights, indices, _info = ML.simplify(
+                    pos, uv0, uv1, joints, weights, indices, 65536 - 512,
+                    method="cluster")
+            if len(pos) > 65536:
+                raise ValueError("%d vertices remain after thinning" % len(pos))
+        except Exception as ex:
+            log("merge not used: %d vertices do not fit 16-bit indices (%s)"
+                % (source_verts, ex))
+            return None
+        prims = [dict(pos=pos, uv0=uv0, uv1=uv1, joints=joints,
+                      weights=weights, indices=indices)]
+        simplified = True
+    extras = destination.get("extras") or {}
+    mesh = dict(name="merged %s" % part_name(destination), prims=prims,
+                joint_map=joint_map, extras=extras)
+    rest = [t for t in members if t is not destination]
+    log("merge: %d target(s) of %s -> one %d-vertex mesh in %s sub %d%s; "
+        "%d other target(s) will be hidden"
+        % (len(members), part_name(destination), int(len(pos)),
+           pathlib.Path(str(extras.get("source_pak"))).name,
+           int(extras.get("source_submesh", 0)),
+           " (thinned from %d)" % source_verts if simplified else "",
+           len(rest)))
+    return dict(part=part_name(destination), mesh=mesh, members=rest,
+                verts=int(len(pos)), source_verts=source_verts,
+                simplified=simplified)
+
+
+def related_region_paks(game_root, pak_names, cache_dir=None, log=print):
+    """Look-specific PAKs of the same region that the export does NOT cover.
+
+    10.11 (owner report: "Ellie's hair did not disappear"): the game composes
+    a look from the BASE outfit's parts AND the skin descriptor's own parts.
+    A hair mod that only rewrites the five base PAKs leaves every look's own
+    hair PAK vanilla — Grace's hair is drawn on top of Ellie's original hair.
+    The look table (characters.bin via character_variants) is the game's own
+    data, so the extra PAKs are measured, never guessed. Returns
+    (sorted names, region token); an empty list means nothing can be proven.
+    """
+    region = region_token(pak_names)
+    if not region:
+        return [], None
+    try:
+        import settings as S
+        import search_index as SI
+        import character_variants as CV
+        cache = pathlib.Path(cache_dir) if cache_dir else pathlib.Path(S.ensure_dirs()["cache"])
+        index = SI.load(cache)
+        if not index:
+            # Headless builds without TLOUKIT_DATA_DIR resolve state to
+            # src/TLOUKIT_Data. The portable install keeps its index beside
+            # the app, so look there before giving up — never guess a drive.
+            portable = (pathlib.Path(__file__).resolve().parents[2]
+                        / "TLOUKIT_Data" / "Cache")
+            if portable != cache and portable.is_dir():
+                index = SI.load(portable)
+        if not index:
+            log("related PAK scan skipped: no content index in %s" % cache)
+            return [], region
+        if not CV.load_from_game(game_root, index, str(cache)):
+            log("related PAK scan skipped: the game look table could not be read")
+            return [], region
+        targets = {pathlib.Path(str(n)).name.casefold() for n in pak_names}
+        # The first token of a PAK name is the character. A look may also
+        # reference another character's part; hiding that would be wrong.
+        character = re.split(r"[-_.]", pathlib.Path(str(pak_names[0])).stem.lower())[0]
+        related = set()
+        for variant in CV.variants(only_verified=False):
+            paths = [pathlib.Path(p.path).name.casefold() for p in variant.paks]
+            if not any(t in paths for t in targets):
+                continue
+            for p in paths:
+                if (p not in targets and p.endswith(".pak")
+                        and p.startswith(character) and region in p
+                        and not p.endswith("-skel.pak")):
+                    related.add(p)
+        return sorted(related), region
+    except Exception as ex:
+        log("related PAK scan failed (%s: %s); building only the export's PAKs"
+            % (type(ex).__name__, ex))
+        return [], region
+
+
 # --------------------------------------------------------------------- builder
 def _align(buf, n=16):
     while len(buf) % n:
@@ -552,6 +1007,38 @@ def lod_siblings(subs, submesh_index):
     return [(x["i"], x["nv"], x["ni"]) for x in subs
             if family is not None and x["i"] in family
             and x["i"] != submesh_index and x["nv"]]
+
+
+def hide_submesh_families(pak_data, indices, keep=(), log=print, label=""):
+    """Zero `indices` and their whole LOD families, keeping `keep`.
+
+    A part ships one submesh per LOD and the game falls back to LODShape1..3
+    when the camera pulls back, so hiding only LOD0 brings the old part back.
+    A target outside every family can still be hidden on its own; a pak whose
+    families differ in size gets that honest fallback for all of them.
+    Returns (pak bytes, [hidden (index, name)]).
+    """
+    import pak_patch as PP
+    subs = PP.list_submeshes_from_bytes(pak_data)
+    wanted = {int(i) for i in indices}
+    keep = {int(i) for i in keep}
+    families = _lod_families(subs)
+    by_index = {index: position for position, members in families.items()
+                for index in members}
+    if families:
+        positions = {by_index[i] for i in wanted if i in by_index}
+        hide = {i for i, _name, nv, _ni in subs
+                if nv and by_index.get(i) in positions and i not in keep}
+        hide |= {i for i in wanted - set(by_index) if i < len(subs)} - keep
+    else:
+        hide = {i for i in wanted if i < len(subs)} - keep
+        if hide:
+            log("%sthis pak's LOD groups have different sizes — only the named "
+                "submeshes themselves are hidden"
+                % (label + ": " if label else ""))
+    if not hide:
+        return pak_data, []
+    return PP.hide_submeshes_bytes(pak_data, indices=sorted(hide))
 
 
 def _nearest(src, dst, step=256, cancel=None, progress=None):
@@ -836,7 +1323,9 @@ def _plan_key(extras):
 def build_mod(glb_path, out_path, game_root, log=print, textures=None,
               material=None, size=None, neutralise=False,
               vertex_colour="nearest", slot_plan=None, lods=False,
-              hide_unreplaced=False, progress=None, cancel=None):
+              hide_unreplaced=False, hide_related=False,
+              drop_cloth=False, only_drawn=False,
+              progress=None, cancel=None):
     """Bridge export (.glb or .tloumesh) -> mod psarc. Returns a stats dict.
 
     `textures` maps a role ('color', 'normal', 'ao') to a PNG path; each one is
@@ -851,7 +1340,20 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     every target is swapped in its own pak, and one .psarc ships all the
     modified paks. `slot_plan` then binds per target with keys "pak|submesh"
     ({"targets": {"ellie-body.pak|1": {...}}}); an unkeyed plan stays
-    single-target. `material` is ambiguous with several targets and refused.
+    single-target.     `material` is ambiguous with several targets and refused.
+
+    `drop_cloth` removes the cloth-simulation attachment of the replaced cloth
+    parts from the game's look table (`bin/dc1/look2/characters.bin`) and ships
+    the patched table in the mod. Without it a cloth part keeps rendering its
+    vanilla mesh no matter what the mod writes into its pak — the cloth
+    simulation drives those vertices (verified in game 12.11: every edit inside
+    `ellie-hair-cloth.pak` left the vanilla hairstyle untouched).
+
+    `only_drawn` (opt-in, OFF by default) ships only the merged destination
+    PAK plus the look table when a split part was merged. The other export
+    PAKs are already silenced by `nv=ni=0`, so this changes the file list,
+    not the geometry. It is the exact shape of the in-game-proven
+    `FIX_CLOTH_3` mod and never adds files outside the export.
     """
     def report(done, name):
         if progress:
@@ -894,26 +1396,73 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
     stats = dict(targets=[])
     new_paks = {}
     found = {}
+    cloth_paks = []
     entry_by_key = {}
     replaced_by_pak = {}
     sorted_paks = sorted(groups)
+    region = region_token(sorted_paks)
+
+    # Open every PAK once: the merge planner has to read the cloth item and
+    # the material of each candidate, and the build loop must not read them a
+    # second time.
+    pak_cache = {}
+
+    def pak_of(name):
+        key = str(name).casefold()
+        if key not in pak_cache:
+            pak_cache[key] = find_pak(game_root, name, log=log)
+        return pak_cache[key]
+
+    look_table = read_look_table(game_root, log=log)
+    merge = plan_merged_part(targets, lambda name: pak_of(name)[1],
+                             look_table=look_table, log=log)
+    merged_mesh = (merge or {}).get("mesh")
+    merge_keys = {_plan_key(t["extras"]) for t in (merge or {}).get("members", [])}
+    if merged_mesh is not None:
+        merge_keys.add(_plan_key(merged_mesh["extras"]))
+
     # One written copy per distinct mesh. The add-on duplicates the mesh for
     # every part it covers, and every copy would be drawn in the same place.
-    unique_by_pak = {name: unique_geometry(groups[name]) for name in sorted_paks}
+    # Targets the merge planner claims are written by that plan or hidden.
+    unique_by_pak = {
+        name: unique_geometry([t for t in groups[name]
+                               if _plan_key(t["extras"]) not in merge_keys])
+        for name in sorted_paks}
+    written_by_pak = {}
+    for name in sorted_paks:
+        written = [mesh for mesh, _copies in unique_by_pak[name]]
+        if merged_mesh is not None and \
+                str(merged_mesh["extras"].get("source_pak")).casefold() == name.casefold():
+            written.insert(0, merged_mesh)
+        written_by_pak[name] = written
+    total_written = sum(len(written) for written in written_by_pak.values())
     for pak_no, pak_name in enumerate(sorted_paks):
         unique = unique_by_pak[pak_name]
-        written = [mesh for mesh, _copies in unique]
+        written = written_by_pak[pak_name]
         copies = [mesh for _mesh, duplicates in unique for mesh in duplicates]
         report(3 + 40 * pak_no // max(len(groups), 1), "Locating %s…" % pak_name)
-        pak_path, pak_data = find_pak(game_root, pak_name, log=log)
+        pak_path, pak_data = pak_of(pak_name)
         found[pak_name] = pak_path
+        # 2026-11-12: a cloth-simulated part is driven by the game's cloth
+        # simulation, not by the submesh we rewrite. The build still writes the
+        # geometry (the file is valid either way), but the modder must know
+        # before launching the game that this part may keep its vanilla mesh.
+        try:
+            cloth = has_cloth_item(pak_data)
+        except Exception as ex:
+            cloth = False
+            log("%s: cloth check skipped (%s: %s)" % (pak_name, type(ex).__name__, ex))
+        if cloth:
+            cloth_paks.append(pak_name)
+            log("%s carries a cloth-simulation item — the game's cloth "
+                "simulation drives this part, so a replacement written here "
+                "may not be visible in game" % pak_name)
         for ti, mesh in enumerate(written):
             _check_cancel(cancel)
             submesh = int(mesh["extras"].get("source_submesh", 0))
-            done_before = sum(len(unique_by_pak[k]) for k in sorted_paks[:pak_no])
             log("target %d/%d: %s submesh %d"
-                % (done_before + ti + 1, len(written) + len(copies), pak_name,
-                   submesh))
+                % (sum(len(written_by_pak[k]) for k in sorted_paks[:pak_no]) + ti + 1,
+                   total_written, pak_name, submesh))
 
             def nearest_progress(done, total, name):
                 report(5 + 60 * (pak_no + done / max(total, 1))
@@ -970,6 +1519,21 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
             entry_by_key[_plan_key(mesh["extras"])] = entry
             if len(targets) == 1:
                 stats.update(st)
+        if merge is not None:
+            # The merged plan puts the whole part in one drawn submesh; every
+            # other target of the group — and its LOD family — must go silent,
+            # or the game keeps drawing a half in a non-alpha material.
+            hide = [int(t["extras"].get("source_submesh", 0))
+                    for t in merge["members"]
+                    if str(t["extras"].get("source_pak")).casefold() == pak_name.casefold()]
+            if hide:
+                pak_data, hidden = hide_submesh_families(
+                    pak_data, hide,
+                    keep={int(m["extras"].get("source_submesh", 0)) for m in written},
+                    log=log, label=pak_name)
+                stats.setdefault("merged_hidden", {})[pak_name] = hidden
+                log("%s: %d merged target(s) and their LODs hidden"
+                    % (pak_name, len(hidden)))
         if copies:
             # Zeroing nv/ni is the game's own way of dropping a submesh, and it
             # is the only honest option here: the copies are byte-identical, so
@@ -977,32 +1541,20 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
             # part goes, not just LOD0 — otherwise the game falls back to
             # LODShape1..3 of the same part and the old hair returns as soon as
             # the camera pulls back.
-            import pak_patch as PP
             pairs = []
             for mesh, duplicates in unique:
                 keep = int(mesh["extras"].get("source_submesh", 0))
                 pairs.extend((int(dup["extras"].get("source_submesh", 0)), keep)
                              for dup in duplicates)
-            subs = PP.list_submeshes_from_bytes(pak_data)
             written_subs = {int(m["extras"].get("source_submesh", 0))
                             for m in written}
-            families = _lod_families(subs)
-            by_index = {index: position for position, members in families.items()
-                        for index in members}
-            positions = {by_index[i] for i, _keep in pairs if i in by_index}
-            hide = {i for i, _name, nv, _ni in subs
-                    if nv and by_index.get(i) in positions and i not in written_subs}
-            if not families:
-                # No reliable LOD map: hiding the target alone is all the data
-                # supports, and saying so is better than guessing.
-                hide = {i for i, _keep in pairs if i < len(subs)} - written_subs
-                log("%s: this pak's LOD groups have different sizes — only the "
-                    "duplicate submeshes themselves are hidden" % pak_name)
-            pak_data, hidden = PP.hide_submeshes_bytes(pak_data, indices=sorted(hide))
+            pak_data, hidden = hide_submesh_families(
+                pak_data, [i for i, _keep in pairs], keep=written_subs,
+                log=log, label=pak_name)
             stats.setdefault("duplicates", {})[pak_name] = pairs
             log("%s: the export repeats the same mesh — %d copy(ies) hidden "
                 "across their LODs, %d written: %s"
-                % (pak_name, len(hidden or hide), len(unique),
+                % (pak_name, len(hidden), len(unique),
                    ", ".join("%d→%d" % pair for pair in pairs[:12])))
         if hide_unreplaced:
             # 2026-11-05 (owner brief: the tool must handle "my mesh replaces a
@@ -1024,13 +1576,22 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
                        ", ".join(name[:28] for _i, name in hidden_names[:8])))
         new_paks[pak_path] = pak_data
 
+    if merge is not None:
+        stats["merged"] = dict(
+            part=merge["part"],
+            destination="%s|%d" % (str(merged_mesh["extras"].get("source_pak")),
+                                   int(merged_mesh["extras"].get("source_submesh", 0))),
+            targets=len(merge["members"]) + 1,
+            verts=merge["verts"], source_verts=merge["source_verts"],
+            simplified=bool(merge["simplified"]))
+
     if textures or per_target_plans:
         report(80, "Applying material changes…")
         import pak_texture as PT
     for pak_name in sorted(groups):
         pak_path = found[pak_name]
         pak_data = new_paks[pak_path]
-        written = [mesh for mesh, _copies in unique_by_pak[pak_name]]
+        written = written_by_pak[pak_name]
         # Materials of every submesh this pak's targets name — written or
         # hidden. A hidden duplicate is still a material in the file, so a
         # texture it shares may be rewritten safely: nothing renders it.
@@ -1087,16 +1648,113 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
             if k in stats["targets"][0]:
                 stats[k] = stats["targets"][0][k]
 
+    # 10.11: a look is the BASE outfit plus the skin's own parts. Replacing
+    # only the export's PAKs leaves each look's own hair/jacket PAK vanilla,
+    # so the original part is still drawn together with the replacement.
+    # Those PAKs come from the game's look table, and only submeshes whose
+    # name carries the same region token are hidden — never the whole file
+    # (the head PAK, for example, also holds the face).
+    #
+    # 12.11: OFF by default. The export's PAK list is the contract: a mod
+    # must not silently gain files the modder never exported. Three 14-PAK
+    # hair mods built with this ON lost the replacement geometry in game,
+    # while the 5-PAK export-only mod drew it. The switch stays available
+    # for an explicit "replace this part in every look" decision.
+    related_entries = []
+    if hide_related:
+        import pak_patch as PP
+        region_paks, region = related_region_paks(game_root, sorted(groups), log=log)
+        for pak_name in region_paks:
+            _check_cancel(cancel)
+            try:
+                pak_path, data = find_pak(game_root, pak_name,
+                                          log=lambda *_a: None)
+                subs = PP.list_submeshes_from_bytes(data)
+                hide = [i for i, name, nv, _ni in subs
+                        if nv and region in name.lower()]
+                if not hide:
+                    log("%s: no %s submeshes found — left untouched"
+                        % (pak_name, region))
+                    continue
+                data, hidden = PP.hide_submeshes_bytes(data, indices=hide)
+                related_entries.append((pak_path, data))
+                stats.setdefault("related_hidden", {})[pak_name] = len(hidden or hide)
+                log("%s: hid %d other-look %s submesh(es)"
+                    % (pak_name, len(hidden or hide), region))
+            except Exception as ex:
+                log("%s: could not hide other-look parts (%s: %s) — left "
+                    "untouched" % (pak_name, type(ex).__name__, ex))
+        stats["related_paks"] = sorted(region_paks)
+
     _check_cancel(cancel)
     report(92, "Packing PSARC…")
-    image = W.build_psarc([(found[pak_name], new_paks[found[pak_name]])
-                           for pak_name in sorted(groups)])
+    cloth_entries = []
+    if drop_cloth:
+        # The pak of a cloth part is not what draws it — the look's cloth
+        # binding is. Drop that binding so the vanilla mesh stops rendering.
+        # The look table also binds parts this export does not ship (a hair
+        # mod that only rewrites `-tucked` still has to unbind `hair-cloth`),
+        # so it is read even when the mod carries no cloth PAK at all.
+        try:
+            names = cloth_bindings(cloth_paks, look_table, sorted_paks, log=log)
+        except Exception as ex:
+            log("look table could not be read (%s: %s) — only the export's "
+                "cloth PAK(s) can be unbound" % (type(ex).__name__, ex))
+            names = cloth_bindings(cloth_paks, None, sorted_paks, log=log)
+        if look_table is not None and names:
+            try:
+                patched, dropped = drop_cloth_attachments(look_table, names, log=log)
+                if dropped:
+                    cloth_entries.append((LOOK_TABLE_MOD_PATH, patched))
+                    stats["cloth_dropped"] = [list(d) for d in dropped]
+                    log("look table patched: %d cloth attachment(s) dropped — "
+                        "the vanilla mesh of those parts will not render"
+                        % len(dropped))
+                else:
+                    log("no look attaches %s as cloth — look table left untouched"
+                        % ", ".join(names))
+            except Exception as ex:
+                log("could not patch the look table (%s: %s) — the cloth part(s) "
+                    "will keep rendering their vanilla mesh"
+                    % (type(ex).__name__, ex))
+        elif names:
+            log("look table unavailable — %s will keep rendering its vanilla "
+                "mesh" % ", ".join(names))
+    pak_entries = [(found[pak_name], new_paks[found[pak_name]])
+                   for pak_name in sorted(groups)]
+    if only_drawn and merge is not None:
+        # 13.11: the proven hair recipe ships ONE pak plus the look table.
+        # Every other export PAK is already silent (nv=ni=0), so leaving it
+        # out changes only the file list, never the geometry. Opt-in, OFF by
+        # default: the export's PAK list stays the contract otherwise.
+        drawn = pathlib.Path(str(
+            merged_mesh["extras"].get("source_pak") or "")).stem.casefold()
+        kept = [e for e in pak_entries
+                if pathlib.Path(e[0]).stem.casefold() == drawn]
+        left_out = [pathlib.Path(e[0]).name for e in pak_entries
+                    if pathlib.Path(e[0]).stem.casefold() != drawn]
+        if kept:
+            pak_entries = kept
+            related_entries = []
+            stats["only_drawn"] = dict(
+                kept=[pathlib.Path(e[0]).name for e in kept],
+                left_out=left_out)
+            log("only the drawn PAK is shipped (%s); %d other PAK(s) left "
+                "out — their geometry was already hidden"
+                % (", ".join(pathlib.Path(e[0]).name for e in kept),
+                   len(left_out)))
+    image = W.build_psarc(pak_entries + related_entries + cloth_entries)
     blob = W.wrap_dsar(image, codec="lz4")
     _check_cancel(cancel)
     _check_cancel(cancel)
     out = _atomic_write(out_path, blob, log=log)
     stats.update(mod=str(out), mod_bytes=len(blob),
-                 pak=", ".join(found[p] for p in sorted(groups)))
+                 pak=", ".join(e[0] for e in pak_entries))
+    if cloth_paks:
+        stats["cloth_paks"] = sorted(cloth_paks)
+        log("cloth-simulated part(s) in this mod: %s — the game's cloth "
+            "simulation drives them, so their vanilla mesh may keep rendering"
+            % ", ".join(sorted(cloth_paks)))
     report(100, "Mod ready")
     return stats
 
