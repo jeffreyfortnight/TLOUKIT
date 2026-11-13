@@ -3352,7 +3352,14 @@ class ModBuildView(QWidget):
         target = pathlib.Path(target)
         tmp = target.with_name(target.name + ".tmp")
         try:
-            GM.write_mod_paks(tmp, self._entries)
+            # The editor holds .pak entries only; a mod may also carry non-pak
+            # entries (FIX_CLOTH_3 ships a look table in bin/dc1/look2/…).
+            # Carry them over from the file on disk — dropping them silently
+            # reverts the looks they patch (14.11 owner report: the vanilla
+            # hair came back next to the modded one).
+            extra = [(n, p) for n, p in GM.read_mod_entries(str(self._mod_path))
+                     if not n.lower().endswith(".pak")]
+            GM.write_mod_paks(tmp, list(self._entries) + extra)
             tmp.replace(target)          # os.replace: atomic, overwrites in place
         except Exception as ex:
             try:

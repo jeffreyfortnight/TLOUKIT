@@ -1845,24 +1845,35 @@ def mods_folders(paths):
     return out
 
 
-def read_mod_paks(mod_path):
-    """A built mod (.psarc, DSAR-wrapped) as [(entry name, pak bytes)].
+def read_mod_entries(mod_path):
+    """A built mod (.psarc, DSAR-wrapped) as [(entry name, bytes)] — ALL entries.
 
-    The Archives workspace already reads these containers; the same reader
-    feeds the texture editor, so a finished mod can be reopened without
-    rebuilding its geometry.
+    A mod is not only paks: FIX_CLOTH_3 ships `bin/dc1/look2/characters.bin`
+    (the look table that unbinds the vanilla hair). Rebuilding a mod from a
+    pak-only list silently drops such entries and reverts the looks they
+    patch — 14.11 owner report. Anything that writes a mod back must use
+    this, not read_mod_paks.
     """
     from archive_io import Archive
     a = Archive(str(mod_path))
     try:
         out = []
         for name in a.names():
-            if not name.lower().endswith(".pak"):
-                continue
             e = a.entry(name)
             out.append((name, e.read(0, e.size)))
     finally:
         a.close()
+    return out
+
+
+def read_mod_paks(mod_path):
+    """A built mod as [(entry name, pak bytes)] — .pak entries only.
+
+    Display/inspection helper. NEVER rebuild a mod from this list: it drops
+    every non-pak entry (see read_mod_entries).
+    """
+    out = [(name, data) for name, data in read_mod_entries(mod_path)
+           if name.lower().endswith(".pak")]
     if not out:
         raise ValueError("%s contains no .pak entries" % pathlib.Path(mod_path).name)
     return out
@@ -1886,7 +1897,7 @@ def edit_mod_param(mod_path, out_path, material_needle, param_name, values,
     `material_needle` matches the material path string; among the matches the
     one that actually carries `param_name` wins. Returns a small info dict.
     """
-    entries = read_mod_paks(mod_path)
+    entries = read_mod_entries(mod_path)
     import material_params as MP
     hit = None
     for name, pak_data in entries:
@@ -1934,9 +1945,10 @@ def edit_mod_texture(mod_path, out_path, needle, png, size=None, log=print):
 
     `needle` matches a texture path inside any pak of the mod (the first pak
     that has it wins). The texture gets a fresh key, exactly as in a build,
-    so the dictionary master still cannot shadow it.
+    so the dictionary master still cannot shadow it. Non-pak entries (a look
+    table, for one) are carried over — read_mod_entries, never read_mod_paks.
     """
-    entries = read_mod_paks(mod_path)
+    entries = read_mod_entries(mod_path)
     import pak_texture as PT
     image = _load_map(png, size)
     hit = None

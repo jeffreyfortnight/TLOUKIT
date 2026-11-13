@@ -84,3 +84,28 @@ def test_edit_mod_param_roundtrip(tmp_path):
     view = MP.view_over_bytes(patched_pak)
     loc2 = MP.locate_param(view, _addr, loc["name"])
     assert loc2["values"] == pytest.approx(new_values, abs=1e-6)
+
+
+def test_edit_mod_param_keeps_non_pak_entries(tmp_path):
+    """14.11 owner report: rebuilding a mod from pak-only entries dropped the
+    look table (`bin/dc1/look2/characters.bin`), the vanilla hair bindings
+    came back and the vanilla hair was drawn next to the modded one. The
+    parameter editor must carry every non-pak entry over byte-identical."""
+    if not BODY.exists():
+        pytest.skip("vanilla_stage fixture not present")
+    import game_mod as G
+    pak_data = BODY.read_bytes()
+    found = _first_param(pak_data)
+    assert found, "no float parameter found in the fixture"
+    material, _addr, loc = found
+    look_name = "bin/dc1/look2/characters.bin"
+    look = b"LOOK-TABLE-PROBE" * 100
+    src = tmp_path / "mod.psarc"
+    G.write_mod_paks(src, [(look_name, look), ("actor97/part.pak", pak_data)])
+    new_values = [v + 0.05 for v in loc["values"]]
+    out = tmp_path / "out.psarc"
+    G.edit_mod_param(src, out, material.split(":")[0], loc["name"], new_values,
+                     log=lambda *_: None)
+    entries = dict(G.read_mod_entries(out))
+    assert entries.get(look_name) == look, "non-pak entry must survive the edit"
+    assert "actor97/part.pak" in entries
