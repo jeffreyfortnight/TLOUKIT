@@ -11,14 +11,15 @@
 - **Четыре раздела:** Characters (образ → превью → экспорт), **Library**
   (бывший Outfits: Game exports + Built mods), **Mod Build** (редактор модов),
   **Archives** (сырые PSARC/PAK).
-- **Рабочая сборка:** `TLOUKIT.exe` + `_internal` в корне, пересобрана 13.11
-  в 09:48 из текущих исходников (`src/dist_2026-11-13_v3` /
-  `src/build_2026-11-13_v3`, exe 6 047 253 Б, `_internal` = 234 файла). Бэкап
-  предыдущей пары — `backups/TLOUKIT_before_strand_density_2026-11-13.exe` и
-  `backups/_internal_before_strand_density_2026-11-13.zip`. Замороженный exe по
-  байткоду совпадает с исходниками; приложение запущено (PID 28272). Более
-  ранняя пара 07:41 (exe 6 044 978 Б) лежит в бэкапе
-  `backups/TLOUKIT_before_strand_density_2026-11-13.exe`.
+- **Рабочая сборка:** `TLOUKIT.exe` + `_internal` в корне, пересобрана 14.11
+  в 00:44 из текущих исходников (`src/dist_2026-11-14_v1` /
+  `src/build_2026-11-14_v1`, exe 6 044 987 Б). В сборке нет ползунка
+  Strand density — исходники и exe снова совпадают. Проверено: SHA256 корня =
+  dist, `--preset-list` и `--verify-ui` на замороженном exe — код 0. Бэкап
+  прежней пары — `backups/TLOUKIT_before_slider_removal_2026-11-14.exe` +
+  `_internal_before_slider_removal_2026-11-14.zip`; предыдущая пара сборки и
+  её бэкап удалены по правилу «одна живая пара отката». Приложение запущено
+  (PID 41256).
 - **Тесты:** проверено 14.11 — **455 passed, 1 skipped, 26 subtests**
   (baseline 459 минус 4 теста вырезанного ползунка). Проверять командой, а не
   по памяти:
