@@ -1876,6 +1876,59 @@ def write_mod_paks(out_path, entries):
     return out, len(blob)
 
 
+def edit_mod_param(mod_path, out_path, material_needle, param_name, values,
+                   log=print):
+    """Change one float parameter of one material inside a built mod.
+
+    Same-size in-place write: the PAK keeps its page layout, and every byte
+    outside the value words stays identical — geometry, textures and all other
+    materials are untouched, the same contract as edit_mod_texture.
+    `material_needle` matches the material path string; among the matches the
+    one that actually carries `param_name` wins. Returns a small info dict.
+    """
+    entries = read_mod_paks(mod_path)
+    import material_params as MP
+    hit = None
+    for name, pak_data in entries:
+        try:
+            view = MP.view_over_bytes(pak_data)
+        except Exception:
+            continue
+        for row in view.bindings():
+            material = str(row.get("material", ""))
+            if material_needle.casefold() not in material.casefold():
+                continue
+            loc = MP.locate_param(view, row["material_addr"], param_name)
+            if loc is None:
+                continue
+            hit = (name, pak_data, loc, material)
+            break
+        if hit:
+            break
+    if hit is None:
+        raise ValueError("no material matching %r with parameter %r in the mod"
+                         % (material_needle, param_name))
+    name, pak_data, loc, material = hit
+    if loc["count"] != len(values):
+        raise ValueError("parameter %r holds %d value(s), %d given"
+                         % (param_name, loc["count"], len(values)))
+    new_values = [float(v) for v in values]
+    new_words = struct.pack("<%df" % loc["count"], *new_values)
+    addr = loc["addr"]
+    new_pak = pak_data[:addr] + new_words + pak_data[addr + len(new_words):]
+    # A same-size patch must change exactly the value words and nothing else.
+    if (new_pak[:addr] != pak_data[:addr]
+            or new_pak[addr + len(new_words):] != pak_data[addr + len(new_words):]):
+        raise RuntimeError("parameter patch touched bytes outside the value")
+    new_entries = [(n, new_pak if n == name else p) for n, p in entries]
+    out, blob_len = write_mod_paks(out_path, new_entries)
+    log("parameter %r of %s: %s -> %s (in %s)"
+        % (param_name, material, loc["values"], new_values, name))
+    return dict(entry=name, material=material, param=param_name,
+                old=loc["values"], new=new_values,
+                mod=str(out), mod_bytes=blob_len)
+
+
 def edit_mod_texture(mod_path, out_path, needle, png, size=None, log=print):
     """Swap one texture inside a built mod; the geometry stays untouched.
 

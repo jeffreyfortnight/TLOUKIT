@@ -51,6 +51,85 @@ def close_views():
     _VIEW_CACHE.clear()
 
 
+class _BytesReader:
+    """Minimal reader PakView needs: the whole decompressed PAK in memory."""
+
+    def __init__(self, data):
+        self.data = bytes(data)
+        self.size = len(self.data)
+
+    def read(self, offset, size):
+        return self.data[offset:offset + size]
+
+
+def view_over_bytes(pak_data):
+    """PakView over an in-memory PAK (a mod entry read into a byte string)."""
+    from texture_format import PakView
+    return PakView(_BytesReader(pak_data))
+
+
+def find_material_addr(view, needle):
+    """First material whose path contains `needle` (case-insensitive), or None.
+
+    Enumerates the PAK's own binding rows — the same source dump_material_params
+    uses — so no material list is invented or hardcoded.
+    """
+    hit = str(needle or "").casefold()
+    for r in view.bindings():
+        if hit and hit in str(r.get("material", "")).casefold():
+            return r["material_addr"]
+    return None
+
+
+def locate_param(view, material_addr, name, limit=256):
+    """Locate one named parameter: value address, count and current floats.
+
+    Same walk as read_material_params, but keeps the resolved value address so
+    a writer can patch the words in place — a same-size write leaves the page
+    layout and every other byte untouched. Returns None when the parameter is
+    absent or its count is not a small float array.
+    """
+    try:
+        count = int(view.unpack("I", material_addr + 272)[0])
+    except Exception:
+        return None
+    if not 0 < count <= limit:
+        return None
+    try:
+        table = view.ptr(material_addr + 24)
+    except Exception:
+        return None
+    for i in range(count):
+        entry = table + 24 * i
+        try:
+            name_ptr, _value_ptr, n = view.unpack("3Q", entry)
+        except Exception:
+            break
+        if not name_ptr:
+            break
+        try:
+            if view.string(view.ptr(entry)) != str(name):
+                continue
+        except Exception:
+            continue
+        if not 0 < n <= 16:
+            return None
+        try:
+            addr = view.ptr(entry + 8)
+            blob = view.reader.read(addr, 4 * int(n))
+        except Exception:
+            return None
+        values = [round(v, 6) for v in struct.unpack("<%df" % int(n), blob)]
+        return {"name": str(name), "addr": int(addr), "count": int(n),
+                "values": values, "entry": int(entry)}
+    return None
+
+
+def read_params_of(view, material_addr, limit=256):
+    """read_material_params for an already-built view (no archive paths)."""
+    return read_material_params(None, None, material_addr, limit=limit, view=view)
+
+
 def read_material_params(archive_path, inner_path, material_addr, limit=256, view=None):
     """Return the parameter list of one material, or [] when it cannot be read.
 
