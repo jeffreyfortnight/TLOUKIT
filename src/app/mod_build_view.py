@@ -55,7 +55,8 @@ def _safe_name(text, fallback="texture"):
 
 def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
                    textures=None, neutralise=False, hide_related=False,
-                   drop_cloth=False, only_drawn=False,
+                   drop_cloth=False, only_drawn=False, weld_seams=True,
+                   alpha_curve=None,
                    progress=None, cancel=None, log=None):
     """Job worker: no Qt widgets or mutable UI state are touched here.
 
@@ -73,7 +74,8 @@ def _build_mod_job(glb, out, slot_plan=None, lods=False, white=True,
         log=(lambda message: log("INFO", message)) if log else (lambda _message: None),
         slot_plan=slot_plan, lods=lods, hide_unreplaced=False,
         hide_related=hide_related, drop_cloth=drop_cloth,
-        only_drawn=only_drawn,
+        only_drawn=only_drawn, weld_seams=weld_seams,
+        alpha_curve=(alpha_curve or None),
         vertex_colour="white" if white else "nearest",
         textures=textures, neutralise=neutralise,
         progress=progress, cancel=cancel)
@@ -973,6 +975,7 @@ class BuildReviewDialog(QDialog):
                  lods=True, white=True, use_textures=True,
                  hide_related=False, related_paks=None,
                  drop_cloth=True, cloth_parts=None,
+                 weld_seams=True, alpha_curve="",
                  change_callback=None, only_drawn=False):
         super().__init__(parent)
         self._context = context
@@ -1141,6 +1144,50 @@ class BuildReviewDialog(QDialog):
         root.addWidget(self.chk_only_drawn)
         self.chk_only_drawn.setVisible(self._merged)
 
+        # 14.11: the split halves duplicate their boundary vertices; the weld
+        # merges them into one vertex per position — that removes the crown
+        # seam the owner saw and often frees enough vertex budget that QEM
+        # thinning never runs. ON by default: the seam is the defect.
+        self.chk_weld = QCheckBox()
+        self.chk_weld.setToolTip(
+            "The two halves of a split mesh duplicate their boundary "
+            "vertices, and the duplicated seam shades against itself (the "
+            "crown line). ON welds the halves into one continuous mesh; it "
+            "also often removes the need for quality-losing thinning. Only "
+            "offered when this build merges halves.")
+        self.chk_weld.setChecked(bool(weld_seams) and self._merged)
+        self.chk_weld.toggled.connect(self._refresh)
+        root.addWidget(self.chk_weld)
+        self.chk_weld.setVisible(self._merged)
+
+        # 14.11: the game draws hair by hybrid alpha blending and the coverage
+        # comes from the raw mask (in-game proven: a solid mask draws solid
+        # cards; the material's transparency min/max parameters change
+        # nothing). Densifying thin strands therefore means remapping the
+        # mask itself. Default writes the export's mask unchanged.
+        self._coverage_plan = any(
+            "g_tNdFetchTransparency" in str(fetch)
+            for entry in (self._plan.get("targets") or {}).values()
+            for fetch in (entry.get("replace") or {}))
+        self.combo_curve = QComboBox()
+        for label, data in (
+                ("Strand coverage — write the export's mask unchanged", ""),
+                ("Strand coverage — smooth step remap (the preview's look)",
+                 "smoothstep"),
+                ("Strand coverage — gamma remap (denser)", "gamma")):
+            self.combo_curve.addItem(label, data)
+        idx = self.combo_curve.findData(str(alpha_curve or ""))
+        self.combo_curve.setCurrentIndex(idx if idx >= 0 else 0)
+        self.combo_curve.setToolTip(
+            "The exported strand mask is sparse (mean coverage ~0.18), so "
+            "the game draws wispy hair and the scalp shows through. A remap "
+            "raises the mask's own values — zeros stay zeros, so the gaps "
+            "between strands remain gaps. Check the result in game: the "
+            "material may still remap coverage on its side.")
+        self.combo_curve.currentIndexChanged.connect(self._refresh)
+        root.addWidget(self.combo_curve)
+        self.combo_curve.setVisible(bool(self._coverage_plan))
+
         # ---- 4. output ---------------------------------------------------
         heading("Mod file")
         file_row = QHBoxLayout()
@@ -1196,6 +1243,11 @@ class BuildReviewDialog(QDialog):
                 "Ship only the drawn PAK (%d other PAK(s) left out) — %s"
                 % (self._drawn_left_out,
                    "ON" if self.chk_only_drawn.isChecked() else "OFF"))
+            self.chk_weld.setText(
+                "Weld the seam between halves — %s"
+                % ("ON" if self.chk_weld.isChecked() else "OFF"))
+        if self._coverage_plan:
+            self.combo_curve.setVisible(bool(self.chk_textures.isChecked()))
         on = self.chk_textures.isChecked()
         self.btn_change.setEnabled(bool(on and self._change_callback))
         changed = len(self._plan.get("targets") or {})
@@ -1272,6 +1324,15 @@ class BuildReviewDialog(QDialog):
 
     def only_drawn_pak(self):
         return bool(self._merged) and bool(self.chk_only_drawn.isChecked())
+
+    def weld_seams(self):
+        return bool(self._merged) and bool(self.chk_weld.isChecked())
+
+    def alpha_curve(self):
+        """'' (write the export's mask unchanged), 'smoothstep' or 'gamma'."""
+        if not (self._coverage_plan and self.chk_textures.isChecked()):
+            return ""
+        return str(self.combo_curve.currentData() or "")
 
 
 class ModBuildView(QWidget):
@@ -3675,6 +3736,8 @@ class ModBuildView(QWidget):
             related_paks=context.get("related_paks"),
             drop_cloth=bool(self.main.cfg.get("build_drop_cloth", True)),
             cloth_parts=context.get("cloth_parts"),
+            weld_seams=bool(self.main.cfg.get("build_weld_seams", True)),
+            alpha_curve=str(self.main.cfg.get("build_alpha_curve", "")),
             only_drawn=bool(self.main.cfg.get("build_only_drawn", False)),
             change_callback=self._change_materials)
         if review.exec() != QDialog.Accepted:
@@ -3702,10 +3765,17 @@ class ModBuildView(QWidget):
         only_drawn = (review.only_drawn_pak()
                       if hasattr(review, "only_drawn_pak")
                       else bool(self.main.cfg.get("build_only_drawn", False)))
+        weld_seams = (review.weld_seams()
+                      if hasattr(review, "weld_seams")
+                      else bool(self.main.cfg.get("build_weld_seams", True)))
+        alpha_curve = (review.alpha_curve()
+                       if hasattr(review, "alpha_curve")
+                       else str(self.main.cfg.get("build_alpha_curve", "")))
         self._run_build(src, out, slot_plan=review.slot_plan(),
                         lods=lods, white=white,
                         hide_related=hide_related, drop_cloth=drop_cloth,
-                        only_drawn=only_drawn)
+                        only_drawn=only_drawn, weld_seams=weld_seams,
+                        alpha_curve=alpha_curve)
 
     def _prepare_build_context(self, src, targets):
         """Read the vanilla PAKs and the export's maps for the review dialog."""
@@ -4084,7 +4154,7 @@ class ModBuildView(QWidget):
 
     def _run_build(self, glb, out, slot_plan=None, textures=None,
                    lods=None, white=None, hide_related=None, drop_cloth=None,
-                   only_drawn=None):
+                   only_drawn=None, weld_seams=None, alpha_curve=None):
         """Run the mod builder as a normal app Job (progress + cancellation).
 
         `lods` / `white` come from the review dialog when a one-button build
@@ -4122,6 +4192,16 @@ class ModBuildView(QWidget):
         only_drawn = (bool(self.main.cfg.get("build_only_drawn", False))
                       if only_drawn is None else bool(only_drawn))
         self.main.cfg["build_only_drawn"] = only_drawn
+        # 14.11: the seam weld is ON by default (the seam is the defect); the
+        # coverage remap is OFF — "" writes the export's mask unchanged.
+        weld_seams = (bool(self.main.cfg.get("build_weld_seams", True))
+                      if weld_seams is None else bool(weld_seams))
+        self.main.cfg["build_weld_seams"] = weld_seams
+        alpha_curve = (str(self.main.cfg.get("build_alpha_curve", ""))
+                       if alpha_curve is None else str(alpha_curve))
+        if alpha_curve not in ("", "smoothstep", "gamma"):
+            alpha_curve = ""
+        self.main.cfg["build_alpha_curve"] = alpha_curve
         try:
             self.main._save_timer.start()
         except Exception:
@@ -4137,7 +4217,7 @@ class ModBuildView(QWidget):
         self.main.log_msg("INFO", "Build mod: writing %s" % out)
         job = Job(_build_mod_job, str(glb), str(out), slot_plan, lods, white,
                   textures, bool(textures), hide_related, drop_cloth,
-                  only_drawn, label='mod build')
+                  only_drawn, weld_seams, alpha_curve, label='mod build')
         self._build_job = job
         self.main.job = job
         self.main._register_job(job, "build_mod", "")

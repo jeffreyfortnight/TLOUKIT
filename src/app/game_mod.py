@@ -751,7 +751,8 @@ def look_last_part(look_table, part_names, log=print):
     return sorted(votes.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
 
 
-def plan_merged_part(targets, pak_data_of, look_table=None, log=print):
+def plan_merged_part(targets, pak_data_of, look_table=None, log=print,
+                     weld_seams=True):
     """Merge the export's halves of one part into the single drawn submesh.
 
     2026-11-13 (proven in game, frames 117-119): the Bridge add-on writes one
@@ -867,8 +868,10 @@ def plan_merged_part(targets, pak_data_of, look_table=None, log=print):
         return None
     # The halves duplicate their boundary vertices (the 65 536 split); weld
     # them before thinning — one seam vertex, and often no QEM needed at all.
-    pos, uv0, uv1, joints, weights, indices, welded = weld_vertices(
-        pos, uv0, uv1, joints, weights, indices)
+    welded = 0
+    if weld_seams:
+        pos, uv0, uv1, joints, weights, indices, welded = weld_vertices(
+            pos, uv0, uv1, joints, weights, indices)
     source_verts = int(pos.shape[0])
     simplified = False
     if source_verts > 65536:
@@ -1358,7 +1361,8 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
               material=None, size=None, neutralise=False,
               vertex_colour="nearest", slot_plan=None, lods=False,
               hide_unreplaced=False, hide_related=False,
-              drop_cloth=False, only_drawn=False,
+              drop_cloth=False, only_drawn=False, weld_seams=True,
+              alpha_curve=None,
               progress=None, cancel=None):
     """Bridge export (.glb or .tloumesh) -> mod psarc. Returns a stats dict.
 
@@ -1449,7 +1453,8 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
 
     look_table = read_look_table(game_root, log=log)
     merge = plan_merged_part(targets, lambda name: pak_of(name)[1],
-                             look_table=look_table, log=log)
+                             look_table=look_table, log=log,
+                             weld_seams=weld_seams)
     merged_mesh = (merge or {}).get("mesh")
     merge_keys = {_plan_key(t["extras"]) for t in (merge or {}).get("members", [])}
     if merged_mesh is not None:
@@ -1653,7 +1658,7 @@ def build_mod(glb_path, out_path, game_root, log=print, textures=None,
                     pak_data, target, replace=repl,
                     neutralise=plan.get("neutralise") or [], size=size,
                     log=lambda m: log("  " + m),
-                    shared_ok=target_materials)
+                    shared_ok=target_materials, alpha_curve=alpha_curve)
                 _check_cancel(cancel)
                 log("%d slot(s) written from the plan" % len(done))
                 entry["slots"] = done

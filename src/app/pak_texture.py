@@ -550,7 +550,7 @@ def record_by_key(data, key):
 
 
 def apply_slots(data, material, replace=None, neutralise=None, size=None,
-                log=None, shared_ok=()):
+                log=None, shared_ok=(), alpha_curve=None):
     """Write a per-slot plan: `replace` maps fetch->image, `neutralise` a list.
 
     A fetch name is the only unique key of a slot — the slot number repeats
@@ -559,6 +559,9 @@ def apply_slots(data, material, replace=None, neutralise=None, size=None,
     repainting that material — unless every sharing material is named in
     `shared_ok` (the multi-target fan-out: those materials receive the same
     map by design, and the rekey repoints exactly those bindings).
+
+    `alpha_curve` ("smoothstep" or "gamma") remaps a coverage slot's mask on
+    the way in — see curve_alpha; None writes the mask unchanged.
     """
     rows = material_bindings(data, material)
     if not rows:
@@ -595,6 +598,8 @@ def apply_slots(data, material, replace=None, neutralise=None, size=None,
                 # A coverage slot is one channel: take the strand mask out of
                 # the chosen PNG instead of writing its (often flat) red.
                 image = opacity_image(image)
+                if alpha_curve:
+                    image = curve_alpha(image, alpha_curve)
             elif fetch in SURFACE_SLOTS:
                 # The surface slot is one channel of roughness inside a packed
                 # map; the export may keep it in green (glTF) or in blue.
@@ -724,6 +729,35 @@ def opacity_image(image):
     channel = np.ascontiguousarray(channel, dtype=np.uint8)
     return np.dstack([channel, channel, channel,
                       np.full(channel.shape, 255, np.uint8)])
+
+
+def curve_alpha(image, curve):
+    """Remap a coverage image so thin strands read denser in game.
+
+    The game draws hair by hybrid alpha blending with a bayer dither and the
+    per-pixel coverage comes from the raw mask (proven in game 14.11: a solid
+    mask draws solid cards, while g_transparencyMinMax01/03 change nothing).
+    So the only lever for wispy hair is the mask content itself. Zeros stay
+    zeros — the gaps between strands must remain gaps — and 255 stays 255;
+    everything between rises:
+
+    * `smoothstep` — the preview's owner-approved curve, 0.08..0.55 -> 0..1;
+    * `gamma` — a harder mid-tone lift (`a**0.35`) for a denser result.
+    """
+    if curve not in ("smoothstep", "gamma"):
+        raise ValueError("unknown coverage curve %r" % (curve,))
+    image = np.asarray(image)
+    if image.ndim != 3 or image.shape[2] < 4:
+        raise ValueError("coverage image must be RGBA")
+    c = image[..., 0].astype(np.float64) / 255.0
+    if curve == "smoothstep":
+        t = np.clip((c - 0.08) / (0.55 - 0.08), 0.0, 1.0)
+        out = t * t * (3.0 - 2.0 * t)
+    else:
+        out = c ** 0.35
+    chan = np.ascontiguousarray(np.round(out * 255.0), dtype=np.uint8)
+    return np.dstack([chan, chan, chan,
+                      np.full(chan.shape, 255, np.uint8)])
 
 
 # The material's surface slot: the engine reads roughness from it, and falls

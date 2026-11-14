@@ -421,3 +421,55 @@ def test_a_surface_slot_keeps_the_ao_that_is_already_in_the_pak():
     assert int(out[0, 0, 0]) == 160
     assert int(out[0, 0, 1]) == 191
     assert int(out[0, 0, 2]) == 141
+
+
+def test_curve_alpha_keeps_endpoints_and_lifts_midtones():
+    """14.11: the raw mask is the density lever (hybrid alpha blend reads it;
+    the material's transparency min/max parameters change nothing in game).
+    Zeros stay gaps, opaque stays opaque, mid-tones rise."""
+    c = np.array([[0, 64, 128, 255]], np.uint8)
+    img = np.dstack([c, c, c, c])
+    for curve in ("smoothstep", "gamma"):
+        out = T.curve_alpha(img, curve)
+        assert int(out[0, 0, 0]) == 0 and int(out[0, 3, 0]) == 255
+        assert int(out[0, 1, 0]) < int(out[0, 2, 0])
+    g = T.curve_alpha(img, "gamma")
+    assert int(g[0, 1, 0]) == pytest.approx((64 / 255) ** 0.35 * 255, abs=2)
+    s = T.curve_alpha(img, "smoothstep")
+    assert 0 < int(s[0, 1, 0]) < int(g[0, 1, 0])
+    with pytest.raises(ValueError):
+        T.curve_alpha(img, "linear")
+
+
+def test_apply_slots_alpha_curve_densifies_a_coverage_slot():
+    """The curve rides the normal replace path: same zeros, higher coverage."""
+    mod = pathlib.Path(__file__).resolve().parents[2] / "data" / "mod" / \
+        "ellie_nude_vanilla.psarc"
+    if not mod.exists():
+        pytest.skip("mod fixture not present")
+    import game_mod as G
+    hit = None
+    for name, pak in G.read_mod_paks(mod):
+        rows = [r for r in T.material_bindings(pak)
+                if r.get("fetch") == "g_tNdFetchTransparency01Map"]
+        if rows:
+            hit = (name, pak, rows[0])
+            break
+    assert hit, "no coverage slot found in the mod fixture"
+    name, pak, row = hit
+    rec = T.record_by_key(pak, int(row["key"], 16))
+    before = T.decode(T.read_payload(pak, rec), rec)[0][2][..., 0]
+    img = np.dstack([before, before, before, before])
+    sharers = sorted({r["material"] for r in T.material_bindings(pak)
+                      if r.get("fetch") == "g_tNdFetchTransparency01Map"})
+    pak2, _report = T.apply_slots(
+        pak, row["material"], replace={
+            "g_tNdFetchTransparency01Map": img},
+        shared_ok=sharers, alpha_curve="gamma")
+    # the write rekeys the slot: read the binding back from the patched pak
+    row2 = [r for r in T.material_bindings(pak2, row["material"])
+            if r.get("fetch") == "g_tNdFetchTransparency01Map"][0]
+    rec2 = T.record_by_key(pak2, int(row2["key"], 16))
+    after = T.decode(T.read_payload(pak2, rec2), rec2)[0][2][..., 0]
+    assert float(after.mean()) > float(before.mean())
+    assert int((after == 0).sum()) == int((before == 0).sum())
