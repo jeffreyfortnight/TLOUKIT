@@ -1,0 +1,1009 @@
+{
+  "summary": {
+    "files": 123,
+    "unique_source_meshes": 444,
+    "unique_source_vertices": 1016473,
+    "max_position_error": 5.960464477539063e-08,
+    "max_weight_error": 2.9802315282267955e-08,
+    "max_bind_pose_displacement": 1.460859362107923e-07,
+    "max_joint_position_error": 8.881784197001252e-16,
+    "tests": [
+      "all source submeshes accounted for",
+      "index buffers exact",
+      "positive-weight bone IDs exact",
+      "all influences retained",
+      "UV layers preserved",
+      "parent relationships preserved",
+      "joint positions preserved",
+      "weights sum to 1",
+      "neutral skinning stable"
+    ],
+    "blender_tested": false
+  },
+  "files": [
+    {
+      "file": "parts/LOD0/joel-backpack-jacket-cloth.glb",
+      "vertices": 10964,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.979916047252118e-08,
+      "bind_pose_displacement": 8.810969677551283e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-backpack-jacket-cloth.glb",
+      "vertices": 5976,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.9784963828660693e-08,
+      "bind_pose_displacement": 8.479478178866617e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-backpack-jacket-cloth.glb",
+      "vertices": 2795,
+      "position_error": 5.959464033367112e-08,
+      "weight_error": 2.9740853335624706e-08,
+      "bind_pose_displacement": 8.499262754984102e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-backpack-jacket-cloth.glb",
+      "vertices": 783,
+      "position_error": 5.9406374930404127e-08,
+      "weight_error": 2.9730479300660306e-08,
+      "bind_pose_displacement": 6.23227866790331e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-backpack-strap-cloth.glb",
+      "vertices": 1100,
+      "position_error": 5.9564627008512616e-08,
+      "weight_error": 2.963350453910607e-08,
+      "bind_pose_displacement": 4.1321452420123526e-08,
+      "joint_position_error": 5.551115123125783e-17
+    },
+    {
+      "file": "parts/LOD1/joel-backpack-strap-cloth.glb",
+      "vertices": 654,
+      "position_error": 5.957917892374098e-08,
+      "weight_error": 2.963350453910607e-08,
+      "bind_pose_displacement": 4.1320694944048314e-08,
+      "joint_position_error": 5.551115123125783e-17
+    },
+    {
+      "file": "parts/LOD2/joel-backpack-strap-cloth.glb",
+      "vertices": 341,
+      "position_error": 5.941365088801831e-08,
+      "weight_error": 2.963350453910607e-08,
+      "bind_pose_displacement": 4.278750903625938e-08,
+      "joint_position_error": 5.551115123125783e-17
+    },
+    {
+      "file": "parts/LOD3/joel-backpack-strap-cloth.glb",
+      "vertices": 99,
+      "position_error": 5.908168532187119e-08,
+      "weight_error": 2.904820184390644e-08,
+      "bind_pose_displacement": 3.8739739470524606e-08,
+      "joint_position_error": 5.551115123125783e-17
+    },
+    {
+      "file": "parts/LOD0/joel-backpack.glb",
+      "vertices": 16098,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 9.400667994851167e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-backpack.glb",
+      "vertices": 9696,
+      "position_error": 5.9591911849565804e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 9.400823682641025e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-backpack.glb",
+      "vertices": 4441,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.972840462689419e-08,
+      "bind_pose_displacement": 9.401805515627538e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-backpack.glb",
+      "vertices": 1421,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.9389703448678972e-08,
+      "bind_pose_displacement": 8.349401809802273e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-body.glb",
+      "vertices": 18805,
+      "position_error": 5.9601916291285306e-08,
+      "weight_error": 2.9789852362682723e-08,
+      "bind_pose_displacement": 1.1423637074026595e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-body.glb",
+      "vertices": 10509,
+      "position_error": 5.960100679658353e-08,
+      "weight_error": 2.9763754127998254e-08,
+      "bind_pose_displacement": 1.1247904802748466e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-body.glb",
+      "vertices": 4846,
+      "position_error": 5.9527337725739926e-08,
+      "weight_error": 2.9747667440460646e-08,
+      "bind_pose_displacement": 1.1733442139136637e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-body.glb",
+      "vertices": 1550,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.978906366024603e-08,
+      "bind_pose_displacement": 1.1386210803493438e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-hair-cloth.glb",
+      "vertices": 34133,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.035719909008712e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-hair-cloth.glb",
+      "vertices": 18834,
+      "position_error": 5.959918780717999e-08,
+      "weight_error": 2.980117130846338e-08,
+      "bind_pose_displacement": 1.0585342641577607e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-hair-cloth.glb",
+      "vertices": 9571,
+      "position_error": 5.959736881777644e-08,
+      "weight_error": 2.980066682312099e-08,
+      "bind_pose_displacement": 9.729014457341117e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-hair-cloth.glb",
+      "vertices": 3790,
+      "position_error": 5.9591911849565804e-08,
+      "weight_error": 2.9801455525557685e-08,
+      "bind_pose_displacement": 9.705023869825566e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-head.glb",
+      "vertices": 33602,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.979966495786357e-08,
+      "bind_pose_displacement": 1.460859362107923e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-head.glb",
+      "vertices": 19339,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9799977596667304e-08,
+      "bind_pose_displacement": 1.336065837327028e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-head.glb",
+      "vertices": 10216,
+      "position_error": 5.960373528068885e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.3513605218149547e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-head.glb",
+      "vertices": 3210,
+      "position_error": 5.9510966821108013e-08,
+      "weight_error": 2.980046787115498e-08,
+      "bind_pose_displacement": 1.201234292126977e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-jacket-cloth-keyart.glb",
+      "vertices": 10788,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.980176816436142e-08,
+      "bind_pose_displacement": 1.0457027823214098e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-jacket-cloth-keyart.glb",
+      "vertices": 5968,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.980176816436142e-08,
+      "bind_pose_displacement": 1.0457029281051028e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-jacket-cloth-keyart.glb",
+      "vertices": 2791,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.980176816436142e-08,
+      "bind_pose_displacement": 8.491153029662866e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-jacket-cloth-keyart.glb",
+      "vertices": 805,
+      "position_error": 5.9564627008512616e-08,
+      "weight_error": 2.9655232935965614e-08,
+      "bind_pose_displacement": 6.433093691310636e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-jacket-cloth.glb",
+      "vertices": 10788,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9793753242302046e-08,
+      "bind_pose_displacement": 8.722623111590859e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-jacket-cloth.glb",
+      "vertices": 5968,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.980176816436142e-08,
+      "bind_pose_displacement": 1.0457029281051028e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-jacket-cloth.glb",
+      "vertices": 2791,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.9786555444388796e-08,
+      "bind_pose_displacement": 8.993174777706969e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-jacket-cloth.glb",
+      "vertices": 805,
+      "position_error": 5.9564627008512616e-08,
+      "weight_error": 2.965735035331818e-08,
+      "bind_pose_displacement": 6.27043628668784e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-jacket-nocloth.glb",
+      "vertices": 10331,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9793753242302046e-08,
+      "bind_pose_displacement": 1.0536358621699413e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-jacket-nocloth.glb",
+      "vertices": 5702,
+      "position_error": 5.958463589195162e-08,
+      "weight_error": 2.9766496822958288e-08,
+      "bind_pose_displacement": 8.735953997991739e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-jacket-nocloth.glb",
+      "vertices": 2669,
+      "position_error": 5.9266312746331096e-08,
+      "weight_error": 2.9766752618343162e-08,
+      "bind_pose_displacement": 7.5305977903729e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-jacket-nocloth.glb",
+      "vertices": 743,
+      "position_error": 5.953188519924879e-08,
+      "weight_error": 2.8946723018563603e-08,
+      "bind_pose_displacement": 7.256509194131927e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-lie-jacket-cloth.glb",
+      "vertices": 9442,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.9789468669605412e-08,
+      "bind_pose_displacement": 9.582926043456305e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-lie-jacket-cloth.glb",
+      "vertices": 5320,
+      "position_error": 5.95719029661268e-08,
+      "weight_error": 2.9789468669605412e-08,
+      "bind_pose_displacement": 9.582409113022565e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-lie-jacket-cloth.glb",
+      "vertices": 2454,
+      "position_error": 5.959100235486403e-08,
+      "weight_error": 2.9730109929460014e-08,
+      "bind_pose_displacement": 9.582609986638523e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-lie-jacket-cloth.glb",
+      "vertices": 665,
+      "position_error": 5.9415469877421856e-08,
+      "weight_error": 2.9730109929460014e-08,
+      "bind_pose_displacement": 9.056324345348952e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-pants.glb",
+      "vertices": 7743,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9790179212341172e-08,
+      "bind_pose_displacement": 5.0923568448906823e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-pants.glb",
+      "vertices": 4338,
+      "position_error": 5.9517333284020424e-08,
+      "weight_error": 2.9790179212341172e-08,
+      "bind_pose_displacement": 5.092291088594186e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-pants.glb",
+      "vertices": 1982,
+      "position_error": 5.954098014626652e-08,
+      "weight_error": 2.9778199461816257e-08,
+      "bind_pose_displacement": 4.562615925273021e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-pants.glb",
+      "vertices": 603,
+      "position_error": 5.912261258345097e-08,
+      "weight_error": 2.9725249706125112e-08,
+      "bind_pose_displacement": 4.037418270447306e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "skeletons/joel-player-backpack-jacket-cloth-skel.glb",
+      "vertices": 0,
+      "position_error": 0.0,
+      "weight_error": 0.0,
+      "bind_pose_displacement": 0.0,
+      "joint_position_error": 0.0
+    },
+    {
+      "file": "parts/LOD0/joel-player-backpack-jacket-cloth.glb",
+      "vertices": 10874,
+      "position_error": 5.9570993471425027e-08,
+      "weight_error": 2.9802073697737796e-08,
+      "bind_pose_displacement": 6.997605121620013e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-player-backpack-jacket-cloth.glb",
+      "vertices": 6002,
+      "position_error": 0.0,
+      "weight_error": 2.9802073697737796e-08,
+      "bind_pose_displacement": 6.99759815663759e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-player-backpack-jacket-cloth.glb",
+      "vertices": 2795,
+      "position_error": 0.0,
+      "weight_error": 2.9760663267097698e-08,
+      "bind_pose_displacement": 5.7142629853547744e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-player-backpack-jacket-cloth.glb",
+      "vertices": 740,
+      "position_error": 0.0,
+      "weight_error": 2.9424917502574033e-08,
+      "bind_pose_displacement": 5.273680828617771e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-player-hair-cloth.glb",
+      "vertices": 34495,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.1971567529387585e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-player-hair-cloth.glb",
+      "vertices": 19074,
+      "position_error": 5.960100679658353e-08,
+      "weight_error": 2.980117130846338e-08,
+      "bind_pose_displacement": 1.1971098578693133e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-player-hair-cloth.glb",
+      "vertices": 9731,
+      "position_error": 5.960100679658353e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.1551544383248284e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-player-hair-cloth.glb",
+      "vertices": 3805,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9801455525557685e-08,
+      "bind_pose_displacement": 1.28580954172883e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-player-uncharted-necklace-cloth.glb",
+      "vertices": 938,
+      "position_error": 5.9517333284020424e-08,
+      "weight_error": 2.9723175032358995e-08,
+      "bind_pose_displacement": 5.9015653883375785e-08,
+      "joint_position_error": 1.3877787807814457e-17
+    },
+    {
+      "file": "parts/LOD1/joel-player-uncharted-necklace-cloth.glb",
+      "vertices": 524,
+      "position_error": 5.95282472204417e-08,
+      "weight_error": 2.9723175032358995e-08,
+      "bind_pose_displacement": 5.901602723761168e-08,
+      "joint_position_error": 1.3877787807814457e-17
+    },
+    {
+      "file": "parts/LOD2/joel-player-uncharted-necklace-cloth.glb",
+      "vertices": 256,
+      "position_error": 5.878973752260208e-08,
+      "weight_error": 2.9576561644262256e-08,
+      "bind_pose_displacement": 5.599612781141823e-08,
+      "joint_position_error": 1.3877787807814457e-17
+    },
+    {
+      "file": "parts/LOD3/joel-player-uncharted-necklace-cloth.glb",
+      "vertices": 83,
+      "position_error": 5.9477315517142415e-08,
+      "weight_error": 2.6785378581806185e-08,
+      "bind_pose_displacement": 4.311684181119662e-08,
+      "joint_position_error": 1.3877787807814457e-17
+    },
+    {
+      "file": "skeletons/joel-skel.glb",
+      "vertices": 0,
+      "position_error": 0.0,
+      "weight_error": 0.0,
+      "bind_pose_displacement": 0.0,
+      "joint_position_error": 0.0
+    },
+    {
+      "file": "parts/LOD0/joel-t1-cassette.glb",
+      "vertices": 1296,
+      "position_error": 5.9576450439635664e-08,
+      "weight_error": 1.4859338592909666e-08,
+      "bind_pose_displacement": 4.835850120157162e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-cassette.glb",
+      "vertices": 710,
+      "position_error": 5.9496414905879647e-08,
+      "weight_error": 1.48109257080975e-08,
+      "bind_pose_displacement": 3.825330773448305e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-cassette.glb",
+      "vertices": 345,
+      "position_error": 5.927176971454173e-08,
+      "weight_error": 1.48109257080975e-08,
+      "bind_pose_displacement": 3.308147008309674e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-cassette.glb",
+      "vertices": 86,
+      "position_error": 5.189940566197038e-08,
+      "weight_error": 1.4709726603445716e-08,
+      "bind_pose_displacement": 3.301170042848883e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-guitar-jacket-cloth.glb",
+      "vertices": 42565,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9796773048929026e-08,
+      "bind_pose_displacement": 1.0186028749943701e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-t1-guitar-jacket-cloth.glb",
+      "vertices": 24863,
+      "position_error": 5.959736881777644e-08,
+      "weight_error": 2.9801782375216135e-08,
+      "bind_pose_displacement": 1.0186048889883691e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-t1-guitar-jacket-cloth.glb",
+      "vertices": 11438,
+      "position_error": 5.960009730188176e-08,
+      "weight_error": 2.976809554411375e-08,
+      "bind_pose_displacement": 1.0185967812856176e-07,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-t1-guitar-jacket-cloth.glb",
+      "vertices": 3331,
+      "position_error": 5.9591911849565804e-08,
+      "weight_error": 2.97713214081341e-08,
+      "bind_pose_displacement": 8.007123845071101e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-t1-hair-shrunk-for-hat.glb",
+      "vertices": 23015,
+      "position_error": 5.959918780717999e-08,
+      "weight_error": 2.9802102119447227e-08,
+      "bind_pose_displacement": 1.4525676168798406e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-hair-shrunk-for-hat.glb",
+      "vertices": 13009,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.980090840765115e-08,
+      "bind_pose_displacement": 1.3586974564355974e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-hair-shrunk-for-hat.glb",
+      "vertices": 6888,
+      "position_error": 5.958463589195162e-08,
+      "weight_error": 2.977404278681206e-08,
+      "bind_pose_displacement": 1.3170812418781357e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-hair-shrunk-for-hat.glb",
+      "vertices": 2828,
+      "position_error": 5.959373083896935e-08,
+      "weight_error": 2.975615132072562e-08,
+      "bind_pose_displacement": 1.2933563992305132e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-hair.glb",
+      "vertices": 23397,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9802315282267955e-08,
+      "bind_pose_displacement": 1.45256859734784e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-hair.glb",
+      "vertices": 13423,
+      "position_error": 5.960100679658353e-08,
+      "weight_error": 2.9783102206693002e-08,
+      "bind_pose_displacement": 1.3586948592008313e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-hair.glb",
+      "vertices": 7122,
+      "position_error": 5.959373083896935e-08,
+      "weight_error": 2.9798734146879724e-08,
+      "bind_pose_displacement": 1.3726377667983596e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-hair.glb",
+      "vertices": 2852,
+      "position_error": 5.957735993433744e-08,
+      "weight_error": 2.973435897501986e-08,
+      "bind_pose_displacement": 1.2766349619091852e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-head.glb",
+      "vertices": 33944,
+      "position_error": 5.9598278312478215e-08,
+      "weight_error": 2.980205948688308e-08,
+      "bind_pose_displacement": 1.4199679298818698e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-head.glb",
+      "vertices": 19642,
+      "position_error": 5.95819074078463e-08,
+      "weight_error": 2.9801164203036024e-08,
+      "bind_pose_displacement": 1.2798432660049973e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-head.glb",
+      "vertices": 10234,
+      "position_error": 5.959464033367112e-08,
+      "weight_error": 2.9782214028273302e-08,
+      "bind_pose_displacement": 1.3042971654543386e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-head.glb",
+      "vertices": 3261,
+      "position_error": 5.9598278312478215e-08,
+      "weight_error": 2.9794456679610448e-08,
+      "bind_pose_displacement": 1.1950116074463114e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-hospital-backpack-model-viewer.glb",
+      "vertices": 17040,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9785162780626706e-08,
+      "bind_pose_displacement": 5.7263459350042796e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-hospital-backpack-model-viewer.glb",
+      "vertices": 9943,
+      "position_error": 5.955007509328425e-08,
+      "weight_error": 2.9778831844851084e-08,
+      "bind_pose_displacement": 5.726379395194365e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-hospital-backpack-model-viewer.glb",
+      "vertices": 4855,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9700359394091436e-08,
+      "bind_pose_displacement": 5.703376935654878e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-hospital-backpack-model-viewer.glb",
+      "vertices": 1609,
+      "position_error": 5.957554094493389e-08,
+      "weight_error": 2.9614817043110975e-08,
+      "bind_pose_displacement": 5.701111748147355e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-hospital-body.glb",
+      "vertices": 40281,
+      "position_error": 5.959464033367112e-08,
+      "weight_error": 2.9802080803165154e-08,
+      "bind_pose_displacement": 1.0978668205441632e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-hospital-body.glb",
+      "vertices": 22031,
+      "position_error": 5.959464033367112e-08,
+      "weight_error": 2.9796389355851716e-08,
+      "bind_pose_displacement": 1.0553478847233274e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-hospital-body.glb",
+      "vertices": 10404,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.978671886921802e-08,
+      "bind_pose_displacement": 1.1231804212863017e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-hospital-body.glb",
+      "vertices": 3233,
+      "position_error": 5.959736881777644e-08,
+      "weight_error": 2.978671886921802e-08,
+      "bind_pose_displacement": 8.677435336301485e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-patrol-body.glb",
+      "vertices": 40081,
+      "position_error": 5.959918780717999e-08,
+      "weight_error": 2.980063840141156e-08,
+      "bind_pose_displacement": 8.923020773484044e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-patrol-body.glb",
+      "vertices": 22556,
+      "position_error": 5.959736881777644e-08,
+      "weight_error": 2.980063840141156e-08,
+      "bind_pose_displacement": 9.434864088503452e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-patrol-body.glb",
+      "vertices": 10565,
+      "position_error": 5.9549165598582476e-08,
+      "weight_error": 2.978671886921802e-08,
+      "bind_pose_displacement": 9.024282507173011e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-patrol-body.glb",
+      "vertices": 3173,
+      "position_error": 5.9510966821108013e-08,
+      "weight_error": 2.9677174495645886e-08,
+      "bind_pose_displacement": 8.43604369323641e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-swim-backpack.glb",
+      "vertices": 16047,
+      "position_error": 5.959736881777644e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 9.400633421451744e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-swim-backpack.glb",
+      "vertices": 9700,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 9.400782884878193e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-swim-backpack.glb",
+      "vertices": 4410,
+      "position_error": 5.959009286016226e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 9.401847708621327e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-swim-backpack.glb",
+      "vertices": 1332,
+      "position_error": 5.9415469877421856e-08,
+      "weight_error": 2.964799938887097e-08,
+      "bind_pose_displacement": 8.718425521014413e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-swim-body.glb",
+      "vertices": 36606,
+      "position_error": 5.9601916291285306e-08,
+      "weight_error": 2.9801050516198302e-08,
+      "bind_pose_displacement": 8.85669981070504e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-t1-swim-body.glb",
+      "vertices": 20289,
+      "position_error": 5.9601916291285306e-08,
+      "weight_error": 2.9801050516198302e-08,
+      "bind_pose_displacement": 8.813972337914159e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-t1-swim-body.glb",
+      "vertices": 9058,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.9796900946621463e-08,
+      "bind_pose_displacement": 8.45147439037361e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-t1-swim-body.glb",
+      "vertices": 2831,
+      "position_error": 5.959918780717999e-08,
+      "weight_error": 2.9796900946621463e-08,
+      "bind_pose_displacement": 7.483144977218531e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-t1-ultimatum-jacket-cloth.glb",
+      "vertices": 10805,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.9799274159358902e-08,
+      "bind_pose_displacement": 9.943966647730295e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD1/joel-t1-ultimatum-jacket-cloth.glb",
+      "vertices": 5865,
+      "position_error": 5.9589183365460485e-08,
+      "weight_error": 2.9772998288990493e-08,
+      "bind_pose_displacement": 9.945709597027914e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD2/joel-t1-ultimatum-jacket-cloth.glb",
+      "vertices": 2515,
+      "position_error": 5.954643711447716e-08,
+      "weight_error": 2.946686794569331e-08,
+      "bind_pose_displacement": 9.946853657301788e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD3/joel-t1-ultimatum-jacket-cloth.glb",
+      "vertices": 710,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.971327728307216e-08,
+      "bind_pose_displacement": 9.180681146037381e-08,
+      "joint_position_error": 2.7755575615628914e-17
+    },
+    {
+      "file": "parts/LOD0/joel-tracking-body.glb",
+      "vertices": 5716,
+      "position_error": 5.958827387075871e-08,
+      "weight_error": 2.9797099898587476e-08,
+      "bind_pose_displacement": 7.991960296445877e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-tracking-body.glb",
+      "vertices": 3187,
+      "position_error": 5.933543434366584e-08,
+      "weight_error": 2.9797099898587476e-08,
+      "bind_pose_displacement": 7.991884507427708e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-tracking-body.glb",
+      "vertices": 1510,
+      "position_error": 5.936999514233321e-08,
+      "weight_error": 2.9371321152993346e-08,
+      "bind_pose_displacement": 7.991571214993616e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-tracking-body.glb",
+      "vertices": 476,
+      "position_error": 5.8542354963719845e-08,
+      "weight_error": 2.9371321152993346e-08,
+      "bind_pose_displacement": 6.555469908237565e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-tracking-jacket.glb",
+      "vertices": 14022,
+      "position_error": 5.9595549828372896e-08,
+      "weight_error": 2.9790811595376e-08,
+      "bind_pose_displacement": 8.61228513871197e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-tracking-jacket.glb",
+      "vertices": 6747,
+      "position_error": 5.955371307209134e-08,
+      "weight_error": 2.971764700987478e-08,
+      "bind_pose_displacement": 8.441385489983305e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-tracking-jacket.glb",
+      "vertices": 2969,
+      "position_error": 5.9582816902548075e-08,
+      "weight_error": 2.9788758126869652e-08,
+      "bind_pose_displacement": 8.880412427824514e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-tracking-jacket.glb",
+      "vertices": 788,
+      "position_error": 5.9380909078754485e-08,
+      "weight_error": 2.9788758126869652e-08,
+      "bind_pose_displacement": 8.122400667467472e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-tracking-pants-model-viewer.glb",
+      "vertices": 10800,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9791088707042945e-08,
+      "bind_pose_displacement": 5.457427362261274e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD1/joel-tracking-pants-model-viewer.glb",
+      "vertices": 5963,
+      "position_error": 5.959373083896935e-08,
+      "weight_error": 2.976545943056408e-08,
+      "bind_pose_displacement": 5.135410643123886e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD2/joel-tracking-pants-model-viewer.glb",
+      "vertices": 2735,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.940321752742392e-08,
+      "bind_pose_displacement": 4.5438302584442156e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD3/joel-tracking-pants-model-viewer.glb",
+      "vertices": 771,
+      "position_error": 5.9244484873488545e-08,
+      "weight_error": 2.911281804518495e-08,
+      "bind_pose_displacement": 4.5442095862441064e-08,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "parts/LOD0/joel-wrist-watch-interactive.glb",
+      "vertices": 3588,
+      "position_error": 7.436028681695461e-09,
+      "weight_error": 2.9632467257734163e-08,
+      "bind_pose_displacement": 5.83642565247669e-09,
+      "joint_position_error": 6.938893903907228e-18
+    },
+    {
+      "file": "parts/LOD1/joel-wrist-watch-interactive.glb",
+      "vertices": 1615,
+      "position_error": 6.868503987789154e-09,
+      "weight_error": 2.9632467257734163e-08,
+      "bind_pose_displacement": 5.8493022109570366e-09,
+      "joint_position_error": 6.938893903907228e-18
+    },
+    {
+      "file": "parts/LOD2/joel-wrist-watch-interactive.glb",
+      "vertices": 612,
+      "position_error": 6.984919309616089e-09,
+      "weight_error": 2.9632467257734163e-08,
+      "bind_pose_displacement": 5.850254879498123e-09,
+      "joint_position_error": 6.938893903907228e-18
+    },
+    {
+      "file": "models/Joel_Default_LOD0.glb",
+      "vertices": 104614,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.460859362107923e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "models/Joel_Backpack_LOD0.glb",
+      "vertices": 122445,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9802230017139664e-08,
+      "bind_pose_displacement": 1.460859362107923e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "models/Joel_T1_Hospital_LOD0.glb",
+      "vertices": 114662,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9802315282267955e-08,
+      "bind_pose_displacement": 1.45256859734784e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "models/Joel_T1_Patrol_LOD0.glb",
+      "vertices": 97422,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9802315282267955e-08,
+      "bind_pose_displacement": 1.45256859734784e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "models/Joel_T1_Swim_LOD0.glb",
+      "vertices": 109994,
+      "position_error": 5.960282578598708e-08,
+      "weight_error": 2.9802315282267955e-08,
+      "bind_pose_displacement": 1.45256859734784e-07,
+      "joint_position_error": 8.881784197001252e-16
+    },
+    {
+      "file": "models/Joel_Tracking_LOD0.glb",
+      "vertices": 98273,
+      "position_error": 5.960464477539063e-08,
+      "weight_error": 2.9800830247950216e-08,
+      "bind_pose_displacement": 1.460859362107923e-07,
+      "joint_position_error": 8.881784197001252e-16
+    }
+  ]
+}

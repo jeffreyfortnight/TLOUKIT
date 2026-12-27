@@ -72,3 +72,20 @@ screenshots/
 # scratch sandbox for live GUI checks was removed 14.11 (v4 is long since the
 # working build); kept ignored in case a similar sandbox is recreated.
 _v4_check/
+
+# Small, essential fixtures are versioned despite the broad asset ignores above:
+# 5 vanilla PAK (14 MB), 5 Ellie regression PAK (35 MB), 2 roundtrip PAK (10 MB).
+!data/
+data/*
+!data/vanilla_stage/
+!data/vanilla_stage/*.pak
+!src/tests/fixtures/
+!src/tests/fixtures/ellie_actor97/
+!src/tests/fixtures/ellie_actor97/*.pak
+!docs/analysis/pak_roundtrip/vanilla_*.pak
+# curated small ASTRA reference docs (the 660 MB ASTRA folder itself stays ignored)
+!docs/reference/astra/
+
+# UI reference screenshots are kept in ui_reference/; root copies are scratch.
+/photo_2026-12-27_14-48-00.jpg
+/photo_2026-12-27_14-48-11.jpg

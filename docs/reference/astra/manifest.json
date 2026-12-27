@@ -1,0 +1,1127 @@
+[
+  {
+    "file": "parts/LOD0/joel-backpack-jacket-cloth.glb",
+    "meshes": 2,
+    "vertices": 10964,
+    "triangles": 13917,
+    "sources": [
+      "joel-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 5976,
+    "triangles": 6958,
+    "sources": [
+      "joel-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 2795,
+    "triangles": 2783,
+    "sources": [
+      "joel-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 783,
+    "triangles": 695,
+    "sources": [
+      "joel-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-backpack-strap-cloth.glb",
+    "meshes": 2,
+    "vertices": 1100,
+    "triangles": 1360,
+    "sources": [
+      "joel-backpack-strap-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-backpack-strap-cloth.glb",
+    "meshes": 2,
+    "vertices": 654,
+    "triangles": 679,
+    "sources": [
+      "joel-backpack-strap-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-backpack-strap-cloth.glb",
+    "meshes": 2,
+    "vertices": 341,
+    "triangles": 272,
+    "sources": [
+      "joel-backpack-strap-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-backpack-strap-cloth.glb",
+    "meshes": 1,
+    "vertices": 99,
+    "triangles": 68,
+    "sources": [
+      "joel-backpack-strap-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-backpack.glb",
+    "meshes": 3,
+    "vertices": 16098,
+    "triangles": 21708,
+    "sources": [
+      "joel-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-backpack.glb",
+    "meshes": 3,
+    "vertices": 9696,
+    "triangles": 10854,
+    "sources": [
+      "joel-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-backpack.glb",
+    "meshes": 2,
+    "vertices": 4441,
+    "triangles": 4341,
+    "sources": [
+      "joel-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-backpack.glb",
+    "meshes": 1,
+    "vertices": 1421,
+    "triangles": 1085,
+    "sources": [
+      "joel-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-body.glb",
+    "meshes": 4,
+    "vertices": 18805,
+    "triangles": 30618,
+    "sources": [
+      "joel-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-body.glb",
+    "meshes": 3,
+    "vertices": 10509,
+    "triangles": 15308,
+    "sources": [
+      "joel-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-body.glb",
+    "meshes": 3,
+    "vertices": 4846,
+    "triangles": 6122,
+    "sources": [
+      "joel-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-body.glb",
+    "meshes": 3,
+    "vertices": 1550,
+    "triangles": 1530,
+    "sources": [
+      "joel-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-hair-cloth.glb",
+    "meshes": 10,
+    "vertices": 34133,
+    "triangles": 42728,
+    "sources": [
+      "joel-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-hair-cloth.glb",
+    "meshes": 9,
+    "vertices": 18834,
+    "triangles": 21364,
+    "sources": [
+      "joel-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-hair-cloth.glb",
+    "meshes": 8,
+    "vertices": 9571,
+    "triangles": 8544,
+    "sources": [
+      "joel-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-hair-cloth.glb",
+    "meshes": 8,
+    "vertices": 3790,
+    "triangles": 2136,
+    "sources": [
+      "joel-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-head.glb",
+    "meshes": 12,
+    "vertices": 33602,
+    "triangles": 41498,
+    "sources": [
+      "joel-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-head.glb",
+    "meshes": 11,
+    "vertices": 19339,
+    "triangles": 20750,
+    "sources": [
+      "joel-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-head.glb",
+    "meshes": 9,
+    "vertices": 10216,
+    "triangles": 8300,
+    "sources": [
+      "joel-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-head.glb",
+    "meshes": 6,
+    "vertices": 3210,
+    "triangles": 2075,
+    "sources": [
+      "joel-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-jacket-cloth-keyart.glb",
+    "meshes": 2,
+    "vertices": 10788,
+    "triangles": 13917,
+    "sources": [
+      "joel-jacket-cloth-keyart.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-jacket-cloth-keyart.glb",
+    "meshes": 1,
+    "vertices": 5968,
+    "triangles": 6958,
+    "sources": [
+      "joel-jacket-cloth-keyart.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-jacket-cloth-keyart.glb",
+    "meshes": 1,
+    "vertices": 2791,
+    "triangles": 2782,
+    "sources": [
+      "joel-jacket-cloth-keyart.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-jacket-cloth-keyart.glb",
+    "meshes": 1,
+    "vertices": 805,
+    "triangles": 694,
+    "sources": [
+      "joel-jacket-cloth-keyart.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-jacket-cloth.glb",
+    "meshes": 2,
+    "vertices": 10788,
+    "triangles": 13917,
+    "sources": [
+      "joel-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 5968,
+    "triangles": 6958,
+    "sources": [
+      "joel-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 2791,
+    "triangles": 2782,
+    "sources": [
+      "joel-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 805,
+    "triangles": 694,
+    "sources": [
+      "joel-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-jacket-nocloth.glb",
+    "meshes": 2,
+    "vertices": 10331,
+    "triangles": 13917,
+    "sources": [
+      "joel-jacket-nocloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-jacket-nocloth.glb",
+    "meshes": 1,
+    "vertices": 5702,
+    "triangles": 6957,
+    "sources": [
+      "joel-jacket-nocloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-jacket-nocloth.glb",
+    "meshes": 1,
+    "vertices": 2669,
+    "triangles": 2783,
+    "sources": [
+      "joel-jacket-nocloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-jacket-nocloth.glb",
+    "meshes": 1,
+    "vertices": 743,
+    "triangles": 694,
+    "sources": [
+      "joel-jacket-nocloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-lie-jacket-cloth.glb",
+    "meshes": 2,
+    "vertices": 9442,
+    "triangles": 25576,
+    "sources": [
+      "joel-lie-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-lie-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 5320,
+    "triangles": 12786,
+    "sources": [
+      "joel-lie-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-lie-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 2454,
+    "triangles": 5114,
+    "sources": [
+      "joel-lie-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-lie-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 665,
+    "triangles": 1276,
+    "sources": [
+      "joel-lie-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-pants.glb",
+    "meshes": 1,
+    "vertices": 7743,
+    "triangles": 10822,
+    "sources": [
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-pants.glb",
+    "meshes": 1,
+    "vertices": 4338,
+    "triangles": 5410,
+    "sources": [
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-pants.glb",
+    "meshes": 1,
+    "vertices": 1982,
+    "triangles": 2164,
+    "sources": [
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-pants.glb",
+    "meshes": 1,
+    "vertices": 603,
+    "triangles": 540,
+    "sources": [
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "skeletons/joel-player-backpack-jacket-cloth-skel.glb",
+    "meshes": 0,
+    "vertices": 0,
+    "triangles": 0,
+    "sources": []
+  },
+  {
+    "file": "parts/LOD0/joel-player-backpack-jacket-cloth.glb",
+    "meshes": 2,
+    "vertices": 10874,
+    "triangles": 13917,
+    "sources": [
+      "joel-player-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-player-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 6002,
+    "triangles": 6957,
+    "sources": [
+      "joel-player-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-player-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 2795,
+    "triangles": 2783,
+    "sources": [
+      "joel-player-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-player-backpack-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 740,
+    "triangles": 694,
+    "sources": [
+      "joel-player-backpack-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-player-hair-cloth.glb",
+    "meshes": 10,
+    "vertices": 34495,
+    "triangles": 42728,
+    "sources": [
+      "joel-player-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-player-hair-cloth.glb",
+    "meshes": 9,
+    "vertices": 19074,
+    "triangles": 21363,
+    "sources": [
+      "joel-player-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-player-hair-cloth.glb",
+    "meshes": 8,
+    "vertices": 9731,
+    "triangles": 8544,
+    "sources": [
+      "joel-player-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-player-hair-cloth.glb",
+    "meshes": 8,
+    "vertices": 3805,
+    "triangles": 2136,
+    "sources": [
+      "joel-player-hair-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-player-uncharted-necklace-cloth.glb",
+    "meshes": 1,
+    "vertices": 938,
+    "triangles": 1216,
+    "sources": [
+      "joel-player-uncharted-necklace-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-player-uncharted-necklace-cloth.glb",
+    "meshes": 1,
+    "vertices": 524,
+    "triangles": 608,
+    "sources": [
+      "joel-player-uncharted-necklace-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-player-uncharted-necklace-cloth.glb",
+    "meshes": 1,
+    "vertices": 256,
+    "triangles": 242,
+    "sources": [
+      "joel-player-uncharted-necklace-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-player-uncharted-necklace-cloth.glb",
+    "meshes": 1,
+    "vertices": 83,
+    "triangles": 60,
+    "sources": [
+      "joel-player-uncharted-necklace-cloth.pak"
+    ]
+  },
+  {
+    "file": "skeletons/joel-skel.glb",
+    "meshes": 0,
+    "vertices": 0,
+    "triangles": 0,
+    "sources": []
+  },
+  {
+    "file": "parts/LOD0/joel-t1-cassette.glb",
+    "meshes": 1,
+    "vertices": 1296,
+    "triangles": 1142,
+    "sources": [
+      "joel-t1-cassette.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-cassette.glb",
+    "meshes": 1,
+    "vertices": 710,
+    "triangles": 570,
+    "sources": [
+      "joel-t1-cassette.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-cassette.glb",
+    "meshes": 1,
+    "vertices": 345,
+    "triangles": 228,
+    "sources": [
+      "joel-t1-cassette.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-cassette.glb",
+    "meshes": 1,
+    "vertices": 86,
+    "triangles": 56,
+    "sources": [
+      "joel-t1-cassette.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-guitar-jacket-cloth.glb",
+    "meshes": 8,
+    "vertices": 42565,
+    "triangles": 61903,
+    "sources": [
+      "joel-t1-guitar-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-guitar-jacket-cloth.glb",
+    "meshes": 6,
+    "vertices": 24863,
+    "triangles": 30950,
+    "sources": [
+      "joel-t1-guitar-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-guitar-jacket-cloth.glb",
+    "meshes": 4,
+    "vertices": 11438,
+    "triangles": 12380,
+    "sources": [
+      "joel-t1-guitar-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-guitar-jacket-cloth.glb",
+    "meshes": 4,
+    "vertices": 3331,
+    "triangles": 3094,
+    "sources": [
+      "joel-t1-guitar-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-hair-shrunk-for-hat.glb",
+    "meshes": 6,
+    "vertices": 23015,
+    "triangles": 26219,
+    "sources": [
+      "joel-t1-hair-shrunk-for-hat.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-hair-shrunk-for-hat.glb",
+    "meshes": 5,
+    "vertices": 13009,
+    "triangles": 13110,
+    "sources": [
+      "joel-t1-hair-shrunk-for-hat.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-hair-shrunk-for-hat.glb",
+    "meshes": 4,
+    "vertices": 6888,
+    "triangles": 5244,
+    "sources": [
+      "joel-t1-hair-shrunk-for-hat.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-hair-shrunk-for-hat.glb",
+    "meshes": 4,
+    "vertices": 2828,
+    "triangles": 1311,
+    "sources": [
+      "joel-t1-hair-shrunk-for-hat.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-hair.glb",
+    "meshes": 6,
+    "vertices": 23397,
+    "triangles": 26219,
+    "sources": [
+      "joel-t1-hair.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-hair.glb",
+    "meshes": 5,
+    "vertices": 13423,
+    "triangles": 13111,
+    "sources": [
+      "joel-t1-hair.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-hair.glb",
+    "meshes": 4,
+    "vertices": 7122,
+    "triangles": 5244,
+    "sources": [
+      "joel-t1-hair.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-hair.glb",
+    "meshes": 4,
+    "vertices": 2852,
+    "triangles": 1311,
+    "sources": [
+      "joel-t1-hair.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-head.glb",
+    "meshes": 15,
+    "vertices": 33944,
+    "triangles": 42950,
+    "sources": [
+      "joel-t1-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-head.glb",
+    "meshes": 14,
+    "vertices": 19642,
+    "triangles": 21476,
+    "sources": [
+      "joel-t1-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-head.glb",
+    "meshes": 12,
+    "vertices": 10234,
+    "triangles": 8590,
+    "sources": [
+      "joel-t1-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-head.glb",
+    "meshes": 9,
+    "vertices": 3261,
+    "triangles": 2147,
+    "sources": [
+      "joel-t1-head.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-hospital-backpack-model-viewer.glb",
+    "meshes": 3,
+    "vertices": 17040,
+    "triangles": 21958,
+    "sources": [
+      "joel-t1-hospital-backpack-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-hospital-backpack-model-viewer.glb",
+    "meshes": 2,
+    "vertices": 9943,
+    "triangles": 10979,
+    "sources": [
+      "joel-t1-hospital-backpack-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-hospital-backpack-model-viewer.glb",
+    "meshes": 1,
+    "vertices": 4855,
+    "triangles": 4390,
+    "sources": [
+      "joel-t1-hospital-backpack-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-hospital-backpack-model-viewer.glb",
+    "meshes": 1,
+    "vertices": 1609,
+    "triangles": 1094,
+    "sources": [
+      "joel-t1-hospital-backpack-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-hospital-body.glb",
+    "meshes": 11,
+    "vertices": 40281,
+    "triangles": 65149,
+    "sources": [
+      "joel-t1-hospital-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-hospital-body.glb",
+    "meshes": 8,
+    "vertices": 22031,
+    "triangles": 32573,
+    "sources": [
+      "joel-t1-hospital-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-hospital-body.glb",
+    "meshes": 8,
+    "vertices": 10404,
+    "triangles": 13028,
+    "sources": [
+      "joel-t1-hospital-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-hospital-body.glb",
+    "meshes": 8,
+    "vertices": 3233,
+    "triangles": 3256,
+    "sources": [
+      "joel-t1-hospital-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-patrol-body.glb",
+    "meshes": 11,
+    "vertices": 40081,
+    "triangles": 61932,
+    "sources": [
+      "joel-t1-patrol-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-patrol-body.glb",
+    "meshes": 8,
+    "vertices": 22556,
+    "triangles": 30965,
+    "sources": [
+      "joel-t1-patrol-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-patrol-body.glb",
+    "meshes": 8,
+    "vertices": 10565,
+    "triangles": 12385,
+    "sources": [
+      "joel-t1-patrol-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-patrol-body.glb",
+    "meshes": 8,
+    "vertices": 3173,
+    "triangles": 3096,
+    "sources": [
+      "joel-t1-patrol-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-swim-backpack.glb",
+    "meshes": 3,
+    "vertices": 16047,
+    "triangles": 21696,
+    "sources": [
+      "joel-t1-swim-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-swim-backpack.glb",
+    "meshes": 3,
+    "vertices": 9700,
+    "triangles": 10847,
+    "sources": [
+      "joel-t1-swim-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-swim-backpack.glb",
+    "meshes": 2,
+    "vertices": 4410,
+    "triangles": 4339,
+    "sources": [
+      "joel-t1-swim-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-swim-backpack.glb",
+    "meshes": 1,
+    "vertices": 1332,
+    "triangles": 1084,
+    "sources": [
+      "joel-t1-swim-backpack.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-swim-body.glb",
+    "meshes": 10,
+    "vertices": 36606,
+    "triangles": 59696,
+    "sources": [
+      "joel-t1-swim-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-swim-body.glb",
+    "meshes": 8,
+    "vertices": 20289,
+    "triangles": 29848,
+    "sources": [
+      "joel-t1-swim-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-swim-body.glb",
+    "meshes": 8,
+    "vertices": 9058,
+    "triangles": 11939,
+    "sources": [
+      "joel-t1-swim-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-swim-body.glb",
+    "meshes": 8,
+    "vertices": 2831,
+    "triangles": 2984,
+    "sources": [
+      "joel-t1-swim-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-t1-ultimatum-jacket-cloth.glb",
+    "meshes": 2,
+    "vertices": 10805,
+    "triangles": 13917,
+    "sources": [
+      "joel-t1-ultimatum-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-t1-ultimatum-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 5865,
+    "triangles": 6957,
+    "sources": [
+      "joel-t1-ultimatum-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-t1-ultimatum-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 2515,
+    "triangles": 2782,
+    "sources": [
+      "joel-t1-ultimatum-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-t1-ultimatum-jacket-cloth.glb",
+    "meshes": 1,
+    "vertices": 710,
+    "triangles": 695,
+    "sources": [
+      "joel-t1-ultimatum-jacket-cloth.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-tracking-body.glb",
+    "meshes": 2,
+    "vertices": 5716,
+    "triangles": 7994,
+    "sources": [
+      "joel-tracking-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-tracking-body.glb",
+    "meshes": 2,
+    "vertices": 3187,
+    "triangles": 3996,
+    "sources": [
+      "joel-tracking-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-tracking-body.glb",
+    "meshes": 2,
+    "vertices": 1510,
+    "triangles": 1598,
+    "sources": [
+      "joel-tracking-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-tracking-body.glb",
+    "meshes": 2,
+    "vertices": 476,
+    "triangles": 398,
+    "sources": [
+      "joel-tracking-body.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-tracking-jacket.glb",
+    "meshes": 2,
+    "vertices": 14022,
+    "triangles": 18037,
+    "sources": [
+      "joel-tracking-jacket.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-tracking-jacket.glb",
+    "meshes": 1,
+    "vertices": 6747,
+    "triangles": 9017,
+    "sources": [
+      "joel-tracking-jacket.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-tracking-jacket.glb",
+    "meshes": 1,
+    "vertices": 2969,
+    "triangles": 3606,
+    "sources": [
+      "joel-tracking-jacket.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-tracking-jacket.glb",
+    "meshes": 1,
+    "vertices": 788,
+    "triangles": 900,
+    "sources": [
+      "joel-tracking-jacket.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-tracking-pants-model-viewer.glb",
+    "meshes": 2,
+    "vertices": 10800,
+    "triangles": 15536,
+    "sources": [
+      "joel-tracking-pants-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-tracking-pants-model-viewer.glb",
+    "meshes": 2,
+    "vertices": 5963,
+    "triangles": 7768,
+    "sources": [
+      "joel-tracking-pants-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-tracking-pants-model-viewer.glb",
+    "meshes": 2,
+    "vertices": 2735,
+    "triangles": 3107,
+    "sources": [
+      "joel-tracking-pants-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD3/joel-tracking-pants-model-viewer.glb",
+    "meshes": 2,
+    "vertices": 771,
+    "triangles": 776,
+    "sources": [
+      "joel-tracking-pants-model-viewer.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD0/joel-wrist-watch-interactive.glb",
+    "meshes": 3,
+    "vertices": 3588,
+    "triangles": 5412,
+    "sources": [
+      "joel-wrist-watch-interactive.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD1/joel-wrist-watch-interactive.glb",
+    "meshes": 3,
+    "vertices": 1615,
+    "triangles": 2163,
+    "sources": [
+      "joel-wrist-watch-interactive.pak"
+    ]
+  },
+  {
+    "file": "parts/LOD2/joel-wrist-watch-interactive.glb",
+    "meshes": 3,
+    "vertices": 612,
+    "triangles": 540,
+    "sources": [
+      "joel-wrist-watch-interactive.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_Default_LOD0.glb",
+    "meshes": 29,
+    "vertices": 104614,
+    "triangles": 139583,
+    "sources": [
+      "joel-body.pak",
+      "joel-hair-cloth.pak",
+      "joel-head.pak",
+      "joel-jacket-nocloth.pak",
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_Backpack_LOD0.glb",
+    "meshes": 34,
+    "vertices": 122445,
+    "triangles": 162651,
+    "sources": [
+      "joel-backpack-jacket-cloth.pak",
+      "joel-backpack-strap-cloth.pak",
+      "joel-backpack.pak",
+      "joel-body.pak",
+      "joel-hair-cloth.pak",
+      "joel-head.pak",
+      "joel-pants.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_T1_Hospital_LOD0.glb",
+    "meshes": 35,
+    "vertices": 114662,
+    "triangles": 156276,
+    "sources": [
+      "joel-t1-hair.pak",
+      "joel-t1-head.pak",
+      "joel-t1-hospital-backpack-model-viewer.pak",
+      "joel-t1-hospital-body.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_T1_Patrol_LOD0.glb",
+    "meshes": 32,
+    "vertices": 97422,
+    "triangles": 131101,
+    "sources": [
+      "joel-t1-hair.pak",
+      "joel-t1-head.pak",
+      "joel-t1-patrol-body.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_T1_Swim_LOD0.glb",
+    "meshes": 34,
+    "vertices": 109994,
+    "triangles": 150561,
+    "sources": [
+      "joel-t1-hair.pak",
+      "joel-t1-head.pak",
+      "joel-t1-swim-backpack.pak",
+      "joel-t1-swim-body.pak"
+    ]
+  },
+  {
+    "file": "models/Joel_Tracking_LOD0.glb",
+    "meshes": 28,
+    "vertices": 98273,
+    "triangles": 125793,
+    "sources": [
+      "joel-hair-cloth.pak",
+      "joel-head.pak",
+      "joel-tracking-body.pak",
+      "joel-tracking-jacket.pak",
+      "joel-tracking-pants-model-viewer.pak"
+    ]
+  }
+]
