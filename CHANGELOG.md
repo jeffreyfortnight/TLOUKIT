@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-27 — Публикация на GitHub: jeffreyfortnight/TLOUKIT
+
+- Создан публичный репозиторий `https://github.com/jeffreyfortnight/TLOUKIT`
+  (владелец выбрал public, чтобы внешняя нейросеть открыла ссылку без доступа),
+  локальная ветка `master` → `origin/main`, пуш успешен.
+- В репозиторий вошли **275 файлов / 72.4 МБ**: весь код, тесты, документация,
+  `docs/analysis`, лицензии и мелкие обязательные фикстуры:
+  `data/vanilla_stage` (5 PAK, 14 МБ), `src/tests/fixtures/ellie_actor97`
+  (5 PAK, 35 МБ), `docs/analysis/pak_roundtrip/vanilla_*.pak` (2 PAK, 10.4 МБ).
+- Добавлена выжимка справочников ASTRA (`docs/reference/astra/`, 1.1 МБ):
+  `nd_pak.bt`, `README_gabe.md`, парсеры формата, гайды, манифест и отчёты.
+  Сама папка `ASTRA ULTRA HIGH OUTPUT/` (660 МБ) остаётся вне git — см.
+  `docs/ASTRA_REFERENCE.md`.
+- Добавлена `ui_reference/`: два скриншота владельца и арт-бриф (тёмный
+  нео-нуар / cyberpunk на фото + стиль Альберто Миелго «живая иллюстрация»).
+- `.gitignore` дополнен точечными исключениями для мелких фикстур и
+  `ui_reference`; тяжёлое (`TLOUKIT_Data` 4.9 ГБ, `ASTRA` 660 МБ,
+  `data/mod` 236 МБ, `_internal`, `backups`, `.venv`, `dist_*`, exe) не пушилось.
+- Порядок в проекте **не наводился** — намеренно, под глубокий анализ и ТЗ
+  внешней нейросети.
+
 ## 2026-11-14 (03:10) — Решения владельца: прозрачность открыта, сварка вырезана, exe v5
 
 **Прозрачность.** `TRY_smoothstep`/`TRY_gamma` в игре — **никаких видимых
